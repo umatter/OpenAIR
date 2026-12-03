@@ -7,8 +7,8 @@
 write_code(
   filename,
   chatlog_id = ".__CURRENTCODEFILE__",
-  overwrite = FALSE,
-  ...
+  ...,
+  overwrite = FALSE
 )
 }
 \arguments{
@@ -19,12 +19,12 @@ the generated code will be saved.}
 Defaults to ".__CURRENTCODEFILE__". This ID is used to maintain the
 conversation history with the chatbot API.}
 
+\item{...}{Additional arguments to pass to the chat_completion() function.}
+
 \item{overwrite}{Logical. If `FALSE` (default) and `filename` already exists,
 the function stops before doing anything else (no prompt, no API call, and
 the file is left untouched). If `TRUE`, an existing file is replaced, but
 only once the code has been generated.}
-
-\item{...}{Additional arguments to pass to the chat_completion() function.}
 }
 \value{
 Returns the name of the file containing the generated code.

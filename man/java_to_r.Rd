@@ -4,17 +4,17 @@
 \alias{java_to_r}
 \title{Convert Java code to R code}
 \usage{
-java_to_r(java, overwrite = FALSE, ...)
+java_to_r(java, ..., overwrite = FALSE)
 }
 \arguments{
 \item{java}{A character string containing the Java code to be converted to R,
 or a filename with the Java code.}
 
+\item{...}{Additional arguments to pass to the chat_completion() function.}
+
 \item{overwrite}{Logical. If `FALSE` (default), the function stops before
 calling the API when the output file already exists; if `TRUE`, it replaces
 it. Only used for file input.}
-
-\item{...}{Additional arguments to pass to the chat_completion() function.}
 }
 \value{
 If the input is a character string or URL, the resulting R code will

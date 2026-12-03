@@ -40,7 +40,7 @@
 #' @export
 
 
-java_to_r <- function(java, overwrite = FALSE, ...) {
+java_to_r <- function(java, ..., overwrite = FALSE) {
 
   # import, process text
   java <- read_text(java)

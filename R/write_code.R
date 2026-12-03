@@ -38,8 +38,8 @@
 #' @export
 
 write_code <- 
-  function(filename, chatlog_id = ".__CURRENTCODEFILE__", overwrite = FALSE,
-    ...) {
+  function(filename, chatlog_id = ".__CURRENTCODEFILE__", ...,
+    overwrite = FALSE) {
 
     # never truncate an existing file unless asked to; check before anything
     check_overwrite(filename, overwrite)

@@ -17,7 +17,7 @@
 #' @export
 #' @author Ulrich Matter umatter@protonmail.com
 
-add_roxygen <- function(file, overwrite = FALSE, ...) {
+add_roxygen <- function(file, ..., overwrite = FALSE) {
 
   # import, process text
   r_function <- read_text(file)

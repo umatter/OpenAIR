@@ -4,16 +4,16 @@
 \alias{write_test}
 \title{Write test for an R function}
 \usage{
-write_test(file, overwrite = FALSE, ...)
+write_test(file, ..., overwrite = FALSE)
 }
 \arguments{
 \item{file}{The file path of the R function.}
 
+\item{...}{Additional arguments to pass to the chat_completion() function.}
+
 \item{overwrite}{Logical. If `FALSE` (default), the function stops before
 calling the API when the test file (`<name>-test.R`) already exists; if
 `TRUE`, it replaces it. Only used for file input.}
-
-\item{...}{Additional arguments to pass to the chat_completion() function.}
 }
 \value{
 If the input is a character string or URL, the function returns the

@@ -34,7 +34,7 @@
 #'
 #' @export
 
-python_to_r <- function(py, overwrite = FALSE, ...) {
+python_to_r <- function(py, ..., overwrite = FALSE) {
 
   # import, process text
   py <- read_text(py)

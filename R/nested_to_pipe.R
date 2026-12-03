@@ -40,7 +40,7 @@
 #' }
 #' @export
 
-nested_to_pipe <- function(r, n_tokens_limit = 3000, overwrite = FALSE, ...) {
+nested_to_pipe <- function(r, n_tokens_limit = 3000, ..., overwrite = FALSE) {
 
   # import, process text
   r <- read_text(r)

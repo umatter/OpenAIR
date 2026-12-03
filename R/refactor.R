@@ -31,7 +31,7 @@
 #' refactored_function <- refactor("my_sum <- function(a, b) { return(a + b) }")
 #' }
 #' @export
-refactor <- function(file, overwrite = FALSE, ...) {
+refactor <- function(file, ..., overwrite = FALSE) {
 
   # import, process text
   r_code <- read_text(file)

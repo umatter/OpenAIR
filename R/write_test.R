@@ -20,7 +20,7 @@
 #' write_test("path/to/file.R")
 #' }
 #' @export
-write_test <- function(file, overwrite = FALSE, ...) {
+write_test <- function(file, ..., overwrite = FALSE) {
 
   # import, process text
   r_function <- read_text(file)

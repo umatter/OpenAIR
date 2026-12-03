@@ -30,7 +30,7 @@
 #' @export
 
 
-references_to_bibtex <- function(references, overwrite = FALSE, ...) {
+references_to_bibtex <- function(references, ..., overwrite = FALSE) {
 
   # import, process text
   references <- read_text(references)

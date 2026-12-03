@@ -29,7 +29,7 @@
 #' r_to_python("example.R", overwrite = TRUE)
 #'}
 #' @export
-r_to_python <- function(r, overwrite = FALSE, ...) {
+r_to_python <- function(r, ..., overwrite = FALSE) {
 
   # import, process text
   r <- read_text(r)

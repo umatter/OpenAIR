@@ -4,18 +4,18 @@
 \alias{refactor}
 \title{Refactor R Code with AI Assistance}
 \usage{
-refactor(file, overwrite = FALSE, ...)
+refactor(file, ..., overwrite = FALSE)
 }
 \arguments{
 \item{file}{character, file name of a file containing R code to be refactored
 or a character string containing R code to be refactored}
 
+\item{...}{Additional arguments to pass to the chat_completion() function.}
+
 \item{overwrite}{Logical. If `FALSE` (default), the function stops before
 calling the API when the output file (`<name>_refactored.<ext>`) already
 exists; if `TRUE`, it replaces it. Only used for file input. The input file
 itself is never modified.}
-
-\item{...}{Additional arguments to pass to the chat_completion() function.}
 }
 \value{
 The refactored code as a character string (if the input `file` was a

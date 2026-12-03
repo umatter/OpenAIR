@@ -264,3 +264,12 @@ test_that("write_code writes an unfenced reply that is R code", {
   suppressMessages(capture.output(write_code(f, chatlog_id = id)))
   expect_equal(readLines(f), c("x <- 1", "y <- x + 1"))
 })
+
+test_that("overwrite comes after ... so unnamed extra arguments still reach chat_completion()", {
+  helpers <- list(add_roxygen, java_to_r, nested_to_pipe, python_to_r,
+    r_to_python, references_to_bibtex, refactor, write_code, write_test)
+  for (f in helpers) {
+    args <- names(formals(f))
+    expect_true(match("overwrite", args) > match("...", args))
+  }
+})

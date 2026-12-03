@@ -4,17 +4,17 @@
 \alias{references_to_bibtex}
 \title{Convert references in plain text to BibTeX format}
 \usage{
-references_to_bibtex(references, overwrite = FALSE, ...)
+references_to_bibtex(references, ..., overwrite = FALSE)
 }
 \arguments{
 \item{references}{A character string or a file path to a file containing the
 plain text references to convert.}
 
+\item{...}{Additional arguments to pass to the chat_completion() function.}
+
 \item{overwrite}{Logical. If `FALSE` (default), the function stops before
 calling the API when the output file already exists; if `TRUE`, it replaces
 it. Only used for file input.}
-
-\item{...}{Additional arguments to pass to the chat_completion() function.}
 }
 \value{
 A character string containing the references in BibTeX format or, if

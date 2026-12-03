@@ -4,17 +4,17 @@
 \alias{r_to_python}
 \title{Convert R Code to Python Code}
 \usage{
-r_to_python(r, overwrite = FALSE, ...)
+r_to_python(r, ..., overwrite = FALSE)
 }
 \arguments{
 \item{r}{The R code file to be converted to Python code. This should be a
 file path in the form of a character string.}
 
+\item{...}{Additional arguments to pass to the chat_completion() function.}
+
 \item{overwrite}{Logical. If `FALSE` (default), the function stops before
 calling the API when the output file already exists; if `TRUE`, it replaces
 it. Only used for file input.}
-
-\item{...}{Additional arguments to pass to the chat_completion() function.}
 }
 \value{
 If the input is a character string or URL, the converted Python
