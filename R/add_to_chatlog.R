@@ -1,13 +1,12 @@
 #' Add data to a chat log
 #'
-#' This function appends messages to a chat log stored in the package's
-#' private chat environment. The messages are given either as a data.frame
-#' with the columns `role` and `content`, or as a chatlog object.
+#' This function appends messages, given as a data.frame with the columns
+#' `role` and `content`, to a chat log stored in the package's private chat
+#' environment.
 #'
-#' @param msgs A data.frame with the columns `role` and `content`, or a
-#' chatlog object, holding the messages to be added.
-#' @param chatlog_id The id of the stored chatlog to add `msgs` to. Required
-#' when `msgs` is a data.frame.
+#' @param msgs A data.frame with the columns `role` and `content` holding the
+#' messages to be added.
+#' @param chatlog_id The id of the stored chatlog to add `msgs` to.
 #'
 #' @details
 #' Only the \code{role} and \code{content} columns are kept, as character:

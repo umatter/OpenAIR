@@ -7,19 +7,18 @@
 add_to_chatlog(msgs, chatlog_id = NULL)
 }
 \arguments{
-\item{msgs}{A data.frame with the columns \code{role} and \code{content}, or a
-chatlog object, holding the messages to be added.}
+\item{msgs}{A data.frame with the columns \code{role} and \code{content} holding the
+messages to be added.}
 
-\item{chatlog_id}{The id of the stored chatlog to add \code{msgs} to. Required
-when \code{msgs} is a data.frame.}
+\item{chatlog_id}{The id of the stored chatlog to add \code{msgs} to.}
 }
 \value{
 The updated chatlog object with the newly added messages.
 }
 \description{
-This function appends messages to a chat log stored in the package's
-private chat environment. The messages are given either as a data.frame
-with the columns \code{role} and \code{content}, or as a chatlog object.
+This function appends messages, given as a data.frame with the columns
+\code{role} and \code{content}, to a chat log stored in the package's private chat
+environment.
 }
 \details{
 Only the \code{role} and \code{content} columns are kept, as character:
