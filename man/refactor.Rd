@@ -18,13 +18,15 @@ exists; if `TRUE`, it replaces it. Only used for file input. The input file
 itself is never modified.}
 }
 \value{
-The refactored code as a character string (if the input `file` was a
-character string or URL), or the path of the file it was written to (if the
-input was a file name). File output goes to a new file next to the input,
-`<name>_refactored.<ext>`, which contains only the refactored code; the
-input file is left untouched. Output that does not parse as R is not
-written: the function stops with an error of class `openair_invalid_output`
-whose `output` field holds the code.
+For literal text or a URL: the refactored code as a character
+string, returned visibly; nothing is written. For a file name: the path of
+the file it was written to, returned invisibly. File output goes to a new
+file next to the input, `<name>_refactored.<ext>`, which contains only the
+refactored code; the input file is left untouched. Input that does not parse
+as R stops before any API call, as does empty input (error class
+`openair_empty_input`). Output that does not parse as R is not written: the
+function stops with an error of class `openair_invalid_output` whose
+`output` field holds the code.
 }
 \description{
 This function refactors R code with the assistance of an AI chatbot.
@@ -35,10 +37,12 @@ This function refactors R code with the assistance of an AI chatbot.
 cat("my_sum <- function(a, b) {", "return(a + b)", "}",
  file = "sample_function.R")
 
-# Refactor the R function and write the output to sample_function_refactored.R
-refactor(file = "sample_function.R")
+# A file: the refactored code is written to sample_function_refactored.R,
+# whose path is returned invisibly
+out_file <- refactor(file = "sample_function.R")
+cat(readLines(out_file), sep = "\n")
 
-# Refactor a character string and return the code
+# A character string: the refactored code is returned
 refactored_function <- refactor("my_sum <- function(a, b) { return(a + b) }")
 }
 }

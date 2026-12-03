@@ -35,10 +35,15 @@ count_tokens <- function(text) {
   check_string(text)
 
   # literal text, a file or a URL (TEXT-8, TEXT-12)
-  text_string <- read_source_lines(text)
+  count_text_tokens(read_source_lines(text))
+}
 
+# Internal: the count_tokens() count of text that is already read (a
+# character vector), without interpreting it as a path or URL. Used by
+# run_template()'s size check (HELP-18).
+count_text_tokens <- function(text) {
   # Tokenize the text
-  tokens <- unlist(stri_split_regex(text_string, "\\s+|(?=\\W)|(?<=\\W)"))
+  tokens <- unlist(stri_split_regex(text, "\\s+|(?=\\W)|(?<=\\W)"))
 
   # Remove empty and whitespace-only tokens
   tokens <- tokens[tokens != "" & !grepl("^\\s+$", tokens)]

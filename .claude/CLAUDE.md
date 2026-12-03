@@ -36,8 +36,8 @@ with Python, only check it parses (`is_r()`, `is_python()`) or its structure. St
 Prefer offline tests. `helper-mock.R` provides `fake_response()` (a canned chat-completions
 response parsed with `jsonlite::fromJSON(simplifyVector = TRUE)` exactly as
 `chat_completion()` does, so `choices$message` is the nested data.frame real code sees),
-`local_mock_completion(content, finish_reason)` (mocks `chat_completion()`; `finish_reason =
-"length"` fakes a truncated reply; returns a recorder whose
+`local_mock_completion(content, finish_reason, usage)` (mocks `chat_completion()`; `finish_reason =
+"length"` fakes a truncated reply, `usage = FALSE` a response without a usage block; returns a recorder whose
 `$msgs` holds the messages sent; `sent_prompt(rec)` is the last one's content) and
 `local_no_completion()` (makes any API call fail, for input-validation tests),
 `local_write_code_mocks(lines)` (feeds `read_line()` and stubs `rstudioapi::navigateToFile()`
@@ -94,7 +94,19 @@ with a warning.
 
 **High-level task helpers** (`python_to_r`, `r_to_python`, `java_to_r`, `refactor`,
 `add_roxygen`, `write_test`, `nested_to_pipe`, `extract_entities`, `references_to_bibtex`)
-share one pattern:
+share one pattern, implemented once in `R/run_template.R` (DESIGN-1); a helper is only
+`helper_input()` → its own input checks → `check_overwrite()` → `run_template()` → output
+validation → `deliver_output()`:
+
+- `helper_input(x)`: `read_text()`, lines joined with `"\n"`, and empty or blank input stops
+  with `openair_empty_input` before any other check (HELP-15).
+- `run_template(template, inputs, ..., max_input_words = NULL, what)`: checks every input is
+  non-blank and, with `max_input_words`, not longer than that many `count_tokens()`-style
+  tokens (`openair_input_too_long`; `nested_to_pipe()` passes `n_tokens_limit`, HELP-18), both
+  before the paid call; `sprintf`s the inputs into the last row; `chat_completion(...)`; reports
+  `Total tokens used` only when the response has a usage block (HELP-17);
+  `check_finish_reason(action = "error")`; `messages_content()` → `clean_output()`.
+- `deliver_output()`: the return convention (DESIGN-2), see step 5.
 
 1. `read_text()` accepts a file path, URL or literal string and returns a tibble
    (`text`, `file`, `line`, `batch_index`); `file == "character string"` marks literal input.
@@ -123,7 +135,9 @@ share one pattern:
    accepted, and the result is one `TRUE`/`FALSE` (`is_python()` may be `NA`). `is_json()` and
    `is_xml()` judge the string as content, never as a path or URL; `contains_r_func()` parses
    the whole input and looks for assignments of `function`/`\(x)` definitions.
-5. Literal or URL input returns the string. File input is written next to the original
+5. Literal or URL input returns the text visibly and writes nothing (`java_to_r()` no longer
+   prints it). File input returns the output path **invisibly**, with a `cli` "Wrote ... to"
+   line. File input is written next to the original
    through the internal `write_output()` (`R/write_output.R`), which derives the sibling path
    (`".R"`-style extension via `replace_file_extension()`, or a suffix such as `"-pipe.R"`),
    refuses to replace an existing file unless the helper's `overwrite = TRUE`, and refuses to

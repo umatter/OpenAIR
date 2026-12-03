@@ -4,7 +4,7 @@ test_that("refactor stops for input that is not R code, before any API call", {
   on.exit(unlink(invalid_test_file), add = TRUE)
   write("This is not a valid R function file.\n", invalid_test_file)
   expect_error(refactor(invalid_test_file),
-    "The input does not contain a valid R code.")
+    "The input does not contain valid R code.")
 })
 
 test_that("refactor returns a character string for a valid input (live)", {

@@ -11,7 +11,9 @@ nested_to_pipe(r, n_tokens_limit = 3000, ..., overwrite = FALSE)
 converted.}
 
 \item{n_tokens_limit}{The maximum number of tokens allowed in the input text
-(default: 3000).}
+(default: 3000), checked before the API call. Tokens are words and
+punctuation as counted by [count_tokens()], an approximation of the model's
+tokens; longer input stops with an error of class `openair_input_too_long`.}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 
@@ -20,12 +22,13 @@ calling the API when the output file already exists; if `TRUE`, it replaces
 it. Only used for file input.}
 }
 \value{
-If r is a character string or URL, the function returns the converted
-R code as a character string. If r is a file path, the function writes the
-converted code to a new file with the same name and a "-pipe.R" suffix, and
-returns the path to the output file. Output that does not parse as R is not
-written: the function stops with an error of class `openair_invalid_output`
-whose `output` field holds the code.
+For literal text or a URL: the converted R code as a character
+string, returned visibly; nothing is written. For a file path: the converted
+code is written to a new file with the same name and a "-pipe.R" suffix, and
+its path is returned invisibly. Input that is empty or does not parse as R
+stops before any API call. Output that does not parse as R is not written:
+the function stops with an error of class `openair_invalid_output` whose
+`output` field holds the code.
 }
 \description{
 This function takes an R script containing traditional (nested syntax) R

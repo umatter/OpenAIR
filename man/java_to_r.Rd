@@ -17,16 +17,18 @@ calling the API when the output file already exists; if `TRUE`, it replaces
 it. Only used for file input.}
 }
 \value{
-If the input is a character string or URL, the resulting R code will
-be printed and returned as a character string. If the input is a filename,
-the resulting R code will be saved as a file with the same name as the input
-file, but with the extension `.R`, and the filename will be returned. Output
-that does not parse as R is not written: the function stops with an error of
-class `openair_invalid_output` whose `output` field holds the code.
+For literal text or a URL: the resulting R code as a character
+string, returned visibly; nothing is written or printed. For a file: the
+resulting R code is saved as a file with the same name as the input file, but
+with the extension `.R`, and its path is returned invisibly. Output that does
+not parse as R is not written: the function stops with an error of class
+`openair_invalid_output` whose `output` field holds the code. Empty input
+stops with an error of class `openair_empty_input` before any API call.
 }
 \description{
 This function takes Java code as input and returns the corresponding R code.
-It uses GPT-4 powered chat to perform the code conversion.
+The conversion is done by the chat model set with the `OPENAI_MODEL`
+environment variable (see [chat_completion()]).
 }
 \details{
 This function is not guaranteed to provide perfect conversions and

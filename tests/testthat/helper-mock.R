@@ -42,10 +42,11 @@ fake_response <- function(content = "Hello!", finish_reason = "stop", n = 1,
 # Replace chat_completion() for the calling test. `content` is the reply text,
 # or a function of the messages data.frame returning the reply text;
 # `finish_reason` is the reply's finish_reason ("length" for a truncated
-# reply). Returns a recorder environment: `rec$msgs` holds the messages of the
-# last call, `rec$calls` every call (msgs and the extra arguments).
+# reply); `usage = FALSE` leaves out the usage block, as some OpenAI-compatible
+# servers do. Returns a recorder environment: `rec$msgs` holds the messages of
+# the last call, `rec$calls` every call (msgs and the extra arguments).
 local_mock_completion <- function(content = "Hello!", finish_reason = "stop",
-  env = parent.frame()) {
+  usage = TRUE, env = parent.frame()) {
   rec <- new.env(parent = emptyenv())
   rec$calls <- list()
   rec$msgs <- NULL
@@ -57,7 +58,7 @@ local_mock_completion <- function(content = "Hello!", finish_reason = "stop",
       rec$msgs <- msgs
       rec$calls[[length(rec$calls) + 1]] <- list(msgs = msgs, args = list(...))
       reply <- if (is.function(content)) content(msgs) else content
-      fake_response(reply, finish_reason = finish_reason)
+      fake_response(reply, finish_reason = finish_reason, usage = usage)
     },
     .env = env
   )
