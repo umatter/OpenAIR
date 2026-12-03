@@ -8,7 +8,7 @@
 #' Code blocks are fenced as in Markdown: a line of three or more backticks,
 #' optionally followed by an info string, opens a block, and a line of the same
 #' number of backticks closes it. The language is the first word of the info
-#' string, or the engine of an R Markdown chunk header (`{r label}` is `"r"`),
+#' string, or the engine of an R Markdown chunk header (`\{r label\}` is `"r"`),
 #' and `"plaintext"` without one. The lines inside a code block are kept
 #' unchanged; text blocks are trimmed, and blank text between blocks is
 #' dropped. [clean_output()] uses the same parser.
