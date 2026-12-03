@@ -160,3 +160,98 @@ test_that("literal input still returns the text after an invalid-output warning"
   local_mock_completion("x <- (")
   expect_equal(suppressMessages(python_to_r("x = 5")), "x <- (")
 })
+
+# write_code() (HELP-4) -------------------------------------------------------
+
+local_write_code_mocks <- function(lines = c("make x", "GO!"),
+  env = parent.frame()) {
+  rec <- new.env(parent = emptyenv())
+  rec$navigated <- character(0)
+  queue <- lines
+  testthat::local_mocked_bindings(
+    read_line = function(prompt = "") {
+      line <- queue[1]
+      queue <<- queue[-1]
+      line
+    },
+    .env = env
+  )
+  testthat::local_mocked_bindings(
+    navigateToFile = function(file, ...) {
+      rec$navigated <- c(rec$navigated, file)
+      invisible(NULL)
+    },
+    .package = "rstudioapi",
+    .env = env
+  )
+  rec
+}
+
+test_that("write_code stops on an existing file before any other work (HELP-4)", {
+  id <- "test-write-code-exists"
+  on.exit(drop_chatlog(id), add = TRUE)
+  f <- tempfile(fileext = ".R")
+  on.exit(unlink(f), add = TRUE)
+  writeLines("important <- 42", f)
+  local_no_completion()
+  rec <- local_write_code_mocks()
+
+  expect_error(write_code(f, chatlog_id = id), class = "openair_file_exists")
+  expect_equal(readLines(f), "important <- 42")
+  expect_length(rec$navigated, 0)
+  expect_false(exists(id, envir = OpenAIR_env))
+})
+
+test_that("write_code creates the file only after generation succeeds (HELP-4)", {
+  id <- "test-write-code-fail"
+  on.exit(drop_chatlog(id), add = TRUE)
+  f <- tempfile(fileext = ".R")
+  on.exit(unlink(f), add = TRUE)
+  local_no_completion()
+  local_write_code_mocks()
+
+  expect_error(suppressMessages(write_code(f, chatlog_id = id)),
+    "NETWORK CALL ATTEMPTED")
+  expect_false(file.exists(f))
+})
+
+test_that("write_code writes the generated code to a new file (HELP-4)", {
+  id <- "test-write-code-ok"
+  on.exit(drop_chatlog(id), add = TRUE)
+  f <- tempfile(fileext = ".R")
+  on.exit(unlink(f), add = TRUE)
+  local_mock_completion("```r\nx <- 1\n```")
+  rec <- local_write_code_mocks()
+
+  out <- suppressMessages(write_code(f, chatlog_id = id))
+  expect_equal(out, f)
+  expect_equal(trimws(paste(readLines(f), collapse = "\n")), "x <- 1")
+  expect_true(f %in% rec$navigated)
+})
+
+test_that("write_code with overwrite = TRUE keeps the file if generation fails (HELP-4)", {
+  id <- "test-write-code-overwrite"
+  on.exit(drop_chatlog(id), add = TRUE)
+  f <- tempfile(fileext = ".R")
+  on.exit(unlink(f), add = TRUE)
+  writeLines("important <- 42", f)
+  local_no_completion()
+  local_write_code_mocks()
+
+  expect_error(suppressMessages(write_code(f, chatlog_id = id,
+    overwrite = TRUE)), "NETWORK CALL ATTEMPTED")
+  expect_equal(readLines(f), "important <- 42")
+})
+
+test_that("write_code with overwrite = TRUE replaces the file after generation", {
+  id <- "test-write-code-replace"
+  on.exit(drop_chatlog(id), add = TRUE)
+  f <- tempfile(fileext = ".R")
+  on.exit(unlink(f), add = TRUE)
+  writeLines("important <- 42", f)
+  local_mock_completion("```r\nx <- 1\n```")
+  local_write_code_mocks()
+
+  suppressMessages(write_code(f, chatlog_id = id, overwrite = TRUE))
+  expect_equal(trimws(paste(readLines(f), collapse = "\n")), "x <- 1")
+})

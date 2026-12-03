@@ -63,6 +63,11 @@ write_output <- function(text, input_file, ext_or_suffix, output_file = NULL,
   path
 }
 
+# Read one line of user input (wrapper so tests can mock it).
+read_line <- function(prompt = "") {
+  readline(prompt)
+}
+
 # The extension of a path's basename, including the dot ("" if none). A
 # leading dot does not start an extension (see replace_file_extension()).
 file_extension <- function(filename) {

@@ -4,7 +4,12 @@
 \alias{write_code}
 \title{Write code based on user's input}
 \usage{
-write_code(filename, chatlog_id = ".__CURRENTCODEFILE__", ...)
+write_code(
+  filename,
+  chatlog_id = ".__CURRENTCODEFILE__",
+  overwrite = FALSE,
+  ...
+)
 }
 \arguments{
 \item{filename}{A character string representing the name of the file where
@@ -13,6 +18,11 @@ the generated code will be saved.}
 \item{chatlog_id}{An optional character string representing the chatlog ID.
 Defaults to ".__CURRENTCODEFILE__". This ID is used to maintain the
 conversation history with the chatbot API.}
+
+\item{overwrite}{Logical. If `FALSE` (default) and `filename` already exists,
+the function stops before doing anything else (no prompt, no API call, and
+the file is left untouched). If `TRUE`, an existing file is replaced, but
+only once the code has been generated.}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 }
@@ -24,6 +34,10 @@ The `write_code` function prompts the user to provide a plain English
 description of a program or function and the programming language it should
 be written in. The function then generates the code based on the user's input
 and writes it to a specified file.
+}
+\details{
+The file is created (or replaced) only after the API returned code;
+if the call fails or no code block is returned, nothing is written.
 }
 \examples{
 \dontrun{
