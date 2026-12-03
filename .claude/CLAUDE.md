@@ -104,8 +104,8 @@ share one pattern:
    error status is an error), anything else is literal, with a warning if it looks like a path
    (no spaces, common extension) or names a directory. Input must be a single string
    (`check_string()`, `R/fences.R`).
-2. A **prompt template** — a messages data.frame shipped as package data `data/<name>_prompt.rda`
-   — has the input `sprintf`-ed into the `%s` of its last row's `content`.
+2. A **prompt template** — a messages data.frame, the internal object `<name>_prompt` in
+   `R/sysdata.rda` — has the input `sprintf`-ed into the `%s` of its last row's `content`.
 3. `chat_completion(template, ...)` → `messages_content()` → `clean_output()` strips the
    ```` ``` ```` fences and returns one string (several blocks joined by a blank line; the
    info string such as `r` or `{r label}` dropped; the text inside a block never altered;
@@ -133,9 +133,15 @@ share one pattern:
    `<name>_refactored.<ext>`, `add_roxygen()` `<name>_documented.<ext>`. `edit_code()` is the
    one in-place writer, by design.
 
-The prompt templates exist **only as `.rda` binaries** (there is no `data-raw/` script). To change
-one, load it, edit the data.frame, `save()` it back to `data/` under the same object name, and keep
-its `R/data.R` documentation entry in sync. Each helper fills the template matching its name
+The prompt templates are **internal objects** (HELP-2): their only source is
+`data-raw/prompts.R` (build-ignored), which also states the `%s` contract (last row is a `user`
+message with one `%s` per input, two for `extract_entities_prompt`, and no other `%`; plain
+ASCII). To change one, edit that script, run `Rscript data-raw/prompts.R` from the package root
+and commit the regenerated `R/sysdata.rda` with it; `tests/testthat/test-prompts.R` checks the
+contract. They are not package data any more (`data/` holds only `trump`), so `TheOpenAIR::`
+calls find them unattached and a user object with the same name cannot shadow them. Prompt
+wording is unchanged from the old `.rda` files apart from fixes (`%&gt;%`, non-ASCII quotes, lost
+line breaks, a missing article). Each helper fills the template matching its name
 (`python_to_r()` used to fill `r_to_python_prompt`, HELP-1); the offline tests in
 `tests/testthat/test-template_helpers.R` assert which template text each helper sends.
 

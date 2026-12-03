@@ -11,3 +11,4 @@
 ^index\.md$
 ^CRAN-SUBMISSION$
 ^\.claude$
+^data-raw$

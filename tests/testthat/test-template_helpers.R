@@ -52,7 +52,7 @@ test_that("nested_to_pipe sends the pipe template", {
   rec <- local_mock_completion("```r\nres <- c(1, 4) %>% sqrt() %>% sum()\n```")
   out <- suppressMessages(nested_to_pipe("res <- sum(sqrt(c(1, 4)))"))
   expect_match(sent_prompt(rec),
-    "written in traditional R-style programming:res <- sum(sqrt(c(1, 4)))",
+    "written in traditional R-style programming:\nres <- sum(sqrt(c(1, 4)))\n",
     fixed = TRUE)
   expect_match(sent_prompt(rec), "Rewrite this code in the tidyverse-style",
     fixed = TRUE)
