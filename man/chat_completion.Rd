@@ -95,22 +95,29 @@ from the error object of the JSON body when there is one, and a message
 such as \verb{OpenAI API error 401 (invalid_api_key): Incorrect API key provided}. A transport failure (no connection, DNS, timeout) raises
 \code{c("openair_network_error", "openair_error", "error", "condition")} with
 the original message (the original condition is in its \code{parent} field).
-Catch both with \code{tryCatch(..., openair_error = function(e) ...)}.
+A response with status 200 that holds an error object instead of
+\code{choices} (sent by some OpenAI-compatible providers) is an
+\code{openair_api_error} too. A 2xx body that is not JSON raises
+\code{c("openair_invalid_response", "openair_error", "error", "condition")},
+with the body in its \code{body} field.
+Catch all of them with \code{tryCatch(..., openair_error = function(e) ...)}.
 }
 
 \section{Timeout and retries}{
 
 The request is sent with \code{\link[httr:RETRY]{httr::RETRY()}}. A response with status 429 (rate
 limit) or 5xx, or a transport failure, is retried with exponential backoff
-(1 s base, at most 30 s between tries; a 429's \code{Retry-After} header is
-honoured); 400, 401, 403, 404 and 422 are not retried. Two options control
-this:
+(1 s base, at most 30 s between tries; a 429's \code{Retry-After} header given
+in seconds, the form OpenAI sends, is honoured); 400, 401, 403, 404 and 422
+are not retried. Two options control this:
 \itemize{
 \item \code{options(TheOpenAIR.max_tries = 3)}: the number of tries in total
-(1 disables retrying).
+(1 disables retrying), a positive whole number.
 \item \code{options(TheOpenAIR.timeout = 120)}: the time limit in seconds for each
-try.
+try, a positive number.
 }
+
+Any other value stops before the request.
 }
 
 \examples{

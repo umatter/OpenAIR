@@ -113,6 +113,58 @@ test_that("an HTTP error without a JSON body gives the reason phrase", {
   expect_equal(conditionMessage(err), "OpenAI API error 502: Bad Gateway")
 })
 
+test_that("a status httr does not know still gives openair_api_error", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  # Cloudflare's 520 with an HTML page
+  local_mock_retry(status = 520L, json = "<html>cloudflare</html>")
+  err <- tryCatch(chat_completion(one_msg()), error = function(e) e)
+  expect_s3_class(err, "openair_api_error")
+  expect_identical(err$status, 520L)
+  expect_equal(err$api_message, "HTTP 520")
+  expect_equal(conditionMessage(err), "OpenAI API error 520: HTTP 520")
+
+  # 529 (overloaded) with a JSON error object without a message
+  local_mock_retry(status = 529L, json = '{"error":{"type":"overloaded_error"}}')
+  err <- tryCatch(chat_completion(one_msg()), error = function(e) e)
+  expect_s3_class(err, "openair_api_error")
+  expect_identical(err$status, 529L)
+  expect_equal(err$type, "overloaded_error")
+  expect_equal(conditionMessage(err),
+    "OpenAI API error 529 (overloaded_error): HTTP 529")
+})
+
+test_that("a 200 response holding an error object is an openair_api_error", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  local_mock_retry(status = 200L,
+    json = '{"error":{"message":"upstream","code":502}}')
+  err <- tryCatch(chat_completion(one_msg()), error = function(e) e)
+  expect_s3_class(err, c("openair_api_error", "openair_error", "error",
+    "condition"), exact = TRUE)
+  expect_identical(err$status, 200L)
+  expect_equal(err$code, "502")
+  expect_equal(err$api_message, "upstream")
+
+  # the helpers see the same classed error, not a usage() failure
+  expect_error(python_to_r("x = 1"), "upstream", class = "openair_api_error")
+})
+
+test_that("a 2xx body that is not JSON is an openair_invalid_response", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  local_mock_retry(status = 200L, json = "<html>ok</html>")
+  err <- tryCatch(chat_completion(one_msg()), error = function(e) e)
+  expect_s3_class(err, c("openair_invalid_response", "openair_error",
+    "error", "condition"), exact = TRUE)
+  expect_match(conditionMessage(err),
+    "^The API response \\(HTTP 200\\) is not valid JSON: ")
+  expect_equal(err$body, "<html>ok</html>")
+})
+
 test_that("an error sent as a bare string is the api_message", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
@@ -162,6 +214,9 @@ test_that("the request goes through httr::RETRY with timeout and backoff", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
+  # the package defaults, whatever the developer's .Rprofile sets
+  old_opts <- options(TheOpenAIR.max_tries = NULL, TheOpenAIR.timeout = NULL)
+  on.exit(options(old_opts), add = TRUE)
   rec <- local_mock_retry()
   chat_completion(one_msg())
   expect_equal(rec$verb, "POST")
@@ -191,6 +246,35 @@ test_that("TheOpenAIR.max_tries and TheOpenAIR.timeout are honoured", {
   expect_equal(timeouts[[1]]$options$timeout_ms, 7000)
 })
 
+test_that("a bad retry option stops before the request, not as a network error", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  old_opts <- options(TheOpenAIR.max_tries = NULL, TheOpenAIR.timeout = NULL)
+  on.exit(options(old_opts), add = TRUE)
+  rec <- local_mock_retry()
+
+  for (bad in list("3", 0, -1, 2.5, NA_real_, c(1, 2))) {
+    options(TheOpenAIR.max_tries = bad)
+    err <- tryCatch(chat_completion(one_msg()), error = function(e) e)
+    expect_false(inherits(err, "openair_network_error"))
+    expect_match(conditionMessage(err),
+      "Option `TheOpenAIR.max_tries` must be a single positive whole number")
+  }
+  options(TheOpenAIR.max_tries = NULL)
+  for (bad in list("120", 0, Inf, NA_real_)) {
+    options(TheOpenAIR.timeout = bad)
+    expect_error(chat_completion(one_msg()),
+      "Option `TheOpenAIR.timeout` must be a single positive number")
+  }
+  expect_equal(rec$calls, 0L)
+
+  # a fractional timeout is fine
+  options(TheOpenAIR.timeout = 0.5)
+  chat_completion(one_msg())
+  expect_equal(rec$calls, 1L)
+})
+
 # CORE-5, MOD-3: arguments ----------------------------------------------------
 
 test_that("logit_bias is sent as a JSON object keyed by token id", {
@@ -218,6 +302,15 @@ test_that("logit_bias must be numeric and named by token ids", {
     "named by token ids")
   expect_error(chat_completion(one_msg(), logit_bias = c("1" = "a")),
     "named by token ids")
+  # one number per id: a vector element would make unlist() invent ids
+  expect_error(chat_completion(one_msg(),
+    logit_bias = list("50256" = c(1, 2))), "one number per id")
+  expect_error(chat_completion(one_msg(), logit_bias = list("1" = "a")),
+    "named by token ids")
+  expect_error(chat_completion(one_msg(), logit_bias = c("1" = NA_real_)),
+    "no NA")
+  expect_error(chat_completion(one_msg(), logit_bias = list("1" = NA_real_)),
+    "no NA")
   expect_equal(rec$calls, 0L)
 })
 

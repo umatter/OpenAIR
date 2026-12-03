@@ -16,7 +16,9 @@ openair_abort <- function(message, class, ...) {
 # Raise "openair_api_error" for a non-2xx httr response. The fields status,
 # type, code and api_message are taken from the JSON body's error object when
 # there is one; a body that is not JSON (e.g. a proxy's HTML page) leaves type
-# and code NA and api_message the HTTP reason phrase.
+# and code NA and api_message the HTTP reason phrase (or "HTTP <status>" for a
+# status httr does not know). It is also used for a 2xx body holding an error
+# object.
 abort_api_error <- function(response) {
   status <- as.integer(httr::status_code(response))
   text <- tryCatch(httr::content(response, "text", encoding = "UTF-8"),
@@ -43,7 +45,10 @@ abort_api_error <- function(response) {
     api_message <- scalar(if (is.character(err)) err else NULL)
   }
   if (is.na(api_message)) {
-    api_message <- httr::http_status(status)$reason
+    # http_status() stops on codes it does not know (e.g. Cloudflare's 520-524
+    # or 529), which would turn this error into an unclassed one
+    api_message <- tryCatch(httr::http_status(status)$reason,
+      error = function(e) paste("HTTP", status))
   }
 
   label <- if (!is.na(code)) code else type

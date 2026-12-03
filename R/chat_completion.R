@@ -51,18 +51,25 @@
 #' provided`. A transport failure (no connection, DNS, timeout) raises
 #' `c("openair_network_error", "openair_error", "error", "condition")` with
 #' the original message (the original condition is in its `parent` field).
-#' Catch both with `tryCatch(..., openair_error = function(e) ...)`.
+#' A response with status 200 that holds an error object instead of
+#' `choices` (sent by some OpenAI-compatible providers) is an
+#' `openair_api_error` too. A 2xx body that is not JSON raises
+#' `c("openair_invalid_response", "openair_error", "error", "condition")`,
+#' with the body in its `body` field.
+#' Catch all of them with `tryCatch(..., openair_error = function(e) ...)`.
 #'
 #' @section Timeout and retries:
 #' The request is sent with [httr::RETRY()]. A response with status 429 (rate
 #' limit) or 5xx, or a transport failure, is retried with exponential backoff
-#' (1 s base, at most 30 s between tries; a 429's `Retry-After` header is
-#' honoured); 400, 401, 403, 404 and 422 are not retried. Two options control
-#' this:
+#' (1 s base, at most 30 s between tries; a 429's `Retry-After` header given
+#' in seconds, the form OpenAI sends, is honoured); 400, 401, 403, 404 and 422
+#' are not retried. Two options control this:
 #' * `options(TheOpenAIR.max_tries = 3)`: the number of tries in total
-#'   (1 disables retrying).
+#'   (1 disables retrying), a positive whole number.
 #' * `options(TheOpenAIR.timeout = 120)`: the time limit in seconds for each
-#'   try.
+#'   try, a positive number.
+#'
+#' Any other value stops before the request.
 #'
 #' @return The parsed response, a list with the elements `id`, `object`,
 #' `created`, `model`, `choices` (a data.frame whose `message` column holds the
@@ -111,15 +118,29 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
     ))
   }
   if (!is.null(logit_bias)) {
+    # a list must hold one number per token id, or unlist() would invent ids
+    # from its names (list("50256" = c(1, 2)) -> "502561", "502562")
     if (is.list(logit_bias)) {
-      logit_bias <- unlist(logit_bias)
+      logit_bias <- if (all(lengths(logit_bias) == 1) &&
+          all(vapply(logit_bias, is.numeric, logical(1)))) {
+        unlist(logit_bias)
+      } else {
+        NA_character_
+      }
     }
-    if (!is.numeric(logit_bias) || is.null(names(logit_bias)) ||
+    if (!is.numeric(logit_bias) || anyNA(logit_bias) ||
+        is.null(names(logit_bias)) ||
         !all(grepl("^[0-9]+$", names(logit_bias)))) {
       stop("`logit_bias` must be a numeric vector named by token ids, ",
-        "e.g. c(\"50256\" = -100).", call. = FALSE)
+        "one number per id and no NA, e.g. c(\"50256\" = -100).",
+        call. = FALSE)
     }
   }
+
+  # retry settings (MOD-2), checked here so that a bad option is reported as
+  # such and not as a network error
+  max_tries <- request_option("TheOpenAIR.max_tries", 3, whole = TRUE)
+  timeout <- request_option("TheOpenAIR.timeout", 120)
 
   # the relevant API endpoint
   # (defaults to OpenAI; set the environment variable OPENAI_BASE_URL to use any
@@ -194,17 +215,24 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
     payload$user <- user
   }
 
+  # everything but the request itself is evaluated before the tryCatch below,
+  # so that only a failure of the request becomes an openair_network_error
+  body <- jsonlite::toJSON(payload, auto_unbox = TRUE)
+  headers <- httr::add_headers(`Authorization` = paste0("Bearer ", api_key))
+  json_type <- httr::content_type_json()
+  time_limit <- httr::timeout(timeout)
+
   # Make API request: retry 429, 5xx and transport failures with backoff
   # (MOD-2); a transport failure that persists is an openair_network_error
   response <- tryCatch(
     httr::RETRY(
       "POST",
       url = API_ENDPOINT,
-      httr::add_headers(`Authorization` = paste0("Bearer ", api_key)),
-      httr::content_type_json(),
-      httr::timeout(getOption("TheOpenAIR.timeout", 120)),
-      body = jsonlite::toJSON(payload, auto_unbox = TRUE),
-      times = getOption("TheOpenAIR.max_tries", 3),
+      headers,
+      json_type,
+      time_limit,
+      body = body,
+      times = max_tries,
       pause_base = 1,
       pause_cap = 30,
       terminate_on = c(400, 401, 403, 404, 422)
@@ -217,9 +245,35 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
     abort_api_error(response)
   }
 
-  # parse response
-  jsonlite::fromJSON(
-    httr::content(response, "text", encoding = "UTF-8"),
-    simplifyVector = TRUE
+  # parse response; a 2xx body that is not JSON is an openair_invalid_response
+  text <- httr::content(response, "text", encoding = "UTF-8")
+  resp <- tryCatch(
+    jsonlite::fromJSON(text, simplifyVector = TRUE),
+    error = function(e) {
+      openair_abort(
+        paste0("The API response (HTTP ", httr::status_code(response),
+          ") is not valid JSON: ", conditionMessage(e)),
+        class = "openair_invalid_response", body = text, parent = e)
+    }
   )
+  # some OpenAI-compatible providers send an error object with status 200
+  if (is.list(resp) && !is.null(resp[["error"]]) &&
+      is.null(resp[["choices"]])) {
+    abort_api_error(response)
+  }
+  resp
+}
+
+# The value of a request option (TheOpenAIR.max_tries, TheOpenAIR.timeout):
+# a single finite positive number, a whole one if `whole`.
+request_option <- function(name, default, whole = FALSE) {
+  value <- getOption(name, default)
+  ok <- is.numeric(value) && length(value) == 1 && !is.na(value) &&
+    is.finite(value) && value > 0 && (!whole || value == round(value))
+  if (!ok) {
+    stop("Option `", name, "` must be a single positive ",
+      if (whole) "whole ", "number, e.g. options(", name, " = ", default,
+      ").", call. = FALSE)
+  }
+  value
 }
