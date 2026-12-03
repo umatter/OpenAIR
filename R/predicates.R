@@ -22,7 +22,7 @@ predicate_text <- function(x) {
 predicate_input <- function(x) {
   text <- predicate_text(x)
   if (!is.null(text) && length(x) == 1 &&
-      !grepl("\n", text, fixed = TRUE) && utils::file_test("-f", text)) {
+      !grepl("\n", text, fixed = TRUE) && is_regular_file(text)) {
     text <- predicate_text(readLines(text, warn = FALSE))
   }
   text

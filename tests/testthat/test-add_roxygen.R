@@ -1,7 +1,10 @@
 test_that("add_roxygen errors on input without an R function, before any API call", {
   local_no_completion()
-  expect_error(add_roxygen("nonexistent_file.R"),
-    "does not contain a valid R function")
+  # a mistyped path is read as text, with a warning (TEXT-8)
+  expect_warning(
+    expect_error(add_roxygen("nonexistent_file.R"),
+      "does not contain a valid R function"),
+    "looks like a file path")
 })
 
 test_that("add_roxygen returns documentation for a function string (live)", {

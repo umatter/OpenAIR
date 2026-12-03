@@ -31,7 +31,6 @@ Imports:
     methods,
     stringr,
     stringi,
-    data.table,
     httr,
     R.utils,
     xml2,

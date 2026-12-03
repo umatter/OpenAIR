@@ -96,3 +96,9 @@ test_that("contains_r_func and contains_roxygen read an existing file", {
   expect_false(contains_r_func(dir))
   expect_false(contains_roxygen(dir))
 })
+
+test_that("a long single-line string is never taken for a path", {
+  long <- paste(rep("f <- function(x) x;", 1000), collapse = " ")
+  expect_silent(expect_true(contains_r_func(long)))
+  expect_silent(expect_false(contains_roxygen(long)))
+})

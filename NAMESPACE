@@ -53,15 +53,6 @@ exportClasses(chatlog)
 import(methods)
 import(reticulate)
 import(stringr)
-importFrom(R.utils,isUrl)
-importFrom(data.table,
-  .N,
-  data.table
-)
-importFrom(httr,
-  GET,
-  content
-)
 importFrom(magrittr,"%>%")
 importFrom(reticulate,py_install)
 importFrom(stringi,stri_split_regex)

@@ -48,7 +48,10 @@ layer by mocking `httr::RETRY`, the one HTTP verb `chat_completion()` calls:
 `local_mock_retry(json, status, error)` answers with a canned status and body (or fails as a
 transport error with message `error`) and records the verb, url, body, retry settings and
 other arguments; `sent_payload(rec)` is the JSON body as a list, `fake_http_response()` the
-httr response it returns.
+httr response it returns. URL input to `read_text()`, `read_text_batches()` and
+`count_tokens()` is fetched with `httr::GET` (internal `fetch_url_text()`); mock it with
+`local_mock_get(body, status, error)`, which records the url and the other arguments (the
+timeout).
 `withr` is not a dependency: clean up temp files with `on.exit()` inside `test_that()`.
 
 ## Architecture
@@ -95,6 +98,12 @@ share one pattern:
 
 1. `read_text()` accepts a file path, URL or literal string and returns a tibble
    (`text`, `file`, `line`, `batch_index`); `file == "character string"` marks literal input.
+   One rule decides which (`text_source()` in `R/text_source.R`, TEXT-8, shared with
+   `read_text_batches()` and `count_tokens()`): text with a newline is literal, an existing
+   regular file (not a directory) is read, an http(s) URL is fetched (timeout option, HTTP
+   error status is an error), anything else is literal, with a warning if it looks like a path
+   (no spaces, common extension) or names a directory. Input must be a single string
+   (`check_string()`, `R/fences.R`).
 2. A **prompt template** — a messages data.frame shipped as package data `data/<name>_prompt.rda`
    — has the input `sprintf`-ed into the `%s` of its last row's `content`.
 3. `chat_completion(template, ...)` → `messages_content()` → `clean_output()` strips the
@@ -131,14 +140,14 @@ its `R/data.R` documentation entry in sync. Each helper fills the template match
 `tests/testthat/test-template_helpers.R` assert which template text each helper sends.
 
 **Two token counters, unrelated.** `count_tokens()` is an offline regex word/punctuation count
-(stringi + data.table). `num_tokens()`/`num_tokens_file()` use OpenAI's `tiktoken` through
+(stringi). `num_tokens()`/`num_tokens_file()` use OpenAI's `tiktoken` through
 `reticulate`, which needs Python (`install_tiktoken()`; `Config/reticulate` in DESCRIPTION) and
 can trigger a Miniconda install on first use.
 
 ## Dependency gotcha
 
 `dplyr`, `jsonlite` and `readr` are called with `::` from core code (`chat_completion`,
-`add_to_chatlog`, `read_text`, …) but are listed under `Suggests`, not `Imports`, in
+`add_to_chatlog`, `extract_entities`, …) but are listed under `Suggests`, not `Imports`, in
 `DESCRIPTION`, so `R CMD check` passes but a user install without them fails at run time.
 A `pkg::` call to a package not declared at all is flagged by `R CMD check`; put new runtime
 dependencies under `Imports`.

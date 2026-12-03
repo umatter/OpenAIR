@@ -157,6 +157,33 @@ local_mock_retry <- function(json = fake_response_json(), status = 200L,
   rec
 }
 
+# Replace httr::GET (how read_text(), read_text_batches() and count_tokens()
+# fetch a URL) for the calling test. It answers with `status` and the text
+# `body`, or, if `error` is a message, fails as a transport error would. The
+# returned recorder holds the url and the other arguments (the timeout) in
+# $dots; $calls counts the calls.
+local_mock_get <- function(body = "", status = 200L, error = NULL,
+  env = parent.frame()) {
+  rec <- new.env(parent = emptyenv())
+  rec$calls <- 0L
+  testthat::local_mocked_bindings(
+    GET = function(url = NULL, ...) {
+      rec$calls <- rec$calls + 1L
+      rec$url <- url
+      rec$dots <- list(...)
+      if (!is.null(error)) {
+        stop(error)
+      }
+      resp <- fake_http_response(body, status, url)
+      resp$headers <- list(`content-type` = "text/plain; charset=utf-8")
+      resp
+    },
+    .package = "httr",
+    .env = env
+  )
+  rec
+}
+
 # The JSON payload a mocked RETRY received, as a list.
 sent_payload <- function(rec) {
   jsonlite::fromJSON(rec$body, simplifyVector = FALSE)
