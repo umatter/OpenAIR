@@ -7,7 +7,7 @@
 #'
 #' @param code A character string containing the R code to be checked. A
 #' character vector with more than one element is treated as the lines of one
-#' script (pasted together with `"\n"`).
+#' script (one element per line).
 #'
 #' @return `TRUE` if `code` parses as R code, `FALSE` otherwise. Non-character
 #' input, `NA` elements and empty or blank strings return `FALSE`.
