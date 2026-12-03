@@ -37,35 +37,41 @@ test_that("write_output writes, refuses to overwrite, and refuses invalid output
 })
 
 # One row per file-writing helper: the call, the input file name, the reply,
-# the expected output file name and, for validating helpers, an invalid reply.
+# the expected output file name, the text it must hold and, for validating
+# helpers, an invalid reply.
 helper_cases <- list(
   list(name = "python_to_r", fun = function(f, ...) python_to_r(f, ...),
     input = "conv.py", src = "x = 5", reply = "x <- 5", out = "conv.R",
-    invalid = "x <- ("),
+    expect_out = "x <- 5", invalid = "x <- ("),
   list(name = "java_to_r", fun = function(f, ...) java_to_r(f, ...),
     input = "Conv.java", src = "int x = 5;", reply = "x <- 5", out = "Conv.R",
-    invalid = "x <- ("),
+    expect_out = "x <- 5", invalid = "x <- ("),
   list(name = "r_to_python", fun = function(f, ...) r_to_python(f, ...),
     input = "conv.R", src = "x <- 5", reply = "x = 5", out = "conv.py",
+    expect_out = "x = 5",
     invalid = if (python_works()) "x = (" else NULL),
   list(name = "nested_to_pipe", fun = function(f, ...) nested_to_pipe(f, ...),
     input = "conv.R", src = "y <- sum(sqrt(1))",
     reply = "y <- 1 %>% sqrt() %>% sum()", out = "conv-pipe.R",
-    invalid = "y <- ("),
+    expect_out = "y <- 1 %>% sqrt() %>% sum()", invalid = "y <- ("),
   list(name = "references_to_bibtex",
     fun = function(f, ...) references_to_bibtex(f, ...),
     input = "refs", src = "Doe, J. (2020). T.", reply = "@article{doe, title={T}}",
-    out = "refs.bib", invalid = NULL),
+    out = "refs.bib",
+    expect_out = "@article{doe, title={T}}", invalid = NULL),
   list(name = "write_test", fun = function(f, ...) write_test(f, ...),
     input = "f.R", src = "f <- function(x) {\n x + 1\n}",
     reply = "test_that('f', expect_equal(f(1), 2))", out = "f-test.R",
-    invalid = NULL),
+    expect_out = "test_that('f', expect_equal(f(1), 2))", invalid = NULL),
   list(name = "refactor", fun = function(f, ...) refactor(f, ...),
     input = "script.R", src = "y <- 1+1", reply = "y <- 1 + 1",
-    out = "script_refactored.R", invalid = "y <- ("),
+    out = "script_refactored.R",
+    expect_out = "y <- 1 + 1", invalid = "y <- ("),
   list(name = "add_roxygen", fun = function(f, ...) add_roxygen(f, ...),
     input = "f.R", src = "f <- function(x) {\n x + 1\n}",
     reply = "#' Add one\n#' @param x A number.", out = "f_documented.R",
+    # the docs, then the original code
+    expect_out = "#' Add one\n#' @param x A number.\nf <- function(x) {\n x + 1\n}",
     invalid = NULL)
 )
 
@@ -88,6 +94,8 @@ for (case in helper_cases) {
     path <- suppressMessages(case$fun(input))
     expect_equal(path, file.path(dir, case$out))
     expect_true(file.exists(path))
+    expect_equal(trimws(paste(readLines(path), collapse = "\n")),
+      case$expect_out)
     expect_equal(readLines(input), strsplit(case$src, "\n")[[1]])
   })
 
