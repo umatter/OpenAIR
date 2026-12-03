@@ -8,12 +8,14 @@
 \description{
 \if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
 
-Utilizing the 'OpenAI' API as the back end (\url{https://platform.openai.com/docs/api-reference}), 'TheOpenAIR' offers 'R' wrapper functions for the 'ChatGPT' endpoint and several high-level functions that enable the integration of 'ChatGPT' capabilities in diverse data-related tasks, such as data cleansing and automated analytics script generation.
+Utilizing the 'OpenAI' API as the back end (\url{https://developers.openai.com/api/reference/overview}), 'TheOpenAIR' offers 'R' wrapper functions for the chat completions endpoint of 'OpenAI' and of other 'OpenAI'-compatible providers, and several high-level functions that enable the integration of large language models in diverse data-related tasks, such as data cleansing and automated analytics script generation.
 }
 \seealso{
 Useful links:
 \itemize{
-  \item \url{http://openair-lib.org/}
+  \item \url{https://openair-lib.org}
+  \item \url{https://github.com/umatter/OpenAIR}
+  \item Report bugs at \url{https://github.com/umatter/OpenAIR/issues}
 }
 
 }

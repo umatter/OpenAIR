@@ -73,3 +73,21 @@ test_that("the package ships no datasets (PKG-21)", {
 test_that("no unused text fixtures are installed (PKG-18)", {
   expect_equal(system.file("text", package = "TheOpenAIR"), "")
 })
+
+test_that("DESCRIPTION has https URLs, BugReports and the current API reference (PKG-10, PKG-11)", {
+  desc <- read.dcf(system.file("DESCRIPTION", package = "TheOpenAIR"))
+  urls <- trimws(strsplit(desc[1, "URL"], ",")[[1]])
+  expect_equal(urls,
+    c("https://openair-lib.org", "https://github.com/umatter/OpenAIR"))
+  expect_equal(unname(desc[1, "BugReports"]),
+    "https://github.com/umatter/OpenAIR/issues")
+  expect_match(desc[1, "Description"],
+    "<https://developers.openai.com/api/reference/overview>", fixed = TRUE)
+  expect_false(grepl("platform.openai.com", desc[1, "Description"],
+    fixed = TRUE))
+})
+
+test_that("Depends states the real minimum R version (PKG-20)", {
+  desc <- read.dcf(system.file("DESCRIPTION", package = "TheOpenAIR"))
+  expect_match(desc[1, "Depends"], "R (>= 4.0.0)", fixed = TRUE)
+})
