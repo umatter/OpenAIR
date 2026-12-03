@@ -75,10 +75,16 @@ share one pattern:
    — has the input `sprintf`-ed into the `%s` of its last row's `content`.
 3. `chat_completion(template, ...)` → `messages_content()` → `clean_output()` strips the
    ```` ``` ```` fences.
-4. Output is sanity-checked (`is_r()`, `is_python()`, `is_json()`, `is_xml()` try to parse it)
-   and a `cli` warning is raised rather than an error.
-5. Literal input returns the string; file input is written next to the original via
-   `replace_file_extension()` and the new path is returned.
+4. Output is sanity-checked (`is_r()`, `is_python()`, `is_json()`, `is_xml()` only parse it;
+   they never run it) and a `cli` warning is raised.
+5. Literal or URL input returns the string. File input is written next to the original
+   through the internal `write_output()` (`R/write_output.R`), which derives the sibling path
+   (`".R"`-style extension via `replace_file_extension()`, or a suffix such as `"-pipe.R"`),
+   refuses to replace an existing file unless the helper's `overwrite = TRUE`, and refuses to
+   write output that failed validation (error class `openair_invalid_output`, text in its
+   `output` field). Each helper also calls `check_overwrite()` before the API call so a
+   refused write costs nothing. The input file is never modified: `add_roxygen()` writes
+   `<name>_documented.<ext>`. `edit_code()` is the one in-place writer, by design.
 
 The prompt templates exist **only as `.rda` binaries** (there is no `data-raw/` script). To change
 one, load it, edit the data.frame, `save()` it back to `data/` under the same object name, and keep

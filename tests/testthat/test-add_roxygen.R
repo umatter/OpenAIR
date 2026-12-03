@@ -10,11 +10,12 @@ test_that("add_roxygen returns documentation for a function string (live)", {
   expect_type(result, "character")
 })
 
-test_that("add_roxygen adds Roxygen2 documentation to a file (live)", {
+test_that("add_roxygen writes a documented copy of a file (live)", {
   skip_if_no_live_api()
   test_file <- tempfile(fileext = ".R")
   on.exit(unlink(test_file), add = TRUE)
   write("test_function <- function(x) { x + 1 } \n", test_file)
-  add_roxygen(test_file)
-  expect_true(contains_roxygen(test_file))
+  out <- add_roxygen(test_file)
+  on.exit(unlink(out), add = TRUE)
+  expect_true(contains_roxygen(out))
 })

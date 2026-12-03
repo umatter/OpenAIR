@@ -1,0 +1,140 @@
+# write_output() and the file-writing helpers (HELP-8, HELP-3, HELP-4).
+
+test_that("output_path derives sibling paths and none for literal or URL input", {
+  expect_equal(output_path("d.v2/a.py", ".R"), "d.v2/a.R")
+  expect_equal(output_path("d/a.R", "-pipe.R"), "d/a-pipe.R")
+  expect_equal(output_path("d/noext", "-pipe.R"), "d/noext-pipe.R")
+  expect_equal(output_path("d/a.R", ".R", output_file = "o.R"), "o.R")
+  expect_null(output_path("character string", ".R"))
+  expect_null(output_path("https://example.com/a.py", ".R"))
+  expect_error(output_path("d/a.R", ".R"), "same as the input")
+})
+
+test_that("write_output writes, refuses to overwrite, and refuses invalid output", {
+  dir <- new_temp_dir()
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  input <- file.path(dir, "a.py")
+
+  path <- write_output("x <- 1", input, ".R")
+  expect_equal(path, file.path(dir, "a.R"))
+  expect_equal(readLines(path), "x <- 1")
+
+  expect_error(write_output("x <- 2", input, ".R"),
+    class = "openair_file_exists")
+  expect_equal(readLines(path), "x <- 1")
+
+  write_output("x <- 2", input, ".R", overwrite = TRUE)
+  expect_equal(readLines(path), "x <- 2")
+
+  err <- tryCatch(write_output("x <- (", input, ".R", overwrite = TRUE,
+    valid = FALSE), error = identity)
+  expect_s3_class(err, "openair_invalid_output")
+  expect_equal(err$output, "x <- (")
+  expect_equal(readLines(path), "x <- 2")
+
+  expect_null(write_output("x <- 1", "character string", ".R"))
+  expect_null(write_output("x <- 1", "https://example.com/a.py", ".R"))
+})
+
+# One row per file-writing helper: the call, the input file name, the reply,
+# the expected output file name and, for validating helpers, an invalid reply.
+helper_cases <- list(
+  list(name = "python_to_r", fun = function(f, ...) python_to_r(f, ...),
+    input = "conv.py", src = "x = 5", reply = "x <- 5", out = "conv.R",
+    invalid = "x <- ("),
+  list(name = "java_to_r", fun = function(f, ...) java_to_r(f, ...),
+    input = "Conv.java", src = "int x = 5;", reply = "x <- 5", out = "Conv.R",
+    invalid = "x <- ("),
+  list(name = "r_to_python", fun = function(f, ...) r_to_python(f, ...),
+    input = "conv.R", src = "x <- 5", reply = "x = 5", out = "conv.py",
+    invalid = if (nzchar(python_interpreter())) "x = (" else NULL),
+  list(name = "nested_to_pipe", fun = function(f, ...) nested_to_pipe(f, ...),
+    input = "conv.R", src = "y <- sum(sqrt(1))",
+    reply = "y <- 1 %>% sqrt() %>% sum()", out = "conv-pipe.R",
+    invalid = "y <- ("),
+  list(name = "references_to_bibtex",
+    fun = function(f, ...) references_to_bibtex(f, ...),
+    input = "refs", src = "Doe, J. (2020). T.", reply = "@article{doe, title={T}}",
+    out = "refs.bib", invalid = NULL),
+  list(name = "write_test", fun = function(f, ...) write_test(f, ...),
+    input = "f.R", src = "f <- function(x) {\n x + 1\n}",
+    reply = "test_that('f', expect_equal(f(1), 2))", out = "f-test.R",
+    invalid = NULL),
+  list(name = "add_roxygen", fun = function(f, ...) add_roxygen(f, ...),
+    input = "f.R", src = "f <- function(x) {\n x + 1\n}",
+    reply = "#' Add one\n#' @param x A number.", out = "f_documented.R",
+    invalid = NULL)
+)
+
+# write_test() opens the test file with file.edit(); keep that off screen.
+local_no_editor <- function(env = parent.frame()) {
+  old <- options(editor = function(...) invisible(NULL))
+  do.call(on.exit, list(substitute(options(old), list(old = old)), add = TRUE),
+    envir = env)
+}
+
+for (case in helper_cases) {
+  test_that(paste0(case$name, " writes a sibling file and returns its path (HELP-8)"), {
+    local_no_editor()
+    dir <- new_temp_dir()
+    on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+    input <- file.path(dir, case$input)
+    writeLines(case$src, input)
+    local_mock_completion(case$reply)
+
+    path <- suppressMessages(case$fun(input))
+    expect_equal(path, file.path(dir, case$out))
+    expect_true(file.exists(path))
+    expect_equal(readLines(input), strsplit(case$src, "\n")[[1]])
+  })
+
+  test_that(paste0(case$name, " refuses to overwrite before any API call (HELP-8)"), {
+    local_no_editor()
+    dir <- new_temp_dir()
+    on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+    input <- file.path(dir, case$input)
+    writeLines(case$src, input)
+    existing <- file.path(dir, case$out)
+    writeLines("hand-written", existing)
+    local_no_completion()
+
+    expect_error(suppressMessages(case$fun(input)),
+      class = "openair_file_exists")
+    expect_equal(readLines(existing), "hand-written")
+  })
+
+  test_that(paste0(case$name, " overwrites with overwrite = TRUE (HELP-8)"), {
+    local_no_editor()
+    dir <- new_temp_dir()
+    on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+    input <- file.path(dir, case$input)
+    writeLines(case$src, input)
+    existing <- file.path(dir, case$out)
+    writeLines("hand-written", existing)
+    local_mock_completion(case$reply)
+
+    path <- suppressMessages(case$fun(input, overwrite = TRUE))
+    expect_equal(path, existing)
+    expect_false(identical(readLines(existing), "hand-written"))
+  })
+
+  if (!is.null(case$invalid)) {
+    test_that(paste0(case$name, " does not write output that failed validation (HELP-8)"), {
+      dir <- new_temp_dir()
+      on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+      input <- file.path(dir, case$input)
+      writeLines(case$src, input)
+      local_mock_completion(case$invalid)
+
+      err <- tryCatch(suppressMessages(case$fun(input)), error = identity)
+      expect_s3_class(err, "openair_invalid_output")
+      expect_match(err$output, case$invalid, fixed = TRUE)
+      expect_false(file.exists(file.path(dir, case$out)))
+    })
+  }
+}
+
+test_that("literal input still returns the text after an invalid-output warning", {
+  local_mock_completion("x <- (")
+  expect_equal(suppressMessages(python_to_r("x = 5")), "x <- (")
+})

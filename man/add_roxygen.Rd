@@ -4,19 +4,25 @@
 \alias{add_roxygen}
 \title{Add Roxygen2 documentation to an R function}
 \usage{
-add_roxygen(file, ...)
+add_roxygen(file, overwrite = FALSE, ...)
 }
 \arguments{
 \item{file}{A character string indicating the path to the file containing the
 R function.}
 
+\item{overwrite}{Logical. If `FALSE` (default), the function stops before
+calling the API when the output file (`<name>_documented.<ext>`) already
+exists; if `TRUE`, it replaces it. Only used for file input. The input file
+itself is never modified.}
+
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 }
 \value{
-If the path provided is a character string, this function returns the
-documented function as a character string. If the input is a file path, this
-function returns the path of the file to which documentation was added to the
-file.
+If the input is a character string or URL, this function returns the
+roxygen2 documentation as a character string. If the input is a file path,
+it writes the documentation followed by the original code to a new file
+next to the input, `<name>_documented.<ext>`, and returns that path; the
+input file is left untouched.
 }
 \description{
 This function adds Roxygen2 documentation to an R function.

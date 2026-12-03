@@ -103,15 +103,12 @@ edit_code <- function(filename, chatlog_id = ".__CURRENTCODEFILE__", ...) {
       code <- extract_r_code(text)
     }
 
-    # Write the output to the file
+    # Write the output back to the file being edited (in place by design)
     if (nchar(code) == 0 && !is_r(text)) {
       cli::cli_alert_danger("No clearly defined code block has been returned!")
     } else {
-      if (is_r(text)) {
-        writeLines(text, filename)
-      } else {
-        writeLines(code, filename)
-      }
+      write_output(if (is_r(text)) text else code, NULL, NULL,
+        output_file = filename, overwrite = TRUE)
     }
     rstudioapi::navigateToFile(filename)
 

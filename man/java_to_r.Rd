@@ -4,19 +4,25 @@
 \alias{java_to_r}
 \title{Convert Java code to R code}
 \usage{
-java_to_r(java, ...)
+java_to_r(java, overwrite = FALSE, ...)
 }
 \arguments{
 \item{java}{A character string containing the Java code to be converted to R,
 or a filename with the Java code.}
 
+\item{overwrite}{Logical. If `FALSE` (default), the function stops before
+calling the API when the output file already exists; if `TRUE`, it replaces
+it. Only used for file input.}
+
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 }
 \value{
-If the input is a character string, the resulting R code will be
-printed and returned as a character string. If the input is a filename, the
-resulting R code will be saved as a file with the same name as the input
-file, but with the extension `.R`, and the filename will be returned.
+If the input is a character string or URL, the resulting R code will
+be printed and returned as a character string. If the input is a filename,
+the resulting R code will be saved as a file with the same name as the input
+file, but with the extension `.R`, and the filename will be returned. Output
+that does not parse as R is not written: the function stops with an error of
+class `openair_invalid_output` whose `output` field holds the code.
 }
 \description{
 This function takes Java code as input and returns the corresponding R code.
