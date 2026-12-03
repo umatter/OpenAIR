@@ -74,10 +74,8 @@ test_that("extract_entities sends the entity template and parses the CSV", {
   rec <- local_mock_completion(paste0(
     "\"name\",\"entity_type\",\"description\"\n",
     "\"Bern\",\"locations\",\"A city\""))
-  # suppressWarnings: extract_entities() passes literal CSV to
-  # readr::read_csv() without I(), which readr >= 2.2 deprecates.
-  out <- suppressWarnings(suppressMessages(extract_entities("I live in Bern.",
-    entity_types = c("locations", "persons"))))
+  out <- suppressMessages(extract_entities("I live in Bern.",
+    entity_types = c("locations", "persons")))
   expect_match(sent_prompt(rec),
     "Please extract the following entities from the text below: locations, persons",
     fixed = TRUE)

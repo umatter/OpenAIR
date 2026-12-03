@@ -72,7 +72,10 @@ text_helpers <- list(
   nested_to_pipe = function(x, ...) nested_to_pipe(x, ...),
   references_to_bibtex = function(x, ...) references_to_bibtex(x, ...),
   write_test = function(x, ...) write_test(x, ...),
-  add_roxygen = function(x, ...) add_roxygen(x, ...)
+  add_roxygen = function(x, ...) add_roxygen(x, ...),
+  extract_entities = function(x, ...) extract_entities(x, ...),
+  extract_entities_batched = function(x, ...) extract_entities(x,
+    batch_size = 2, ...)
 )
 
 for (name in names(text_helpers)) {
@@ -101,7 +104,9 @@ usage_cases <- list(
   list(fun = function() write_test("f <- function(x) x"),
     reply = "test_that('f', expect_equal(f(1), 1))"),
   list(fun = function() add_roxygen("f <- function(x) x"),
-    reply = "#' Identity")
+    reply = "#' Identity"),
+  list(fun = function() extract_entities("I live in Bern."),
+    reply = "name,entity_type,description\nBern,locations,A city")
 )
 
 test_that("helpers keep the reply when the response has no usage block (HELP-17)", {

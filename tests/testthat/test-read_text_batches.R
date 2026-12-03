@@ -40,10 +40,10 @@ test_that("read_text_batches validates its arguments (TEXT-5, TEXT-9)", {
 })
 
 test_that("extract_entities with batch_size reaches the API for literal text (TEXT-5)", {
-  rec <- local_mock_completion("entity,type\nParis,location")
-  # suppressWarnings: readr's literal-data warning from read_csv() in
-  # extract_entities() is a separate issue (helpers' pipeline)
-  out <- suppressWarnings(suppressMessages(
-    extract_entities("Barack Obama visited Paris", batch_size = 10)))
+  rec <- local_mock_completion(
+    "name,entity_type,description\nParis,locations,A city")
+  out <- suppressMessages(
+    extract_entities("Barack Obama visited Paris", batch_size = 10))
   expect_equal(length(rec$calls), 1)
+  expect_equal(out$name, "Paris")
 })

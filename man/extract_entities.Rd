@@ -12,20 +12,25 @@ extract_entities(
 )
 }
 \arguments{
-\item{text}{A character string containing the text to be processed, or a path
-to a text file}
+\item{text}{A character string containing the text to be processed, a path
+to a text file, or a URL (see [read_text()]).}
 
 \item{entity_types}{A character vector containing names of entity types to
 be extracted. Defaults to c("locations", "persons", "organizations").}
 
-\item{batch_size}{An integer indicating the size of each batch, if the text
-input is supposed to be processed in batches. Set this to NULL to process all
+\item{batch_size}{An integer: the number of lines sent per request (one API
+call per batch, see [read_text_batches()]). Set this to NULL to process all
 at once.}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 }
 \value{
-A tibble
+A tibble with the character columns `name`, `entity_type` and
+`description`, one row per entity, the batches' rows in order. Nothing is
+written. Empty input (error class `openair_empty_input`) stops before any API
+call. The reply is read as CSV text, never as a path; a reply without the
+three columns stops with an error of class `openair_invalid_output` whose
+`output` field holds the reply.
 }
 \description{
 This function takes a character string or a path to a text file and returns

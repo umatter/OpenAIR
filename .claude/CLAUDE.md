@@ -153,7 +153,12 @@ validation → `deliver_output()`:
    (HELP-12, `test_file_path()`) writes `tests/testthat/test-<name>.R` when the input sits in a
    package's `R/` (a `DESCRIPTION` one level up; the directory is created), else a sibling
    `test-<name>.R`, and opens it with `file.edit()` only if `interactive()`; its output is
-   cleaned and must parse (HELP-5). `edit_code()` is the one in-place writer, by design.
+   cleaned and must parse (HELP-5). `extract_entities()` (HELP-6, HELP-13) sends each batch
+   (its own lines joined with `"\n"`) through `run_template()` and reads every cleaned reply
+   with `utils::read.csv(text = )` in `parse_entities()`, never as a path; a reply without
+   the `name`/`entity_type`/`description` columns is `openair_invalid_output`; it writes
+   nothing and returns a tibble of character columns. `edit_code()` is the one in-place
+   writer, by design.
 
 The prompt templates are **internal objects** (HELP-2): their only source is
 `data-raw/prompts.R` (build-ignored), which also states the `%s` contract (last row is a `user`
@@ -175,7 +180,7 @@ can trigger a Miniconda install on first use.
 ## Dependency gotcha
 
 `dplyr`, `jsonlite` and `readr` are called with `::` from core code (`chat_completion`,
-`add_to_chatlog`, `extract_entities`, …) but are listed under `Suggests`, not `Imports`, in
+`add_to_chatlog`, `num_tokens_file`, …) but are listed under `Suggests`, not `Imports`, in
 `DESCRIPTION`, so `R CMD check` passes but a user install without them fails at run time.
 A `pkg::` call to a package not declared at all is flagged by `R CMD check`; put new runtime
 dependencies under `Imports`.
