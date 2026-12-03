@@ -61,12 +61,8 @@ test_that("%c% chats on the current chat", {
 })
 
 test_that("local_current_chat() isolates and restores the current chat (TEST-7)", {
-  current <- ".__CURRENTCHAT__"
-  old <- if (exists(current, envir = OpenAIR_env, inherits = FALSE)) {
-    get(current, envir = OpenAIR_env)
-  }
-  on.exit(if (!is.null(old)) assign(current, old, envir = OpenAIR_env),
-    add = TRUE)
+  # the outer call keeps this test's own left-over chat from leaking out
+  current <- local_current_chat()
   left_over <- methods::new("chatlog",
     messages = data.frame(role = c("system", "user"),
       content = c("s", "left over")),
