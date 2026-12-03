@@ -82,7 +82,8 @@ test_file_path <- function(input_file) {
     return(NULL)
   }
   name <- paste0("test-", file_sans_extension(basename(input_file)), ".R")
-  dir <- normalizePath(dirname(input_file), mustWork = FALSE)
+  # "/" throughout, also on Windows, where dirname() already returns "/"
+  dir <- normalizePath(dirname(input_file), winslash = "/", mustWork = FALSE)
   if (basename(dir) == "R" &&
       file.exists(file.path(dirname(dir), "DESCRIPTION"))) {
     return(file.path(dirname(dir), "tests", "testthat", name))
