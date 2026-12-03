@@ -13,17 +13,17 @@ lines of one script (one element per line).}
 }
 \value{
 `TRUE` if `code` parses as Python code, `FALSE` if it does not, and
-`NA` if it could not be checked (no Python interpreter found, or the check
-timed out). Non-character input, `NA` elements and empty or blank strings
-return `FALSE`.
+`NA` if it could not be checked (no Python interpreter found, the
+interpreter could not be started, or the check timed out). Non-character
+input, `NA` elements and empty or blank strings return `FALSE`.
 }
 \description{
 This function checks whether a character string is syntactically valid
 Python code. It never runs the code: it asks a Python interpreter to parse
-it with the `ast` module, with a 10-second timeout and without the
-`OPENAI_API_KEY` environment variable. Code that parses but would fail at
-run time (e.g., a misspelled function name or a missing import) counts as
-valid.
+it with the `ast` module, with a 10-second timeout and with the
+`OPENAI_API_KEY` environment variable removed from the child process. Code
+that parses but would fail at run time (e.g., a misspelled function name or
+a missing import) counts as valid.
 }
 \details{
 The interpreter is `python3` if it is on the `PATH`, otherwise
