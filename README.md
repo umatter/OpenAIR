@@ -86,12 +86,17 @@ resp
 Beyond chatting, the package has helpers for common tasks, among them
 `python_to_r()`, `r_to_python()`, `java_to_r()`, `refactor()`,
 `add_roxygen()`, `write_test()`, `nested_to_pipe()`, `extract_entities()` and
-`references_to_bibtex()`. Each takes a character string, a file path or a URL;
-given a file, it writes its result to a new file next to the input. See the
+`references_to_bibtex()`. Each takes a character string, a file path or a URL.
+Given a string or a URL, it returns its result. Given a file, most write their
+result to a new file next to the input and never change the input; the
+exceptions are `write_test()`, which writes into `tests/testthat/` when the
+file sits in a package's `R/` directory, and `extract_entities()`, which writes
+nothing and returns a tibble. See the
 [function reference](https://openair-lib.org/reference/index.html).
 
 ## Code of Conduct
 
-Please note that this project is released with a
-[Contributor Code of Conduct](https://openair-lib.org/CODE_OF_CONDUCT.html).
-By participating in this project you agree to abide by its terms.
+Please note that this project is released with a Contributor Code of Conduct
+(`.github/CODE_OF_CONDUCT.md` in the repository, linked under "Community" on
+[openair-lib.org](https://openair-lib.org)). By participating in this project
+you agree to abide by its terms.
