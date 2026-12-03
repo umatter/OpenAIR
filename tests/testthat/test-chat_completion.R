@@ -440,7 +440,8 @@ test_that("the default model is gpt-5.4-mini, OPENAI_MODEL overrides it", {
 })
 
 test_that("a full .../chat/completions URL is accepted (SEC-4)", {
-  old <- set_env(OPENAI_API_KEY = "sk-test-not-real")
+  # OPENAI_BASE_URL is saved too, so restore_env() puts back the caller's
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real", OPENAI_BASE_URL = "")
   on.exit(restore_env(old), add = TRUE)
   rec <- local_mock_retry()
   for (url in c("https://example.com/v1/chat/completions/",

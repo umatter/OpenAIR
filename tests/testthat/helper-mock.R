@@ -1,6 +1,18 @@
 # Test helpers: canned API responses, a chat_completion() mock and the
 # live-test gate. Nothing in this file touches the network.
 
+# A test that leaves OPENAI_API_KEY, OPENAI_BASE_URL or OPENAI_MODEL changed
+# would make later tests depend on test order (and could undo a caller's
+# offline OPENAI_BASE_URL): testthat reports it as a "Global state has
+# changed" warning on that test.
+if (exists("set_state_inspector", envir = asNamespace("testthat"))) {
+  testthat::set_state_inspector(function() {
+    list(openai_env = Sys.getenv(
+      c("OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL"),
+      unset = NA, names = TRUE))
+  })
+}
+
 # A canned chat-completions response as a JSON string.
 fake_response_json <- function(content = "Hello!", finish_reason = "stop",
   n = 1, usage = TRUE, id = "chatcmpl-test", model = "gpt-test",

@@ -66,6 +66,10 @@ httr response it returns. URL input to `read_text()`, `read_text_batches()` and
 `local_mock_get(body, status, error)`, which records the url and the other arguments (the
 timeout).
 `withr` is not a dependency: clean up temp files with `on.exit()` inside `test_that()`.
+Set configuration variables with `set_env()` and put them back with `on.exit(restore_env(old))`,
+saving every variable the test changes (`Sys.setenv()` on one not in `set_env()` leaks it);
+`helper-mock.R` registers a testthat state inspector, so a test that leaves `OPENAI_API_KEY`,
+`OPENAI_BASE_URL` or `OPENAI_MODEL` changed gets a "Global state has changed" warning.
 
 ## Architecture
 
