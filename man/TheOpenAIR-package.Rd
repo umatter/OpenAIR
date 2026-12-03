@@ -22,6 +22,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Ulrich Matter \email{umatter@protonmail.com} [copyright holder]
   \item Jonathan Chassot \email{jonathan.chassot@unisg.ch}
 }
 
