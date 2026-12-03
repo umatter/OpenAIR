@@ -8,15 +8,18 @@ extract_roxygen2(func_def)
 }
 \arguments{
 \item{func_def}{A character vector containing the lines of a function
-definition}
+definition; each element may itself hold several lines (LF or CRLF line
+endings), so a whole file as one string works too.}
 }
 \value{
-A character string containing the roxygen2 documentation lines
+A single character string containing the roxygen2 documentation
+lines, one per line (an empty string if there are none).
 }
 \description{
 This function takes a character vector containing the lines of a function
 definition and returns a character string containing only the lines
-belonging to the roxygen2 documentation (lines starting with "#'").
+belonging to the roxygen2 documentation (lines starting with "#'", possibly
+indented).
 }
 \examples{
 func_def <- c(
