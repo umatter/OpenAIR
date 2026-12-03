@@ -112,3 +112,38 @@ test_that("clear_chatlog() keeps only the system messages (CORE-10)", {
   expect_equal(get_chatlog(id)@messages$role, "system")
   expect_equal(rownames(get_chatlog(id)@messages), "1")
 })
+
+test_that("add_to_chatlog() appends a chatlog to another log (CORE-7)", {
+  a <- "test-add-src"
+  b <- "test-add-target"
+  on.exit(lapply(c(a, b), drop_chatlog), add = TRUE)
+  start_chat(initial_content = "A system", chatlog_id = a)
+  add_to_chatlog(data.frame(role = "user", content = "from a"), a)
+  start_chat(initial_content = "B system", chatlog_id = b)
+
+  out <- add_to_chatlog(get_chatlog(a), chatlog_id = b)
+  expect_equal(out@chatlog_id, b)
+  expect_equal(get_chatlog(b)@chatlog_id, b)
+  expect_equal(get_chatlog(b)@messages$content,
+    c("B system", "A system", "from a"))
+  # the source log is untouched
+  expect_equal(get_chatlog(a)@messages$content, c("A system", "from a"))
+})
+
+test_that("add_to_chatlog() refuses what it cannot add (CORE-7)", {
+  a <- "test-add-self"
+  on.exit(drop_chatlog(a), add = TRUE)
+  cl <- start_chat(initial_content = "A system", chatlog_id = a)
+  # a chatlog without a target id would be added to itself
+  expect_error(add_to_chatlog(cl), "itself")
+  expect_error(add_to_chatlog(cl, chatlog_id = a), "itself")
+  expect_equal(get_chatlog(a)@messages$content, "A system")
+  # a data.frame needs the id of the log to add to
+  expect_error(add_to_chatlog(data.frame(role = "user", content = "x")),
+    "chatlog_id")
+  # an unknown target is the not-found error
+  expect_error(add_to_chatlog(data.frame(role = "user", content = "x"),
+    "test-add-missing"), class = "openair_chatlog_not_found")
+  # neither a data.frame nor a chatlog
+  expect_error(add_to_chatlog("hello", a), "data.frame")
+})

@@ -8,22 +8,25 @@ add_to_chatlog(msgs, chatlog_id = NULL)
 }
 \arguments{
 \item{msgs}{A data.frame with the columns \code{role} and \code{content} holding the
-messages to be added.}
+messages to be added, or a chatlog object whose messages are added.}
 
-\item{chatlog_id}{The id of the stored chatlog to add \code{msgs} to.}
+\item{chatlog_id}{The id of the stored chatlog to add \code{msgs} to. Required:
+a chatlog in \code{msgs} cannot be added to itself.}
 }
 \value{
 The updated chatlog object with the newly added messages.
 }
 \description{
-This function appends messages, given as a data.frame with the columns
-\code{role} and \code{content}, to a chat log stored in the package's private chat
-environment.
+This function appends messages to a chat log stored in the package's
+private chat environment. The messages are given either as a data.frame
+with the columns \code{role} and \code{content}, or as another chatlog, whose
+messages are appended in order.
 }
 \details{
 Only the \code{role} and \code{content} columns are kept, as character:
 any other column (e.g. \code{refusal} or \code{annotations} from an API
-response) is dropped, so it is never sent back to the API.
+response) is dropped, so it is never sent back to the API. The log stored
+under \code{chatlog_id} keeps its id; a chatlog given in \code{msgs} is not changed.
 }
 \examples{
 # Start a chat log, then add a user message and a reply to it
@@ -34,6 +37,10 @@ new_msgs <- data.frame(
 )
 updated <- add_to_chatlog(new_msgs, chatlog_id = "demo")
 updated@messages
+
+# Append one log's messages to another
+start_chat(initial_content = "You are terse.", chatlog_id = "demo2")
+add_to_chatlog(get_chatlog("demo"), chatlog_id = "demo2")
 }
 \author{
 Ulrich Matter umatter@protonmail.com
