@@ -1,0 +1,89 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+An R package that wraps the OpenAI chat-completions API. The repo is `OpenAIR`, but the
+**package name is `TheOpenAIR`** (`library(TheOpenAIR)`, `test_check("TheOpenAIR")`). Site:
+openair-lib.org (pkgdown, `_pkgdown.yml`, deployed to `gh-pages` by CI).
+
+## Commands
+
+`devtools` is not installed on this machine; use the underlying packages directly.
+
+```bash
+Rscript -e 'roxygen2::roxygenise()'                          # regenerate NAMESPACE and man/ after editing roxygen comments
+Rscript -e 'testthat::test_local()'                          # all tests
+Rscript -e 'testthat::test_local(filter = "read_text")'      # one test file (regex on test-<name>.R)
+Rscript -e 'rcmdcheck::rcmdcheck(args = "--no-manual")'      # what CI (R-CMD-check workflow) runs
+Rscript -e 'pkgdown::build_site()'                           # local site into docs/ (gitignored)
+```
+
+`NAMESPACE` and `man/*.Rd` are roxygen output: change the `#'` comments in `R/` and
+regenerate, never edit them by hand.
+
+### Tests and the API key
+
+Most tests that call the model wrap their entire body in
+`if (!nchar(Sys.getenv("OPENAI_API_KEY")) == 0) { test_that(...) } else skip(...)`.
+Without a key only the offline tests run (parsers, `read_text`, `count_tokens`, `is_*`,
+`clean_output`, …). With a key set, `test_local()` makes real, billed API calls and its
+results depend on model output. Run with `env -u OPENAI_API_KEY` to stay offline.
+New API-dependent tests should follow the same guard.
+
+## Architecture
+
+**One HTTP call site.** `chat_completion()` (`R/chat_completion.R`) is the only function that
+talks to the network for chat: it builds the payload, POSTs with `httr`, and returns the parsed
+JSON as a list (or prints an HTTP error message and returns `NULL`). Configuration is entirely
+through environment variables: `OPENAI_API_KEY` (set by `openai_api_key()`), `OPENAI_BASE_URL`
+(any OpenAI-compatible provider, default `https://api.openai.com/v1`) and `OPENAI_MODEL`
+(default `gpt-3.5-turbo`). The `functions` argument is only accepted for a hard-coded list of
+`-0613` models.
+
+**Response accessors.** `messages()`, `messages_content()`, `usage()`, `id()`, `model()`,
+`created()`, `object()` each pull one field out of that response list; the rest of the package
+composes them with `%>%` rather than indexing the list directly.
+
+**Stateful chat.** Conversations are S4 `chatlog` objects (`R/class.R`: slots `messages`
+data.frame of `role`/`content`, and `chatlog_id`) stored by id in the package-private
+environment `OpenAIR_env` (created in `R/zzz.R`; removing that file breaks every chat
+function). `chat()` uses the id `".__CURRENTCHAT__"`: it creates the log via
+`start_chat()`/`set_chatlog()` if absent, appends the user message with `add_to_chatlog()`,
+calls `chat_completion()`, appends the reply, and renders it with `parse_response()` + `cli`.
+`%c%` is `chat()` with an `output` mode (`"message_to_console"`, `"message"`,
+`"response_object"`).
+
+**High-level task helpers** (`python_to_r`, `r_to_python`, `java_to_r`, `refactor`,
+`add_roxygen`, `write_test`, `nested_to_pipe`, `extract_entities`, `references_to_bibtex`)
+share one pattern:
+
+1. `read_text()` accepts a file path, URL or literal string and returns a tibble
+   (`text`, `file`, `line`, `batch_index`); `file == "character string"` marks literal input.
+2. A **prompt template** — a messages data.frame shipped as package data `data/<name>_prompt.rda`
+   — has the input `sprintf`-ed into the `%s` of its last row's `content`.
+3. `chat_completion(template, ...)` → `messages_content()` → `clean_output()` strips the
+   ```` ``` ```` fences.
+4. Output is sanity-checked (`is_r()`, `is_python()`, `is_json()`, `is_xml()` try to parse it)
+   and a `cli` warning is raised rather than an error.
+5. Literal input returns the string; file input is written next to the original via
+   `replace_file_extension()` and the new path is returned.
+
+The prompt templates exist **only as `.rda` binaries** (there is no `data-raw/` script). To change
+one, load it, edit the data.frame, `save()` it back to `data/` under the same object name, and keep
+its `R/data.R` documentation entry in sync. Check a helper uses the template matching its name:
+`python_to_r()` currently fills `r_to_python_prompt`, not `python_to_r_prompt`.
+
+**Two token counters, unrelated.** `count_tokens()` is an offline regex word/punctuation count
+(stringi + data.table). `num_tokens()`/`num_tokens_file()` use OpenAI's `tiktoken` through
+`reticulate`, which needs Python (`install_tiktoken()`; `Config/reticulate` in DESCRIPTION) and
+can trigger a Miniconda install on first use.
+
+## Dependency gotcha
+
+`dplyr`, `jsonlite` and `readr` are called with `::` from core code (`chat_completion`,
+`add_to_chatlog`, `read_text`, …) but are listed under `Suggests`, not `Imports`, in
+`DESCRIPTION`, so `R CMD check` passes but a user install without them fails at run time.
+A `pkg::` call to a package not declared at all is flagged by `R CMD check`; put new runtime
+dependencies under `Imports`.
