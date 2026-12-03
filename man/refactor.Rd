@@ -24,9 +24,11 @@ the file it was written to, returned invisibly. File output goes to a new
 file next to the input, \verb{<name>_refactored.<ext>}, which contains only the
 refactored code; the input file is left untouched. Input that does not parse
 as R stops before any API call, as does empty input (error class
-\code{openair_empty_input}). Output that does not parse as R is not written: the
-function stops with an error of class \code{openair_invalid_output} whose
-\code{output} field holds the code.
+\code{openair_empty_input}). For file input, output that does not parse as R is
+not written: the function stops with an error of class
+\code{openair_invalid_output} whose \code{output} field holds the code. Literal or URL
+input returns such output all the same, with a message that it may be
+invalid.
 }
 \description{
 This function refactors R code with the assistance of an AI chatbot.

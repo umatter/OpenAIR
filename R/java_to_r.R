@@ -14,9 +14,11 @@
 #' @return For literal text or a URL: the resulting R code as a character
 #' string, returned visibly; nothing is written or printed. For a file: the
 #' resulting R code is saved as a file with the same name as the input file, but
-#' with the extension `.R`, and its path is returned invisibly. Output that does
-#' not parse as R is not written: the function stops with an error of class
-#' `openair_invalid_output` whose `output` field holds the code. Empty input
+#' with the extension `.R`, and its path is returned invisibly. For file input,
+#' output that does not parse as R is not written: the function stops with an
+#' error of class `openair_invalid_output` whose `output` field holds the code.
+#' Literal or URL input returns such output all the same, with a message that
+#' it may be invalid. Empty input
 #' stops with an error of class `openair_empty_input` before any API call.
 #'
 #' @details This function is not guaranteed to provide perfect conversions and

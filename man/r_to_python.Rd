@@ -20,9 +20,11 @@ it. Only used for file input.}
 For literal text or a URL: the converted Python code as a character
 string, returned visibly; nothing is written. For a file: a new Python file
 is created with the same name as the input file but with a ".py" extension,
-and its path is returned invisibly. Output that does not parse as Python is
-not written: the function stops with an error of class
-\code{openair_invalid_output} whose \code{output} field holds the code. If no Python
+and its path is returned invisibly. For file input, output that does not
+parse as Python is not written: the function stops with an error of class
+\code{openair_invalid_output} whose \code{output} field holds the code. Literal or URL
+input returns such output all the same, with a message that it may be
+invalid. If no Python
 interpreter is available to check it, the output is written unchecked (see
 \code{\link[=is_python]{is_python()}}). Empty input stops with an error of class
 \code{openair_empty_input} before any API call.

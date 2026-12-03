@@ -136,6 +136,14 @@ for (case in helper_cases) {
       expect_match(err$output, case$invalid, fixed = TRUE)
       expect_false(file.exists(file.path(dir, case$out)))
     })
+
+    test_that(paste0(case$name, " returns literal input's invalid output with a warning (HELP-8)"), {
+      local_mock_completion(case$invalid)
+      msgs <- testthat::capture_messages(res <- withVisible(case$fun(case$src)))
+      expect_true(res$visible)
+      expect_match(res$value, case$invalid, fixed = TRUE)
+      expect_true(any(grepl("invalid", msgs)))
+    })
   }
 }
 

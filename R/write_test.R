@@ -20,9 +20,11 @@
 #' test file written (see Details), returned invisibly; in an interactive
 #' session the file is also opened with [utils::file.edit()]. Input that is
 #' empty (error class `openair_empty_input`) or holds no R function stops
-#' before any API call. Test code that does not parse as R is not written: the
-#' function stops with an error of class `openair_invalid_output` whose
-#' `output` field holds the code.
+#' before any API call. For file input, test code that does not parse as R is
+#' not written: the function stops with an error of class
+#' `openair_invalid_output` whose `output` field holds the code. Literal or URL
+#' input returns such code all the same, with a message that it may be
+#' invalid.
 #'
 #' @examples
 #' \dontrun{

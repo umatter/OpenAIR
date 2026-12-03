@@ -19,9 +19,11 @@
 #' string, returned visibly; nothing is written. For a file path: the converted
 #' code is written to a new file with the same name and a "-pipe.R" suffix, and
 #' its path is returned invisibly. Input that is empty or does not parse as R
-#' stops before any API call. Output that does not parse as R is not written:
-#' the function stops with an error of class `openair_invalid_output` whose
-#' `output` field holds the code.
+#' stops before any API call. For file input, output that does not parse as R
+#' is not written: the function stops with an error of class
+#' `openair_invalid_output` whose `output` field holds the code. Literal or URL
+#' input returns such output all the same, with a message that it may be
+#' invalid.
 #'
 #' @examples
 #' \dontrun{
