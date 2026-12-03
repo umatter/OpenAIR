@@ -11,8 +11,8 @@
 #' @param chatlog_id A character string representing the ID of the chat
 #' conversation to start or continue. Default is `".__CURRENTCHAT__"`.
 #' @param output A character string indicating the output format of the
-#' response. Default is "message_to_console". Valid options are 
-#' "message_to_console", "message", or "response_object".
+#' response: "message_to_console" (the default), "message", or
+#' "response_object".
 #' @param ... Additional arguments to pass to the chat_completion() function.
 #' \code{chat()} keeps one reply per turn, so \code{n} other than 1 stops
 #' with an error before any request; use \code{\link{chat_completion}} for
@@ -52,14 +52,11 @@
 #' @export
 
 
-chat <- function(message, chatlog_id = ".__CURRENTCHAT__", 
-  output = "message_to_console", ...) {
+chat <- function(message, chatlog_id = ".__CURRENTCHAT__",
+  output = c("message_to_console", "message", "response_object"), ...) {
 
-  # check input validity
-  if (!output %in% c("message_to_console", "message", "response_object")) {
-    stop(paste0("Argument output needs to be one of 'message_to_console', ",
-      "'message', or 'response_object"))
-  }
+  # check input validity (CORE-14); NULL is the default, "message_to_console"
+  output <- match.arg(output)
 
   # one reply per turn (CORE-6)
   check_single_completion("chat", list(...)[["n"]])
@@ -81,29 +78,9 @@ chat <- function(message, chatlog_id = ".__CURRENTCHAT__",
   # commit user message and reply together
   commit_chatlog(append_messages(cl, reply), chatlog_id)
 
-  if (output == "message_to_console") {
-    # show response message in console
-    # (verbatim: the reply is never interpreted as cli/glue markup)
-    resp_parts <-  parse_response(reply$content)
-
-    for (i in seq_along(resp_parts)) {
-      part <- resp_parts[[i]]
-      if (part$type == "text") {
-        cli::cli_verbatim(part$content)
-        cli::cli_text()
-      } else {
-        cli::cli_code(part$content)
-        cli::cli_text()
-      }
-    }
-  }
-
-  if (output == "message") {
-    return(reply$content)
-  }
-
-  if (output == "response_object") {
-    # return full response object
-    return(resp)
-  }
+  switch(output,
+    message_to_console = render_reply(reply$content),
+    message = reply$content,
+    response_object = resp
+  )
 }

@@ -91,3 +91,18 @@ check_single_completion <- function(fun, n) {
   }
   invisible(TRUE)
 }
+
+# Print a reply to the console, the "message_to_console" output of chat() and
+# regenerate() (CORE-15): text parts verbatim (never interpreted as cli/glue
+# markup, SEC-3), code blocks as code. Returns NULL invisibly.
+render_reply <- function(content) {
+  for (part in parse_response(content)) {
+    if (part$type == "text") {
+      cli::cli_verbatim(part$content)
+    } else {
+      cli::cli_code(part$content)
+    }
+    cli::cli_text()
+  }
+  invisible(NULL)
+}

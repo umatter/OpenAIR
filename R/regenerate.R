@@ -17,7 +17,8 @@
 #' @param ... Additional arguments to pass to the chat_completion() function.
 #' As in \code{\link{chat}}, \code{n} other than 1 stops with an error.
 #' @return If output is 'message_to_console', the function prints the reply to
-#' the console as a message and returns `NULL` invisibly. If output is
+#' the console as [chat()] does (text verbatim, code blocks as code) and
+#' returns `NULL` invisibly. If output is
 #' 'message', the function returns a character string containing the reply. If
 #' output is 'response_object', the function returns the full response object.
 #' @export
@@ -39,14 +40,11 @@
 #' chat("Tell me a joke.")
 #' regenerate()
 #' }
-regenerate <- function(chatlog_id = ".__CURRENTCHAT__", 
-  output = "message_to_console", ...) {
+regenerate <- function(chatlog_id = ".__CURRENTCHAT__",
+  output = c("message_to_console", "message", "response_object"), ...) {
 
-  # check input validity
-  if (!output %in% c("message_to_console", "message", "response_object")) {
-    stop("Argument output needs to be one of 'message_to_console', 'message', ",
-      "or 'response_object'")
-  }
+  # check input validity (CORE-14); NULL is the default, "message_to_console"
+  output <- match.arg(output)
   # one reply per turn (CORE-6)
   check_single_completion("regenerate", list(...)[["n"]])
 
@@ -70,19 +68,10 @@ regenerate <- function(chatlog_id = ".__CURRENTCHAT__",
   reply <- chat_reply(resp)
   commit_chatlog(append_messages(cl, reply), chatlog_id)
 
-  if (output == "message_to_console") {
-    # show response message in console
-    return(message(reply$content))
-  }
-
-  if (output == "message") {
-
-    return(reply$content)
-
-  }
-
-  if (output == "response_object") {
-    # return full response object
-    return(resp)
-  }
+  # rendered as chat() renders it (CORE-15)
+  switch(output,
+    message_to_console = render_reply(reply$content),
+    message = reply$content,
+    response_object = resp
+  )
 }

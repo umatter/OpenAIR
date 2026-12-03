@@ -11,7 +11,8 @@ message \%c\% output
 
 \item{output}{A character string specifying the output format, the right-hand
 side of the operator: "message_to_console", "message", or
-"response_object".}
+"response_object". An operator has no default for its right-hand side:
+give one of the three, or \code{NULL} for "message_to_console".}
 }
 \value{
 Depending on the value of the 'output' argument, this function
@@ -27,6 +28,12 @@ returns one of the following:
 This operator sends a message in the current conversation of \code{\link[=chat]{chat()}}
 (the chatlog \code{".__CURRENTCHAT__"}) and returns the response in the
 specified output format.
+}
+\details{
+The operator always uses the current conversation and the default request
+settings (the model in \code{OPENAI_MODEL}, or the package default). To use
+another chatlog or pass arguments such as \code{model} or \code{temperature}, call
+\code{\link[=chat]{chat()}} instead, e.g. \code{chat(message, chatlog_id = "demo", output = "message", model = "gpt-5.4")}.
 }
 \examples{
 \dontrun{

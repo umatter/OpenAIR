@@ -4,10 +4,17 @@
 #' (the chatlog `".__CURRENTCHAT__"`) and returns the response in the
 #' specified output format.
 #'
+#' The operator always uses the current conversation and the default request
+#' settings (the model in `OPENAI_MODEL`, or the package default). To use
+#' another chatlog or pass arguments such as `model` or `temperature`, call
+#' [chat()] instead, e.g. `chat(message, chatlog_id = "demo", output =
+#' "message", model = "gpt-5.4")`.
+#'
 #' @param message A character string containing the message to be sent.
 #' @param output A character string specifying the output format, the right-hand
 #' side of the operator: "message_to_console", "message", or
-#' "response_object".
+#' "response_object". An operator has no default for its right-hand side:
+#' give one of the three, or `NULL` for "message_to_console".
 #'
 #' @return Depending on the value of the 'output' argument, this function
 #' returns one of the following:
@@ -34,6 +41,7 @@
 #' print(response_obj)
 #'}
 `%c%` <- function(message, output) {
-  # send the message and return the response
+  # send the message in the current chat; chat() checks `output` and takes
+  # NULL as "message_to_console" (CORE-16)
   chat(message = message, output = output)
 }

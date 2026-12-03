@@ -4,7 +4,11 @@
 \alias{regenerate}
 \title{Regenerate the last response in an ongoing chat}
 \usage{
-regenerate(chatlog_id = ".__CURRENTCHAT__", output = "message_to_console", ...)
+regenerate(
+  chatlog_id = ".__CURRENTCHAT__",
+  output = c("message_to_console", "message", "response_object"),
+  ...
+)
 }
 \arguments{
 \item{chatlog_id}{A character string specifying the ID of the chatlog
@@ -19,7 +23,8 @@ As in \code{\link{chat}}, \code{n} other than 1 stops with an error.}
 }
 \value{
 If output is 'message_to_console', the function prints the reply to
-the console as a message and returns \code{NULL} invisibly. If output is
+the console as \code{\link[=chat]{chat()}} does (text verbatim, code blocks as code) and
+returns \code{NULL} invisibly. If output is
 'message', the function returns a character string containing the reply. If
 output is 'response_object', the function returns the full response object.
 }

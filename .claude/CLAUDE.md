@@ -99,8 +99,9 @@ function). `chat()` uses the id `".__CURRENTCHAT__"`. `get_chatlog()` raises
 the request from a local copy of the log (a fresh one from `new_chatlog()` if absent, not yet
 stored), appends the user message, calls `chat_completion()`, and only after a valid reply
 stores user message and reply together with `commit_chatlog()` (`R/chat_internal.R`); a failed
-request leaves `OpenAIR_env` exactly as before. It then renders the reply with
-`parse_response()` + `cli`. `regenerate()` likewise (CORE-2): it stops unless the last message
+request leaves `OpenAIR_env` exactly as before. It then renders the reply with the internal
+`render_reply()` (`parse_response()` + `cli`, text verbatim), which `regenerate()` shares
+(CORE-15); both check `output` with `match.arg()` (CORE-14). `regenerate()` likewise (CORE-2): it stops unless the last message
 is an assistant reply, drops it only in the local copy, and commits the new reply on success. Stored
 messages hold only `role` and `content`, as character (CORE-4: `chat_columns()`, applied by
 `add_to_chatlog()` and `append_messages()`), so provider extras such as `refusal` or
@@ -114,8 +115,8 @@ name, HELP-10), and talk to the API through `code_session_request()`, transactio
 user message and assistant reply are committed together (HELP-14). They write only a fenced code
 block or a reply that is entirely R code (`unfenced_r_code()`); no lines are fished out of prose
 (HELP-11).
-`%c%` is `chat()` with an `output` mode (`"message_to_console"`, `"message"`,
-`"response_object"`).
+`%c%` is `chat()` on the current chat with an `output` mode (`"message_to_console"`, `"message"`,
+`"response_object"`; `NULL` is the console, CORE-16) and no other arguments.
 
 **High-level task helpers** (`python_to_r`, `r_to_python`, `java_to_r`, `refactor`,
 `add_roxygen`, `write_test`, `nested_to_pipe`, `extract_entities`, `references_to_bibtex`)
