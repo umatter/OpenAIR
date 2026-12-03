@@ -34,7 +34,9 @@
 edit_code <- function(filename, chatlog_id = NULL, ...) {
     # interactive by design (HELP-7)
     check_interactive("edit_code")
-    if (!file.exists(filename)){
+    # a directory is not a file to edit (read_text() would take its name as
+    # literal code)
+    if (!is_regular_file(filename)){
       stop("Did not find ", filename, " !", 
         "Are you sure this is the right path?\n")
     }
