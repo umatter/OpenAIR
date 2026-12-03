@@ -9,27 +9,31 @@ extract_r_code(input_string)
 \arguments{
 \item{input_string}{A character string containing R code and comments, mixed
 with other text. The string may contain multiple lines separated by newline
-characters.}
+characters (LF or CRLF); a character vector is treated as one line or more
+per element.}
 }
 \value{
 A character vector containing R code and comment lines extracted from
-the input string. Each element in the vector corresponds to one line of code
-or a comment.
+the input string, in their original order. Each element in the vector
+corresponds to one line of code or a comment. `character(0)` if there is no
+code.
 }
 \description{
-This function takes an input string, detects R code and comments, and returns
-a character vector containing the R code and comments. The input string is
-split into lines based on newline characters, and each line is examined for R
-code and comment patterns. Only the lines that match either of these patterns
-are returned.
+This function takes an input string that mixes R code with other text, such
+as a model reply without a code block, and returns the lines that are R
+code. The input is split into lines, and each maximal run of consecutive
+lines that parses as R code and contains at least one call (an assignment,
+a function call, ...) is kept, together with the comments inside it; the
+other lines are dropped. Multi-line expressions (a function body, a piped
+chain) are kept whole. The code is only parsed, never evaluated.
 }
 \examples{
 example_string <-
-"This is a text string with R code and comments.\n
-# A comment\n
-x <- 5\
-ny = 10\n
-z <- x + y\n
+"This is a text string with R code and comments.
+# A comment
+x <- 5
+y = 10
+z <- x + y
 Another line of text."
 extract_r_code(example_string)
 }
