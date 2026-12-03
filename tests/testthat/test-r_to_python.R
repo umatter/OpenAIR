@@ -2,7 +2,7 @@
 
 test_that("r_to_python converts R code to Python code (live)", {
   skip_if_no_live_api()
-  skip_if(!nzchar(python_interpreter()), "Python not installed")
+  skip_if_no_python()
   test_r_code <- "x <- 5; y <- 10; z <- x + y; print(z)"
 
   python_code <- r_to_python(test_r_code)

@@ -47,7 +47,7 @@ helper_cases <- list(
     invalid = "x <- ("),
   list(name = "r_to_python", fun = function(f, ...) r_to_python(f, ...),
     input = "conv.R", src = "x <- 5", reply = "x = 5", out = "conv.py",
-    invalid = if (nzchar(python_interpreter())) "x = (" else NULL),
+    invalid = if (python_works()) "x = (" else NULL),
   list(name = "nested_to_pipe", fun = function(f, ...) nested_to_pipe(f, ...),
     input = "conv.R", src = "y <- sum(sqrt(1))",
     reply = "y <- 1 %>% sqrt() %>% sum()", out = "conv-pipe.R",

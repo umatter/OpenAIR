@@ -1,11 +1,3 @@
-# Skip unless a Python interpreter is found AND actually answers (a stub such
-# as the Windows Store "python" alias is on the PATH but cannot parse code).
-skip_if_no_python <- function() {
-  skip_if(!nzchar(python_interpreter()), "Python not installed")
-  skip_if(is.na(suppressWarnings(is_python("x = 1"))),
-    "Python interpreter does not run")
-}
-
 # A fake interpreter: a shell script that records the OPENAI_API_KEY it sees
 # (or "UNSET") in `seen` and exits with `status`. It ignores its arguments.
 fake_interpreter <- function(dir, status = 0, seen = file.path(dir, "seen")) {
@@ -58,8 +50,10 @@ test_that("is_python never runs the code (SEC-2)", {
 
 test_that("is_python returns NA and warns once without an interpreter", {
   local_mocked_bindings(python_interpreter = function() "")
+  # restore the session flag helper-mock.R set, so no later test warns
+  old <- OpenAIR_state$python_warned
   reset_python_warning()
-  on.exit(reset_python_warning(), add = TRUE)
+  on.exit(assign("python_warned", old, envir = OpenAIR_state), add = TRUE)
   expect_warning(res <- is_python("x = 1"), "No Python interpreter")
   expect_true(is.na(res))
   expect_silent(res2 <- is_python("x = 1"))

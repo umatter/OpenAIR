@@ -75,6 +75,22 @@ sent_prompt <- function(rec) {
   rec$msgs$content[nrow(rec$msgs)]
 }
 
+# Offline tests must not depend on Python being installed. Without an
+# interpreter is_python() returns NA and warns once per session; mark the
+# warning as given so it never surfaces in an unrelated test (r_to_python()
+# calls is_python() for real). test-is_python.R tests the warning itself.
+OpenAIR_state$python_warned <- TRUE
+
+# TRUE if a Python interpreter is found AND actually answers (a stub such as
+# the Windows Store "python" alias is on the PATH but cannot parse code).
+python_works <- function() {
+  nzchar(python_interpreter()) && isTRUE(is_python("x = 1"))
+}
+
+skip_if_no_python <- function() {
+  testthat::skip_if(!python_works(), "No working Python interpreter")
+}
+
 # Live API tests are opt-in: they need a key AND OPENAI_LIVE_TESTS=true.
 skip_if_no_live_api <- function() {
   testthat::skip_on_cran()
