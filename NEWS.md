@@ -10,8 +10,8 @@ before upgrading.
 * The default model is now `"gpt-5.4-mini"` (was `"gpt-3.5-turbo"`). Set
   `OPENAI_MODEL` (an empty value counts as unset) or pass `model` to use
   another one.
-* R 4.1.0 or later is required, because the HTTP layer now uses httr2
-  instead of httr (MOD-6).
+* R 4.1.0 or later and httr2 1.2.0 or later are required, because the HTTP
+  layer now uses httr2 instead of httr (MOD-6).
 * `chat_completion()` never returns `NULL`. A failed request raises a
   classed error instead: `openair_api_error` for an HTTP error (fields
   `status`, `type`, `code`, `api_message`), `openair_network_error` for a

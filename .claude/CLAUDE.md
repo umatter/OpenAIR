@@ -276,7 +276,8 @@ tz = "UTC")`, `sub()`, the internal `is_url()`). tibble stays because `read_text
 `tests/testthat/test-packaging.R` walks the namespace's functions for `pkg::` calls and
 imports and fails if one is not in `Imports`, if `Imports` lists an unused package, or if a
 `Suggests` package is called. A new runtime dependency goes under `Imports`; a base package
-such as `stats` counts too. httr2 replaced httr in 0.2.0 (MOD-6). `Depends: R (>= 4.1.0)`
+such as `stats` counts too. httr2 replaced httr in 0.2.0 (MOD-6), declared `httr2 (>= 1.2.0)`:
+`req_retry(retry_on_failure =)` is 1.0.4, the test helpers' `req_get_*()` 1.2.0. `Depends: R (>= 4.1.0)`
 (PKG-20, MOD-6): httr2 needs R 4.1. R/ still uses `%>%`, not `|>` or `\(x)` (house style);
 data.frames rely on 4.0's `stringsAsFactors = FALSE`. `withr` and `rlang` arrive with httr2 but
 are not declared, so neither R/ nor tests call them directly.

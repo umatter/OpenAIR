@@ -97,6 +97,10 @@ test_that("the HTTP layer is httr2, not httr (MOD-6)", {
   imports <- description_field("Imports")
   expect_true("httr2" %in% imports)
   expect_false("httr" %in% imports)
+  # req_retry(retry_on_failure) is httr2 1.0.4, the req_get_*() the test
+  # helpers use 1.2.0
+  desc <- read.dcf(system.file("DESCRIPTION", package = "TheOpenAIR"))
+  expect_match(desc[1, "Imports"], "httr2 (>= 1.2.0)", fixed = TRUE)
 })
 
 test_that("Suggests requires the testthat the suite uses (PKG-1)", {
