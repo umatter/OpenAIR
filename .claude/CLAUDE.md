@@ -40,8 +40,9 @@ response parsed with `jsonlite::fromJSON(simplifyVector = TRUE)` exactly as
 "length"` fakes a truncated reply, `usage = FALSE` a response without a usage block; returns a recorder whose
 `$msgs` holds the messages sent; `sent_prompt(rec)` is the last one's content) and
 `local_no_completion()` (makes any API call fail, for input-validation tests),
-`local_write_code_mocks(lines)` (feeds `read_line()` and stubs `rstudioapi::navigateToFile()`
-for `write_code()`/`edit_code()`) and `skip_if_no_python()` (skips unless an interpreter is
+`local_write_code_mocks(lines, interactive, rstudio)` (for `write_code()`/`edit_code()`: makes
+the internal `is_interactive()` return `interactive` (default `TRUE`), feeds `read_line()`,
+stubs `rstudioapi::isAvailable()` (returns `rstudio`) and records `navigateToFile()`) and `skip_if_no_python()` (skips unless an interpreter is
 found and parses code). It also marks `is_python()`'s missing-interpreter warning as given,
 so offline results do not depend on Python being installed. Test the HTTP
 layer by mocking `httr::RETRY`, the one HTTP verb `chat_completion()` calls:
@@ -89,6 +90,14 @@ messages hold only `role` and `content`, as character (CORE-4: `chat_columns()`,
 `add_to_chatlog()` and `append_messages()`), so provider extras such as `refusal` or
 `annotations` are never replayed; `chat_reply()` turns a reply without text content into `""`
 with a warning.
+`write_code()`/`edit_code()` (`R/code_session.R`) are interactive by design: they stop at once
+with `openair_not_interactive` unless `is_interactive()` (HELP-7), touch RStudio only through
+`open_in_rstudio()` (guarded by `rstudioapi::isAvailable()`), default to one session per file
+(`chatlog_id = NULL` → `code_session_id(filename)`, keyed by the normalized directory plus file
+name, HELP-10), and talk to the API through `code_session_request()`, transactional like `chat()`:
+user message and assistant reply are committed together (HELP-14). They write only a fenced code
+block or a reply that is entirely R code (`unfenced_r_code()`); no lines are fished out of prose
+(HELP-11).
 `%c%` is `chat()` with an `output` mode (`"message_to_console"`, `"message"`,
 `"response_object"`).
 

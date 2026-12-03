@@ -211,23 +211,30 @@ drop_chatlog <- function(chatlog_id) {
   }
 }
 
-# Drive an interactive code session (write_code(), edit_code()) offline:
-# read_line() answers with `lines` in turn and rstudioapi::navigateToFile() only
-# records the files it was asked to open (in the returned recorder's $navigated).
+# Drive an interactive code session (write_code(), edit_code()) offline: the
+# session counts as interactive (is_interactive(), unless `interactive =
+# FALSE`), read_line() answers with `lines` in turn (and counts its calls in
+# the recorder's $prompts), rstudioapi::isAvailable() returns `rstudio`, and
+# rstudioapi::navigateToFile() only records the files it was asked to open (in
+# $navigated).
 local_write_code_mocks <- function(lines = c("make x", "GO!"),
-  env = parent.frame()) {
+  interactive = TRUE, rstudio = TRUE, env = parent.frame()) {
   rec <- new.env(parent = emptyenv())
   rec$navigated <- character(0)
+  rec$prompts <- 0L
   queue <- lines
   testthat::local_mocked_bindings(
     read_line = function(prompt = "") {
+      rec$prompts <- rec$prompts + 1L
       line <- queue[1]
       queue <<- queue[-1]
       line
     },
+    is_interactive = function() interactive,
     .env = env
   )
   testthat::local_mocked_bindings(
+    isAvailable = function(...) rstudio,
     navigateToFile = function(file, ...) {
       rec$navigated <- c(rec$navigated, file)
       invisible(NULL)

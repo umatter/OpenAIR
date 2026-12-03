@@ -4,20 +4,16 @@
 \alias{write_code}
 \title{Write code based on user's input}
 \usage{
-write_code(
-  filename,
-  chatlog_id = ".__CURRENTCODEFILE__",
-  ...,
-  overwrite = FALSE
-)
+write_code(filename, chatlog_id = NULL, ..., overwrite = FALSE)
 }
 \arguments{
 \item{filename}{A character string representing the name of the file where
 the generated code will be saved.}
 
-\item{chatlog_id}{An optional character string representing the chatlog ID.
-Defaults to ".__CURRENTCODEFILE__". This ID is used to maintain the
-conversation history with the chatbot API.}
+\item{chatlog_id}{An optional character string, the ID of the chatlog that
+keeps the conversation history. The default, `NULL`, uses one session per
+file, keyed by the file's normalized path, so [edit_code()] on the same file
+continues the conversation and other files are never sent along.}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 
@@ -36,10 +32,16 @@ be written in. The function then generates the code based on the user's input
 and writes it to a specified file.
 }
 \details{
-The file is created (or replaced) only after the API returned code:
-a code block, or a reply without one that is entirely R code. If the call
-fails or no code is returned, nothing is written; the explanatory text
-around a code block is never written to the file.
+`write_code()` is interactive: it reads the instructions from the
+console, and in a non-interactive session (e.g. `Rscript`) it stops at once
+with an error of class `openair_not_interactive`. In RStudio the file is
+shown in the editor; elsewhere it is only written.
+
+The file is created (or replaced) only after the API returned code: a code
+block, or a reply without one that is entirely R code. If the call fails or
+no code is returned, nothing is written; the explanatory text around a code
+block is never written to the file. The instructions and the reply are
+stored in the session only once a complete reply has arrived.
 }
 \examples{
 \dontrun{
