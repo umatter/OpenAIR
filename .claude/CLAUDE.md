@@ -57,14 +57,20 @@ records `file.edit()` calls in `$opened` instead of opening an editor), `local_c
 and `drop_chatlog()` it on exit, TEST-7) and `skip_if_no_python()` (skips unless an interpreter is
 found and parses code). It also marks `is_python()`'s missing-interpreter warning as given,
 so offline results do not depend on Python being installed. Test the HTTP
-layer by mocking `httr::RETRY`, the one HTTP verb `chat_completion()` calls:
-`local_mock_retry(json, status, error)` answers with a canned status and body (or fails as a
-transport error with message `error`) and records the verb, url, body, retry settings and
-other arguments; `sent_payload(rec)` is the JSON body as a list, `fake_http_response()` the
-httr response it returns. URL input to `read_text()`, `read_text_batches()` and
-`count_tokens()` is fetched with `httr::GET` (internal `fetch_url_text()`); mock it with
-`local_mock_get(body, status, error)`, which records the url and the other arguments (the
-timeout).
+layer with httr2's own mocking (`httr2::local_mocked_responses()`, MOD-6): `local_mock_http(json,
+status, error, headers)` answers every httr2 request with a canned status, body (a string, or a
+list sent through `httr2::response_json()`) and headers, or fails as a transport error with
+message `error` (an `httr2_failure` whose `parent` holds curl's message, `fake_http_failure()`);
+`json` may also be a function of the request. Its recorder holds the last httr2 request in
+`$req` (url, options such as `timeout_ms`, the retry `policies`), its url in `$url`, its JSON body
+as a string in `$body` and the request count in `$calls`; `sent_payload(rec)` is the body as a
+list, `sent_headers(rec)` the headers with the redacted `Authorization` revealed, and
+`fake_http_response()` builds a response by hand (e.g. to call a retry policy on it).
+`local_no_http()` makes any request fail. A mocked response skips httr2's retry loop; the one
+test that runs the loop (a 429 with an HTTP-date `Retry-After`) mocks httr2's internal
+`req_perform1()` and `sys_sleep()` and skips if they are renamed. URL input to `read_text()`,
+`read_text_batches()` and `count_tokens()` is fetched with httr2 too (internal
+`fetch_url_text()`); `local_mock_get(body, status, error)` answers it with text.
 `withr` is not a dependency: clean up temp files with `on.exit()` inside `test_that()`.
 Set configuration variables with `set_env()` and put them back with `on.exit(restore_env(old))`,
 saving every variable the test changes (`Sys.setenv()` on one not in `set_env()` leaks it);
@@ -74,15 +80,21 @@ saving every variable the test changes (`Sys.setenv()` on one not in `set_env()`
 ## Architecture
 
 **One HTTP call site.** `chat_completion()` (`R/chat_completion.R`) is the only function that
-talks to the network for chat: it builds the payload, POSTs with `httr::RETRY()` (429, 5xx and
-transport failures retried with backoff; `options(TheOpenAIR.max_tries = 3, TheOpenAIR.timeout =
-120)`), and returns the parsed JSON as a list. It never returns `NULL`: an HTTP error raises
+talks to the network for chat: it builds the payload and sends it with httr2 (MOD-6):
+`request() %>% req_body_json(auto_unbox = TRUE, digits = NA) %>% req_timeout() %>% req_retry() %>%
+req_error(is_error = function(resp) FALSE)`, plus `req_auth_bearer_token()` when there is a key
+(redacted when printed). 429, 5xx and transport failures are retried (`retry_is_transient()`,
+`retry_backoff()`: 1, 2, 4, ... s, at most 30; `retry_after_seconds()` honours `Retry-After` in
+seconds or as an HTTP date, read without the locale by `parse_http_date()`, capped at 60 s);
+`options(TheOpenAIR.max_tries = 3, TheOpenAIR.timeout = 120)`. It returns the parsed JSON as a
+list and never `NULL`: an HTTP error raises
 `openair_api_error` (fields `status`, `type`, `code`, `api_message` from the body's error
 object; also for a 200 whose body holds an error object instead of `choices`), a transport
-failure or timeout `openair_network_error`, a 2xx body that is not JSON
-`openair_invalid_response`; all inherit `openair_error` (constructors in `R/errors.R`). The
-payload and both options (single positive numbers, checked by `request_option()`) are evaluated
-before the `tryCatch()` around `httr::RETRY()`, so only a failed request is a network error. Configuration is entirely
+failure or timeout `openair_network_error` (curl's message; the `httr2_failure` in `parent`), a
+2xx body that is not JSON `openair_invalid_response`; all inherit `openair_error` (constructors in
+`R/errors.R`). The request and both options (single positive numbers, checked by
+`request_option()`) are built before the `tryCatch(httr2_failure = )` around
+`httr2::req_perform()`, so only a failed request is a network error. Configuration is entirely
 through environment variables, read by internal helpers at the bottom of `R/chat_completion.R`
 (SEC-4), each empty or blank value counting as unset (`env_setting()`): `OPENAI_API_KEY`
 (`~/.Renviron` recommended, `openai_api_key()` for one session), `OPENAI_BASE_URL` (any
@@ -90,12 +102,12 @@ OpenAI-compatible provider, default `https://api.openai.com/v1`; a trailing `/ch
 stripped, `chat_endpoint()`) and `OPENAI_MODEL` (default `gpt-5.4-mini`, `default_model()`).
 `api_key_for()` requires a key only for `api.openai.com` (else `openair_missing_key`); other hosts
 get no `Authorization` header without one, and a key sent over plain `http` (or a base URL without
-a scheme, which libcurl sends as http) to a non-local host warns once per host
+a scheme, which `chat_endpoint()` sends as `http://`, as libcurl would) to a non-local host warns once per host
 (`openair_insecure_url`, hosts in `OpenAIR_state$insecure_hosts`). `msgs` is checked by
 `request_messages()` (CORE-12; a single string is one user message; NA role is refused, NA
 content too except on assistant rows of a log with a `function_call`/`tool_calls` column, since
-jsonlite drops NA keys) and the body is
-`toJSON(digits = NA)` (CORE-11). The `functions` argument is only accepted for a hard-coded list of
+jsonlite drops NA keys) and numbers in the
+body are sent at full precision (`digits = NA`, CORE-11). The `functions` argument is only accepted for a hard-coded list of
 `-0613` models.
 
 **Export surface (DESIGN-3).** Since 0.2.0 the text and message plumbing (`clean_output()`,
@@ -235,7 +247,7 @@ approximation and not a model's tokenization. The tiktoken counters (`num_tokens
 
 ## Dependencies
 
-Every package the code calls at run time is in `Imports` (cli, httr, jsonlite, magrittr,
+Every package the code calls at run time is in `Imports` (cli, httr2, jsonlite, magrittr,
 methods, rstudioapi, stringi, tibble, utils, xml2); `Suggests` holds only testthat (>= 3.1.7,
 for `local_mocked_bindings()`). Since 0.2.0
 (PKG-1, PKG-15) dplyr, readr, lubridate, stringr, R.utils and reticulate are gone: use base R
@@ -245,9 +257,10 @@ tz = "UTC")`, `sub()`, the internal `is_url()`). tibble stays because `read_text
 `tests/testthat/test-packaging.R` walks the namespace's functions for `pkg::` calls and
 imports and fails if one is not in `Imports`, if `Imports` lists an unused package, or if a
 `Suggests` package is called. A new runtime dependency goes under `Imports`; a base package
-such as `stats` counts too. `Depends: R (>= 4.0.0)` (PKG-20): R/ uses nothing newer (no `\(x)`,
-`|>` or `deparse1()`), and data.frames rely on 4.0's `stringsAsFactors = FALSE`; a test that
-needs newer syntax skips on older R (the `\(x)` case in `test-contains_r_func.R`).
+such as `stats` counts too. httr2 replaced httr in 0.2.0 (MOD-6). `Depends: R (>= 4.1.0)`
+(PKG-20, MOD-6): httr2 needs R 4.1. R/ still uses `%>%`, not `|>` or `\(x)` (house style);
+data.frames rely on 4.0's `stringsAsFactors = FALSE`. `withr` and `rlang` arrive with httr2 but
+are not declared, so neither R/ nor tests call them directly.
 
 ## Review report
 

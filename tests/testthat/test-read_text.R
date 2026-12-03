@@ -72,9 +72,8 @@ test_that("read_text reads an http(s) URL with a timeout (TEXT-8)", {
   expect_equal(rec$url, "https://example.org/doc.txt")
   expect_equal(result$text, c("line one", "line two"))
   expect_equal(unique(result$file), "https://example.org/doc.txt")
-  timeouts <- Filter(function(x) inherits(x, "request") &&
-      !is.null(x$options$timeout_ms), rec$dots)
-  expect_length(timeouts, 1)
+  # the TheOpenAIR.timeout option, 120 s by default
+  expect_equal(rec$req$options$timeout_ms, 120 * 1000)
 })
 
 test_that("read_text stops on an HTTP error instead of reading the error page", {

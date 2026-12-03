@@ -18,7 +18,7 @@ Suggests:
 Config/testthat/edition: 3
 Imports:
     cli,
-    httr,
+    httr2,
     jsonlite,
     magrittr,
     methods,
@@ -30,6 +30,6 @@ Imports:
 URL: https://openair-lib.org, https://github.com/umatter/OpenAIR
 BugReports: https://github.com/umatter/OpenAIR/issues
 Depends:
-    R (>= 4.0.0)
+    R (>= 4.1.0)
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.1

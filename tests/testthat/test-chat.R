@@ -153,11 +153,11 @@ test_that("chat() over the real chat_completion() keeps the log on HTTP 400", {
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
 
-  local_mock_retry()
+  local_mock_http()
   chat("hello", chatlog_id = id, output = "message")
   before <- get_chatlog(id)
 
-  local_mock_retry(status = 400L, json = paste0('{"error":{"message":',
+  local_mock_http(status = 400L, json = paste0('{"error":{"message":',
     '"maximum context length is 4097 tokens","type":"invalid_request_error",',
     '"code":"context_length_exceeded"}}'))
   expect_error(chat("hello again", chatlog_id = id),
@@ -201,13 +201,13 @@ test_that("chat() stores role and content only and never replays extras", {
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
 
-  local_mock_retry(json = extra_fields_json)
+  local_mock_http(json = extra_fields_json)
   expect_equal(chat("hello", chatlog_id = id, output = "message"), "answer")
   log <- get_chatlog(id)@messages
   expect_named(log, c("role", "content"))
   expect_type(log$content, "character")
 
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   chat("again", chatlog_id = id, output = "message")
   sent <- sent_payload(rec)$messages
   expect_length(sent, 4)
@@ -221,7 +221,7 @@ test_that("a reply without content warns, is stored as \"\" and renders", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  local_mock_retry(json = function_call_json)
+  local_mock_http(json = function_call_json)
 
   expect_warning(shown <- cli::cli_fmt(chat("hi", chatlog_id = id)),
     "no text content \\(finish_reason \"function_call\"\\)")

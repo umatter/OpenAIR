@@ -79,17 +79,23 @@
 #' Catch all of them with `tryCatch(..., openair_error = function(e) ...)`.
 #'
 #' @section Timeout and retries:
-#' The request is sent with [httr::RETRY()]. A response with status 429 (rate
-#' limit) or 5xx, or a transport failure, is retried with exponential backoff
-#' (1 s base, at most 30 s between tries; a 429's `Retry-After` header given
-#' in seconds, the form OpenAI sends, is honoured); 400, 401, 403, 404 and 422
-#' are not retried. Two options control this:
+#' The request is sent with [httr2::req_perform()]. A response with status
+#' 429 (rate limit) or 5xx, or a transport failure, is retried with
+#' exponential backoff (1 s, 2 s, 4 s, ..., at most 30 s between tries). A
+#' `Retry-After` header, in seconds or as an HTTP date, sets the wait instead,
+#' up to 60 s. Other errors (400, 401, 403, 404, 422, ...) are not retried.
+#' Two options control this:
 #' * `options(TheOpenAIR.max_tries = 3)`: the number of tries in total
 #'   (1 disables retrying), a positive whole number.
 #' * `options(TheOpenAIR.timeout = 120)`: the time limit in seconds for each
 #'   try, a positive number.
 #'
 #' Any other value stops before the request.
+#'
+#' The API key is sent with [httr2::req_auth_bearer_token()], so it is
+#' redacted when a request is printed.
+#'
+#' Streaming (`stream = TRUE`) is not supported yet.
 #'
 #' @return The parsed response, a list with the elements `id`, `object`,
 #' `created`, `model`, `choices` (a data.frame whose `message` column holds the
@@ -228,48 +234,44 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
     payload$user <- user
   }
 
-  # everything but the request itself is evaluated before the tryCatch below,
-  # so that only a failure of the request becomes an openair_network_error
-  # digits = NA: numbers at full precision, not rounded to 4 digits (CORE-11)
-  body <- jsonlite::toJSON(payload, auto_unbox = TRUE, digits = NA)
-  headers <- if (nzchar(api_key)) {
-    httr::add_headers(`Authorization` = paste0("Bearer ", api_key))
-  } else {
-    httr::add_headers()
+  # the request (MOD-6): everything is built before the tryCatch below, so
+  # that only a failure of the request becomes an openair_network_error.
+  # digits = NA: numbers at full precision, not rounded (CORE-11). 429, 5xx
+  # and transport failures are retried with backoff (MOD-2); HTTP errors are
+  # not raised by httr2 but classified below (CORE-1).
+  req <- httr2::request(api_endpoint) %>%
+    httr2::req_body_json(payload, auto_unbox = TRUE, digits = NA) %>%
+    httr2::req_timeout(timeout) %>%
+    httr2::req_retry(
+      max_tries = max_tries,
+      retry_on_failure = TRUE,
+      is_transient = retry_is_transient,
+      backoff = retry_backoff,
+      after = retry_after_seconds
+    ) %>%
+    httr2::req_error(is_error = function(resp) FALSE)
+  if (nzchar(api_key)) {
+    # redacted when the request is printed
+    req <- httr2::req_auth_bearer_token(req, api_key)
   }
-  json_type <- httr::content_type_json()
-  time_limit <- httr::timeout(timeout)
 
-  # Make API request: retry 429, 5xx and transport failures with backoff
-  # (MOD-2); a transport failure that persists is an openair_network_error
   response <- tryCatch(
-    httr::RETRY(
-      "POST",
-      url = api_endpoint,
-      headers,
-      json_type,
-      time_limit,
-      body = body,
-      times = max_tries,
-      pause_base = 1,
-      pause_cap = 30,
-      terminate_on = c(400, 401, 403, 404, 422)
-    ),
-    error = abort_network_error
+    httr2::req_perform(req),
+    httr2_failure = abort_network_error
   )
 
   # an HTTP error is an openair_api_error (CORE-1)
-  if (httr::http_error(response)) {
+  if (httr2::resp_status(response) >= 400) {
     abort_api_error(response)
   }
 
   # parse response; a 2xx body that is not JSON is an openair_invalid_response
-  text <- httr::content(response, "text", encoding = "UTF-8")
+  text <- response_text(response)
   resp <- tryCatch(
     jsonlite::fromJSON(text, simplifyVector = TRUE),
     error = function(e) {
       openair_abort(
-        paste0("The API response (HTTP ", httr::status_code(response),
+        paste0("The API response (HTTP ", httr2::resp_status(response),
           ") is not valid JSON: ", conditionMessage(e)),
         class = "openair_invalid_response", body = text, parent = e)
     }
@@ -280,6 +282,73 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
     abort_api_error(response)
   }
   resp
+}
+
+# Retry policy of chat_completion() (MOD-2, MOD-6) ---------------------------
+
+# Statuses worth another try: rate limits (429) and server errors (5xx).
+retry_is_transient <- function(resp) {
+  status <- httr2::resp_status(resp)
+  status == 429 || status >= 500
+}
+
+# Seconds to wait before try i + 1: 1, 2, 4, ..., at most 30.
+retry_backoff <- function(i) {
+  min(30, 2^(i - 1))
+}
+
+# The wait a response's Retry-After header asks for, in seconds: a number of
+# seconds or an HTTP date (counted from the response's Date header, else from
+# now), at least 0 and at most 60. NA when there is no header or it cannot
+# be read, so httr2 falls back to retry_backoff(). (httr2 calls it with the
+# response only.)
+retry_after_seconds <- function(resp) {
+  cap <- 60
+  value <- httr2::resp_header(resp, "Retry-After")
+  if (is.null(value) || !nzchar(trimws(value))) {
+    return(NA_real_)
+  }
+  value <- trimws(value)
+  if (grepl("^[0-9]+(\\.[0-9]+)?$", value)) {
+    wait <- as.numeric(value)
+  } else {
+    at <- parse_http_date(value)
+    if (is.na(at)) {
+      return(NA_real_)
+    }
+    now <- parse_http_date(httr2::resp_header(resp, "Date", default = ""))
+    if (is.na(now)) {
+      now <- Sys.time()
+    }
+    wait <- as.numeric(difftime(at, now, units = "secs"))
+  }
+  min(max(wait, 0), cap)
+}
+
+# An HTTP date ("Wed, 21 Oct 2026 07:28:00 GMT") as POSIXct, read without the
+# locale (the month names are English whatever LC_TIME says); NA otherwise.
+parse_http_date <- function(x) {
+  pattern <- paste0("^(?:[A-Za-z]{3}, )?([0-9]{1,2}) ([A-Za-z]{3}) ",
+    "([0-9]{4}) ([0-9]{2}):([0-9]{2}):([0-9]{2}) GMT$")
+  parts <- regmatches(x, regexec(pattern, x, perl = TRUE))[[1]]
+  if (length(parts) != 7) {
+    return(as.POSIXct(NA))
+  }
+  month <- match(tolower(parts[3]), tolower(month.abb))
+  if (is.na(month)) {
+    return(as.POSIXct(NA))
+  }
+  num <- as.numeric(parts[-c(1, 3)])
+  ISOdatetime(num[2], month, num[1], num[3], num[4], num[5], tz = "GMT")
+}
+
+# The body of an httr2 response as UTF-8 text, "" if there is none.
+response_text <- function(response) {
+  if (!httr2::resp_has_body(response)) {
+    return("")
+  }
+  tryCatch(httr2::resp_body_string(response, encoding = "UTF-8"),
+    error = function(e) "")
 }
 
 # The value of a request option (TheOpenAIR.max_tries, TheOpenAIR.timeout):
@@ -347,11 +416,16 @@ chat_endpoint <- function() {
   base_url <- env_setting("OPENAI_BASE_URL", "https://api.openai.com/v1")
   base_url <- sub("/+$", "", base_url)
   base_url <- sub("/chat/completions$", "", base_url)
+  # a URL without a scheme is sent as http, as libcurl would guess (httr2
+  # does not guess)
+  if (!nzchar(url_scheme(base_url))) {
+    base_url <- paste0("http://", base_url)
+  }
   paste0(sub("/+$", "", base_url), "/chat/completions")
 }
 
 # The scheme and host of a URL, lower case ("" if there is none). Handles
-# bracketed IPv6 hosts, which httr::parse_url() does not.
+# bracketed IPv6 hosts and URLs without a scheme.
 url_scheme <- function(url) {
   if (grepl("^[A-Za-z][A-Za-z0-9+.-]*://", url)) {
     tolower(sub("://.*$", "", url))

@@ -128,11 +128,12 @@ Catch all of them with \code{tryCatch(..., openair_error = function(e) ...)}.
 
 \section{Timeout and retries}{
 
-The request is sent with \code{\link[httr:RETRY]{httr::RETRY()}}. A response with status 429 (rate
-limit) or 5xx, or a transport failure, is retried with exponential backoff
-(1 s base, at most 30 s between tries; a 429's \code{Retry-After} header given
-in seconds, the form OpenAI sends, is honoured); 400, 401, 403, 404 and 422
-are not retried. Two options control this:
+The request is sent with \code{\link[httr2:req_perform]{httr2::req_perform()}}. A response with status
+429 (rate limit) or 5xx, or a transport failure, is retried with
+exponential backoff (1 s, 2 s, 4 s, ..., at most 30 s between tries). A
+\code{Retry-After} header, in seconds or as an HTTP date, sets the wait instead,
+up to 60 s. Other errors (400, 401, 403, 404, 422, ...) are not retried.
+Two options control this:
 \itemize{
 \item \code{options(TheOpenAIR.max_tries = 3)}: the number of tries in total
 (1 disables retrying), a positive whole number.
@@ -141,6 +142,11 @@ try, a positive number.
 }
 
 Any other value stops before the request.
+
+The API key is sent with \code{\link[httr2:req_auth_bearer_token]{httr2::req_auth_bearer_token()}}, so it is
+redacted when a request is printed.
+
+Streaming (\code{stream = TRUE}) is not supported yet.
 }
 
 \examples{

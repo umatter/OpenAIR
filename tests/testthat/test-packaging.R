@@ -87,9 +87,16 @@ test_that("DESCRIPTION has https URLs, BugReports and the current API reference 
     fixed = TRUE))
 })
 
-test_that("Depends states the real minimum R version (PKG-20)", {
+test_that("Depends states the real minimum R version (PKG-20, MOD-6)", {
+  # httr2 needs R >= 4.1
   desc <- read.dcf(system.file("DESCRIPTION", package = "TheOpenAIR"))
-  expect_match(desc[1, "Depends"], "R (>= 4.0.0)", fixed = TRUE)
+  expect_match(desc[1, "Depends"], "R (>= 4.1.0)", fixed = TRUE)
+})
+
+test_that("the HTTP layer is httr2, not httr (MOD-6)", {
+  imports <- description_field("Imports")
+  expect_true("httr2" %in% imports)
+  expect_false("httr" %in% imports)
 })
 
 test_that("Suggests requires the testthat the suite uses (PKG-1)", {

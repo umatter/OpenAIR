@@ -18,14 +18,14 @@ test_that("chat_completion builds the payload and request it sends", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1/", OPENAI_MODEL = "gpt-mock")
   on.exit(restore_env(old), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
 
   msgs <- data.frame(role = c("system", "user"),
     content = c("You are helpful.", "Hi there"))
   resp <- chat_completion(msgs, temperature = 0.2, max_tokens = 7)
 
   expect_equal(rec$url, "http://127.0.0.1:9/v1/chat/completions")
-  expect_equal(rec$verb, "POST")
+  expect_equal(httr2::req_get_method(rec$req), "POST")
   payload <- sent_payload(rec)
   expect_equal(payload$model, "gpt-mock")
   expect_equal(payload$messages[[2]], list(role = "user", content = "Hi there"))
@@ -33,8 +33,12 @@ test_that("chat_completion builds the payload and request it sends", {
   expect_equal(payload$max_tokens, 7)
   expect_false(any(c("n", "stop", "top_p", "user", "functions") %in%
     names(payload)))
-  headers <- unlist(lapply(rec$dots, function(x) x$headers))
-  expect_equal(unname(headers[["Authorization"]]), "Bearer sk-test-not-real")
+  headers <- sent_headers(rec)
+  expect_equal(headers[["Authorization"]], "Bearer sk-test-not-real")
+  # the key is redacted when the request is printed (MOD-6)
+  expect_false(grepl("sk-test-not-real",
+    paste(utils::capture.output(print(rec$req)), collapse = "\n"),
+    fixed = TRUE))
 
   expect_equal(messages_content(resp), "Hello!")
   expect_equal(usage(resp)$total_tokens, 15)
@@ -45,7 +49,7 @@ test_that("chat_completion sends a chatlog's messages", {
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
   on.exit(drop_chatlog("test-cc-chatlog"), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
 
   cl <- start_chat(chatlog_id = "test-cc-chatlog")
   chat_completion(cl, model = "gpt-explicit")
@@ -57,8 +61,7 @@ test_that("chat_completion sends a chatlog's messages", {
 test_that("chat_completion errors without an API key, before any request", {
   old <- set_env(OPENAI_API_KEY = "", OPENAI_BASE_URL = "")
   on.exit(restore_env(old), add = TRUE)
-  testthat::local_mocked_bindings(RETRY = function(...) stop("RETRY CALLED"),
-    .package = "httr")
+  local_no_http()
   err <- expect_error(chat_completion(data.frame(role = "user", content = "x")),
     "API key is missing", class = "openair_missing_key")
   expect_s3_class(err, "openair_error")
@@ -78,7 +81,7 @@ test_that("an HTTP error raises openair_api_error with the body's fields", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  local_mock_retry(status = 401L, json = paste0('{"error":{"message":',
+  local_mock_http(status = 401L, json = paste0('{"error":{"message":',
     '"Incorrect API key provided: sk-test.","type":"invalid_request_error",',
     '"param":null,"code":"invalid_api_key"}}'))
 
@@ -97,7 +100,7 @@ test_that("an API error without a code names its type", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  local_mock_retry(status = 400L, json = paste0('{"error":{"message":',
+  local_mock_http(status = 400L, json = paste0('{"error":{"message":',
     '"This model maximum context length is 4097 tokens",',
     '"type":"invalid_request_error","code":null}}'))
   err <- tryCatch(chat_completion(one_msg()), openair_api_error = function(e) e)
@@ -111,7 +114,7 @@ test_that("an HTTP error without a JSON body gives the reason phrase", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  local_mock_retry(status = 502L, json = "<html>Bad gateway</html>")
+  local_mock_http(status = 502L, json = "<html>Bad gateway</html>")
   err <- tryCatch(chat_completion(one_msg()), openair_api_error = function(e) e)
   expect_identical(err$status, 502L)
   expect_true(is.na(err$type))
@@ -120,12 +123,12 @@ test_that("an HTTP error without a JSON body gives the reason phrase", {
   expect_equal(conditionMessage(err), "OpenAI API error 502: Bad Gateway")
 })
 
-test_that("a status httr does not know still gives openair_api_error", {
+test_that("a status without a reason phrase still gives openair_api_error", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
   # Cloudflare's 520 with an HTML page
-  local_mock_retry(status = 520L, json = "<html>cloudflare</html>")
+  local_mock_http(status = 520L, json = "<html>cloudflare</html>")
   err <- tryCatch(chat_completion(one_msg()), error = function(e) e)
   expect_s3_class(err, "openair_api_error")
   expect_identical(err$status, 520L)
@@ -133,7 +136,7 @@ test_that("a status httr does not know still gives openair_api_error", {
   expect_equal(conditionMessage(err), "OpenAI API error 520: HTTP 520")
 
   # 529 (overloaded) with a JSON error object without a message
-  local_mock_retry(status = 529L, json = '{"error":{"type":"overloaded_error"}}')
+  local_mock_http(status = 529L, json = '{"error":{"type":"overloaded_error"}}')
   err <- tryCatch(chat_completion(one_msg()), error = function(e) e)
   expect_s3_class(err, "openair_api_error")
   expect_identical(err$status, 529L)
@@ -146,7 +149,7 @@ test_that("a 200 response holding an error object is an openair_api_error", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  local_mock_retry(status = 200L,
+  local_mock_http(status = 200L,
     json = '{"error":{"message":"upstream","code":502}}')
   err <- tryCatch(chat_completion(one_msg()), error = function(e) e)
   expect_s3_class(err, c("openair_api_error", "openair_error", "error",
@@ -164,7 +167,7 @@ test_that("a 2xx body that is not JSON is an openair_invalid_response", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  local_mock_retry(status = 200L, json = "<html>ok</html>")
+  local_mock_http(status = 200L, json = "<html>ok</html>")
   err <- tryCatch(chat_completion(one_msg()), error = function(e) e)
   expect_s3_class(err, c("openair_invalid_response", "openair_error",
     "error", "condition"), exact = TRUE)
@@ -177,7 +180,7 @@ test_that("an error sent as a bare string is the api_message", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  local_mock_retry(status = 429L, json = '{"error":"Rate limit reached"}')
+  local_mock_http(status = 429L, json = '{"error":"Rate limit reached"}')
   err <- tryCatch(chat_completion(one_msg()), openair_api_error = function(e) e)
   expect_identical(err$status, 429L)
   expect_equal(err$api_message, "Rate limit reached")
@@ -187,7 +190,7 @@ test_that("a transport failure raises openair_network_error", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  local_mock_retry(error = "Could not resolve host: api.example.invalid")
+  local_mock_http(error = "Could not resolve host: api.example.invalid")
   err <- tryCatch(chat_completion(one_msg()), error = function(e) e)
   expect_s3_class(err, c("openair_network_error", "openair_error", "error",
     "condition"), exact = TRUE)
@@ -200,7 +203,7 @@ test_that("a timeout raises openair_network_error with curl's message", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  local_mock_retry(error = "Timeout was reached: [x] Operation timed out")
+  local_mock_http(error = "Timeout was reached: [x] Operation timed out")
   expect_error(chat_completion(one_msg()), "Timeout was reached",
     class = "openair_network_error")
 })
@@ -209,7 +212,7 @@ test_that("a successful call returns the parsed response, never NULL", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  local_mock_retry()
+  local_mock_http()
   resp <- withVisible(chat_completion(one_msg()))
   expect_true(resp$visible)
   expect_type(resp$value, "list")
@@ -218,26 +221,39 @@ test_that("a successful call returns the parsed response, never NULL", {
 
 # MOD-2: timeout and retry ----------------------------------------------------
 
-test_that("the request goes through httr::RETRY with timeout and backoff", {
+test_that("the request is an httr2 request with timeout and retry (MOD-6)", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
   # the package defaults, whatever the developer's .Rprofile sets
   old_opts <- options(TheOpenAIR.max_tries = NULL, TheOpenAIR.timeout = NULL)
   on.exit(options(old_opts), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   chat_completion(one_msg())
-  expect_equal(rec$verb, "POST")
-  expect_equal(rec$times, 3)
-  expect_equal(rec$pause_base, 1)
-  expect_equal(rec$pause_cap, 30)
-  expect_equal(rec$terminate_on, c(400, 401, 403, 404, 422))
-  # 429 and 5xx are retried
-  expect_false(any(c(429, 500, 502, 503, 504) %in% rec$terminate_on))
-  timeouts <- Filter(function(x) inherits(x, "request") &&
-    !is.null(x$options$timeout_ms), rec$dots)
-  expect_length(timeouts, 1)
-  expect_equal(timeouts[[1]]$options$timeout_ms, 120 * 1000)
+  expect_s3_class(rec$req, "httr2_request")
+  expect_equal(httr2::req_get_method(rec$req), "POST")
+  expect_equal(rec$req$options$timeout_ms, 120 * 1000)
+
+  policies <- rec$req$policies
+  expect_equal(policies$retry_max_tries, 3)
+  # transport failures are retried
+  expect_true(policies$retry_on_failure)
+  # 429 and 5xx are retried, other errors are not
+  transient <- function(status) {
+    policies$retry_is_transient(fake_http_response("{}", status))
+  }
+  for (status in c(429, 500, 502, 503, 504, 520, 529)) {
+    expect_true(transient(status), info = status)
+  }
+  for (status in c(200, 400, 401, 403, 404, 422)) {
+    expect_false(transient(status), info = status)
+  }
+  # exponential backoff from 1 s, at most 30 s between tries
+  expect_equal(vapply(1:7, policies$retry_backoff, numeric(1)),
+    c(1, 2, 4, 8, 16, 30, 30))
+  # HTTP errors are not raised by httr2 but classified by chat_completion()
+  expect_false(rec$req$policies$error_is_error(
+    fake_http_response("{}", 500)))
 })
 
 test_that("TheOpenAIR.max_tries and TheOpenAIR.timeout are honoured", {
@@ -246,12 +262,93 @@ test_that("TheOpenAIR.max_tries and TheOpenAIR.timeout are honoured", {
   on.exit(restore_env(old), add = TRUE)
   old_opts <- options(TheOpenAIR.max_tries = 5, TheOpenAIR.timeout = 7)
   on.exit(options(old_opts), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   chat_completion(one_msg())
-  expect_equal(rec$times, 5)
-  timeouts <- Filter(function(x) inherits(x, "request") &&
-    !is.null(x$options$timeout_ms), rec$dots)
-  expect_equal(timeouts[[1]]$options$timeout_ms, 7000)
+  expect_equal(rec$req$policies$retry_max_tries, 5)
+  expect_equal(rec$req$options$timeout_ms, 7000)
+})
+
+test_that("Retry-After is honoured in seconds and as an HTTP date (MOD-6)", {
+  resp <- function(...) fake_http_response("{}", 429L, headers = list(...))
+  expect_equal(retry_after_seconds(resp(`Retry-After` = "2")), 2)
+  expect_equal(retry_after_seconds(resp(`Retry-After` = "0.5")), 0.5)
+  # an HTTP date counts from the response's Date header ...
+  expect_equal(retry_after_seconds(resp(
+    `Retry-After` = "Wed, 21 Oct 2026 07:28:05 GMT",
+    Date = "Wed, 21 Oct 2026 07:28:00 GMT")), 5)
+  # ... or from now when there is none
+  at <- Sys.time() + 20
+  later <- paste0("Mon, ", format(at, "%d", tz = "UTC"), " ",
+    month.abb[as.integer(format(at, "%m", tz = "UTC"))], " ",
+    format(at, "%Y %H:%M:%S", tz = "UTC"), " GMT")
+  wait <- retry_after_seconds(resp(`Retry-After` = later))
+  expect_true(wait > 15 && wait <= 20)
+  # a date in the past means now; long waits are capped at 60 s
+  expect_equal(retry_after_seconds(resp(
+    `Retry-After` = "Wed, 21 Oct 2026 07:27:00 GMT",
+    Date = "Wed, 21 Oct 2026 07:28:00 GMT")), 0)
+  expect_equal(retry_after_seconds(resp(`Retry-After` = "3600")), 60)
+  # no header or one that cannot be read: exponential backoff instead
+  expect_true(is.na(retry_after_seconds(resp())))
+  expect_true(is.na(retry_after_seconds(resp(`Retry-After` = "soon"))))
+})
+
+test_that("a 429 with an HTTP-date Retry-After waits and retries (MOD-6)", {
+  # runs httr2's own retry loop; the HTTP transfer and the sleep are replaced
+  skip_if_not(all(c("req_perform1", "sys_sleep") %in%
+    ls(asNamespace("httr2"), all.names = TRUE)),
+    "httr2 internals changed; the policy tests above still apply")
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  old_opts <- options(TheOpenAIR.max_tries = NULL)
+  on.exit(options(old_opts), add = TRUE)
+
+  queue <- NULL
+  sent <- 0L
+  slept <- numeric()
+  testthat::local_mocked_bindings(
+    req_perform1 = function(req, ...) {
+      sent <<- sent + 1L
+      out <- queue[[1]]
+      queue <<- queue[-1]
+      out
+    },
+    sys_sleep = function(seconds, ...) {
+      slept <<- c(slept, seconds)
+      invisible()
+    },
+    .package = "httr2"
+  )
+
+  limited <- fake_http_response('{"error":{"message":"Slow down"}}', 429L,
+    headers = list(`Retry-After` = "Wed, 21 Oct 2026 07:28:03 GMT",
+      Date = "Wed, 21 Oct 2026 07:28:00 GMT"))
+  queue <- list(limited, fake_http_response())
+  resp <- chat_completion(one_msg())
+  expect_equal(messages_content(resp), "Hello!")
+  expect_equal(sent, 2L)
+  expect_equal(slept[slept > 0], 3)
+
+  # a 429 that persists is an openair_api_error after max_tries tries
+  sent <- 0L
+  queue <- list(limited, limited, limited)
+  expect_error(chat_completion(one_msg()), "Slow down",
+    class = "openair_api_error")
+  expect_equal(sent, 3L)
+
+  # a transport failure is retried too, then an openair_network_error
+  sent <- 0L
+  queue <- rep(list(fake_http_failure("Could not resolve host")), 3)
+  expect_error(chat_completion(one_msg()), "Could not resolve host",
+    class = "openair_network_error")
+  expect_equal(sent, 3L)
+
+  # 401 is not retried
+  sent <- 0L
+  queue <- list(fake_http_response('{"error":{"message":"bad key"}}', 401L))
+  expect_error(chat_completion(one_msg()), class = "openair_api_error")
+  expect_equal(sent, 1L)
 })
 
 test_that("a bad retry option stops before the request, not as a network error", {
@@ -260,7 +357,7 @@ test_that("a bad retry option stops before the request, not as a network error",
   on.exit(restore_env(old), add = TRUE)
   old_opts <- options(TheOpenAIR.max_tries = NULL, TheOpenAIR.timeout = NULL)
   on.exit(options(old_opts), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
 
   for (bad in list("3", 0, -1, 2.5, NA_real_, c(1, 2))) {
     options(TheOpenAIR.max_tries = bad)
@@ -289,7 +386,7 @@ test_that("logit_bias is sent as a JSON object keyed by token id", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   chat_completion(one_msg(), logit_bias = c("50256" = -100, "1234" = 5.5))
   expect_match(rec$body, '"logit_bias":{"50256":-100,"1234":5.5}',
     fixed = TRUE)
@@ -303,7 +400,7 @@ test_that("logit_bias is sent as a JSON object keyed by token id", {
 test_that("logit_bias must be numeric and named by token ids", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real")
   on.exit(restore_env(old), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   expect_error(chat_completion(one_msg(), logit_bias = c(-100)),
     "named by token ids")
   expect_error(chat_completion(one_msg(), logit_bias = c(hello = -100)),
@@ -325,7 +422,7 @@ test_that("logit_bias must be numeric and named by token ids", {
 test_that("stream = TRUE stops before any request", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real")
   on.exit(restore_env(old), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   expect_error(chat_completion(one_msg(), stream = TRUE),
     "Streaming is not supported yet")
   expect_equal(rec$calls, 0L)
@@ -335,7 +432,7 @@ test_that("best_of gives a deprecation warning and is not sent", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   expect_warning(chat_completion(one_msg(), best_of = 2, n = 2),
     "`best_of` is deprecated and ignored", class = "deprecatedWarning")
   payload <- sent_payload(rec)
@@ -347,7 +444,7 @@ test_that("every supported argument is sent", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   chat_completion(one_msg(), model = "m", temperature = 0.5, max_tokens = 9,
     n = 1, stop = c("a", "b"), presence_penalty = 0.1,
     frequency_penalty = 0.2, logit_bias = c("7" = 1), stream = FALSE,
@@ -364,7 +461,7 @@ test_that("numeric parameters are sent at full precision (CORE-11)", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   chat_completion(one_msg(), temperature = 0.123456, top_p = 0.99999,
     presence_penalty = 1e-7, logit_bias = c("7" = 0.123456))
   expect_match(rec$body, "\"temperature\":0.123456", fixed = TRUE)
@@ -379,8 +476,7 @@ test_that("chat_completion() checks msgs before any request (CORE-12)", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  testthat::local_mocked_bindings(RETRY = function(...) stop("RETRY CALLED"),
-    .package = "httr")
+  local_no_http()
   bad <- list(
     list(role = "user", content = "x"),
     data.frame(user = "x"),
@@ -402,7 +498,7 @@ test_that("NA content is sent only on an assistant call turn (CORE-12)", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   # an assistant row of a log with a function_call or tool_calls column may
   # have no content (the API allows it there)
   msgs <- data.frame(role = c("user", "assistant"), content = c("q", NA),
@@ -419,7 +515,7 @@ test_that("a single string is sent as one user message (CORE-12)", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
   on.exit(restore_env(old), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   chat_completion("Hi there")
   expect_equal(sent_payload(rec)$messages,
     list(list(role = "user", content = "Hi there")))
@@ -434,7 +530,7 @@ test_that("empty OPENAI_BASE_URL and OPENAI_MODEL count as unset (SEC-4)", {
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real", OPENAI_BASE_URL = "",
     OPENAI_MODEL = "")
   on.exit(restore_env(old), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   chat_completion(one_msg())
   expect_equal(rec$url, "https://api.openai.com/v1/chat/completions")
   expect_equal(sent_payload(rec)$model, "gpt-5.4-mini")
@@ -450,7 +546,7 @@ test_that("the default model is gpt-5.4-mini, OPENAI_MODEL overrides it", {
     OPENAI_BASE_URL = "http://127.0.0.1:9/v1", OPENAI_MODEL = "")
   on.exit(restore_env(old), add = TRUE)
   Sys.unsetenv("OPENAI_MODEL")
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   chat_completion(one_msg())
   expect_equal(sent_payload(rec)$model, "gpt-5.4-mini")
   Sys.setenv(OPENAI_MODEL = "gpt-env")
@@ -463,7 +559,7 @@ test_that("a full .../chat/completions URL is accepted (SEC-4)", {
   # OPENAI_BASE_URL is saved too, so restore_env() puts back the caller's
   old <- set_env(OPENAI_API_KEY = "sk-test-not-real", OPENAI_BASE_URL = "")
   on.exit(restore_env(old), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   for (url in c("https://example.com/v1/chat/completions/",
     "https://example.com/v1/chat/completions", "https://example.com/v1/")) {
     Sys.setenv(OPENAI_BASE_URL = url)
@@ -475,11 +571,10 @@ test_that("a full .../chat/completions URL is accepted (SEC-4)", {
 test_that("a key is optional for a base URL other than api.openai.com (SEC-4)", {
   old <- set_env(OPENAI_API_KEY = "", OPENAI_BASE_URL = "http://localhost:11434/v1")
   on.exit(restore_env(old), add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   expect_no_warning(chat_completion(one_msg()))
   expect_equal(rec$url, "http://localhost:11434/v1/chat/completions")
-  headers <- unlist(lapply(rec$dots, function(x) x$headers))
-  expect_false("Authorization" %in% names(headers))
+  expect_false("Authorization" %in% names(sent_headers(rec)))
 
   # api.openai.com still needs one
   Sys.setenv(OPENAI_BASE_URL = "https://API.openai.com/v1")
@@ -492,7 +587,7 @@ test_that("a key sent over http to another host warns once (SEC-4)", {
   on.exit(restore_env(old), add = TRUE)
   OpenAIR_state$insecure_hosts <- NULL
   on.exit(OpenAIR_state$insecure_hosts <- NULL, add = TRUE)
-  rec <- local_mock_retry()
+  rec <- local_mock_http()
   expect_warning(chat_completion(one_msg()), "plain http",
     class = "openair_insecure_url")
   expect_no_warning(chat_completion(one_msg()))
@@ -510,6 +605,7 @@ test_that("a key sent over http to another host warns once (SEC-4)", {
   Sys.setenv(OPENAI_BASE_URL = "noscheme.example.net/v1")
   expect_warning(chat_completion(one_msg()), "noscheme.example.net",
     class = "openair_insecure_url")
+  expect_equal(rec$url, "http://noscheme.example.net/v1/chat/completions")
   Sys.setenv(OPENAI_BASE_URL = "localhost:11434/v1")
   expect_no_warning(chat_completion(one_msg()))
   OpenAIR_state$insecure_hosts <- NULL
