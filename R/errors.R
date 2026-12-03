@@ -1,4 +1,4 @@
-# Internal conditions and response checks (CORE-1). Not exported.
+# Internal conditions and response checks (CORE-1, HELP-9). Not exported.
 #
 # Every error the package raises about a request or a reply inherits from
 # "openair_error", so callers can catch them all with
@@ -60,4 +60,65 @@ abort_api_error <- function(response) {
 abort_network_error <- function(error) {
   openair_abort(conditionMessage(error), class = "openair_network_error",
     parent = error)
+}
+
+# Check a response's finish_reason (HELP-9).
+#
+# "length" (the reply hit max_tokens or the context window) and
+# "content_filter" (the provider withheld or cut the reply) mean the reply is
+# incomplete. With action = "warn" (chat()) a warning names the reason. With
+# action = "error" (every helper that writes files or returns converted code)
+# an "openair_incomplete_response" error is raised instead, so a truncated
+# reply is never written or returned; a reply without text content is refused
+# the same way. The error carries `finish_reason` and the reply text in
+# `output`. Returns `resp` invisibly when it passes.
+check_finish_reason <- function(resp, action = c("warn", "error")) {
+  action <- match.arg(action)
+  choices <- if (is.list(resp)) resp$choices else NULL
+  reasons <- if (is.list(choices)) choices$finish_reason else NULL
+  reasons <- as.character(reasons)
+  bad <- unique(reasons[!is.na(reasons) &
+    reasons %in% c("length", "content_filter")])
+
+  content <- if (is.list(choices) && is.list(choices$message)) {
+    choices$message$content
+  } else {
+    NULL
+  }
+  no_content <- action == "error" &&
+    (is.null(content) || length(content) == 0 || all(is.na(content)))
+
+  if (length(bad) == 0 && !no_content) {
+    return(invisible(resp))
+  }
+
+  explain <- c(
+    length = "it hit the max_tokens limit or the model's context length",
+    content_filter = "the provider's content filter withheld or cut it"
+  )
+  if (length(bad) > 0) {
+    reason <- bad[1]
+    why <- paste0("The model's reply is incomplete (finish_reason \"", reason,
+      "\": ", explain[[reason]], ")")
+  } else {
+    reason <- if (length(reasons) > 0) reasons[1] else NA_character_
+    why <- paste0("The model's reply has no text content (finish_reason \"",
+      reason, "\")")
+  }
+
+  if (action == "warn") {
+    warning(structure(
+      class = c("openair_incomplete_response_warning", "warning",
+        "condition"),
+      list(message = paste0(why, "."), call = NULL, finish_reason = reason)
+    ))
+    return(invisible(resp))
+  }
+  openair_abort(
+    paste0(why, "; it was not used and nothing was written. ",
+      "The reply is in the `output` field of this error."),
+    class = "openair_incomplete_response",
+    finish_reason = reason,
+    output = if (is.null(content)) NA_character_ else as.character(content)
+  )
 }

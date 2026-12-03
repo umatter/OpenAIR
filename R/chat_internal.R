@@ -42,7 +42,8 @@ commit_chatlog <- function(cl, chatlog_id) {
 
 # The assistant reply of a chat response as a role/content data.frame, ready
 # to be stored in a chatlog. Stops with "openair_invalid_response" if the
-# response holds no message, so nothing is committed. A reply without text
+# response holds no message, so nothing is committed. Warns when the reply is
+# incomplete (finish_reason "length" or "content_filter"). A reply without text
 # content (NA or missing, e.g. a function_call reply or a refusal) is stored
 # as "" with a warning, so the log keeps its user/assistant alternation and
 # rendering it cannot fail (CORE-4).
@@ -53,6 +54,9 @@ chat_reply <- function(resp) {
       "The API response holds no message; the chatlog was not changed.",
       class = "openair_invalid_response")
   }
+  # a truncated or filtered reply is kept, with a warning (HELP-9)
+  check_finish_reason(resp, action = "warn")
+
   if (!"role" %in% names(msgs)) {
     msgs$role <- "assistant"
   }

@@ -36,7 +36,8 @@ with Python, only check it parses (`is_r()`, `is_python()`) or its structure. St
 Prefer offline tests. `helper-mock.R` provides `fake_response()` (a canned chat-completions
 response parsed with `jsonlite::fromJSON(simplifyVector = TRUE)` exactly as
 `chat_completion()` does, so `choices$message` is the nested data.frame real code sees),
-`local_mock_completion(content)` (mocks `chat_completion()` and returns a recorder whose
+`local_mock_completion(content, finish_reason)` (mocks `chat_completion()`; `finish_reason =
+"length"` fakes a truncated reply; returns a recorder whose
 `$msgs` holds the messages sent; `sent_prompt(rec)` is the last one's content) and
 `local_no_completion()` (makes any API call fail, for input-validation tests),
 `local_write_code_mocks(lines)` (feeds `read_line()` and stubs `rstudioapi::navigateToFile()`
@@ -94,7 +95,10 @@ share one pattern:
 2. A **prompt template** — a messages data.frame shipped as package data `data/<name>_prompt.rda`
    — has the input `sprintf`-ed into the `%s` of its last row's `content`.
 3. `chat_completion(template, ...)` → `messages_content()` → `clean_output()` strips the
-   ```` ``` ```` fences.
+   ```` ``` ```` fences. Before that, `check_finish_reason(resp, action = "error")` (`R/errors.R`, HELP-9) raises
+   `openair_incomplete_response` on `finish_reason` `"length"` or `"content_filter"` or on a
+   reply without content, so a truncated reply is never written or returned; `chat()` and
+   `regenerate()` call it with `action = "warn"`. `write_code()`/`edit_code()` call it too.
 4. Output is sanity-checked (`is_r()`, `is_python()`, `is_json()`, `is_xml()` only parse it;
    they never run it) and a `cli` warning is raised.
 5. Literal or URL input returns the string. File input is written next to the original

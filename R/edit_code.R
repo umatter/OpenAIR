@@ -78,6 +78,9 @@ edit_code <- function(filename, chatlog_id = ".__CURRENTCODEFILE__", ...) {
       add_to_chatlog(chatlog_id) %>%
       chat_completion(...)
 
+    # a truncated or filtered reply is never written to the file (HELP-9)
+    check_finish_reason(resp, action = "error")
+
     # process response
     messages <-
       resp %>%

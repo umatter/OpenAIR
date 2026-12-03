@@ -64,6 +64,9 @@ java_to_r <- function(java, ..., overwrite = FALSE) {
   info_token <- paste0("Total tokens used: ", total_tokens_used)
   cli::cli_inform(info_token)
 
+  # a truncated or filtered reply is never written or returned (HELP-9)
+  check_finish_reason(resp, action = "error")
+
 
   # extract output
   output <-

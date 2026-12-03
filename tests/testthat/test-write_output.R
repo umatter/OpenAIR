@@ -273,3 +273,74 @@ test_that("overwrite comes after ... so unnamed extra arguments still reach chat
     expect_true(match("overwrite", args) > match("...", args))
   }
 })
+
+# HELP-9: a truncated or filtered reply is never written ----------------------
+
+for (case in helper_cases) {
+  for (reason in c("length", "content_filter")) {
+    test_that(paste0(case$name, " never writes a reply with finish_reason ",
+      reason, " (HELP-9)"), {
+      local_no_editor()
+      dir <- new_temp_dir()
+      on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+      input <- file.path(dir, case$input)
+      writeLines(case$src, input)
+      local_mock_completion(case$reply, finish_reason = reason)
+
+      err <- tryCatch(suppressMessages(case$fun(input)), error = identity)
+      expect_s3_class(err, c("openair_incomplete_response", "openair_error"))
+      expect_equal(err$finish_reason, reason)
+      expect_equal(err$output, case$reply)
+      expect_false(file.exists(file.path(dir, case$out)))
+      expect_equal(readLines(input), strsplit(case$src, "\n")[[1]])
+    })
+  }
+
+  test_that(paste0(case$name, " does not return a truncated conversion of ",
+    "literal input (HELP-9)"), {
+    local_no_editor()
+    local_mock_completion(case$reply, finish_reason = "length")
+    expect_error(suppressMessages(case$fun(case$src)),
+      "finish_reason \"length\"", class = "openair_incomplete_response")
+  })
+}
+
+test_that("a truncated BibTeX reply is not written (HELP-9 report case)", {
+  dir <- new_temp_dir()
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  input <- file.path(dir, "refs")
+  writeLines("Doe, J. (2020). T.", input)
+  local_mock_completion(
+    "```\n@article{a,\n  title={Foo},\n  author={Bar, B",
+    finish_reason = "length")
+  expect_error(suppressMessages(references_to_bibtex(input)),
+    class = "openair_incomplete_response")
+  expect_false(file.exists(file.path(dir, "refs.bib")))
+})
+
+test_that("a reply without content is refused before clean_output (HELP-9)", {
+  dir <- new_temp_dir()
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  input <- file.path(dir, "conv.R")
+  writeLines("y <- sum(sqrt(1))", input)
+  testthat::local_mocked_bindings(chat_completion = function(...) {
+    resp <- fake_response("x", finish_reason = "content_filter")
+    resp$choices$message$content <- NA
+    resp
+  })
+  expect_error(suppressMessages(nested_to_pipe(input)),
+    "finish_reason \"content_filter\"", class = "openair_incomplete_response")
+  expect_false(file.exists(file.path(dir, "conv-pipe.R")))
+})
+
+test_that("write_code does not write a truncated reply (HELP-9)", {
+  id <- "test-write-code-truncated"
+  on.exit(drop_chatlog(id), add = TRUE)
+  f <- tempfile(fileext = ".R")
+  on.exit(unlink(f), add = TRUE)
+  local_mock_completion("```r\nx <- c(1,", finish_reason = "length")
+  local_write_code_mocks()
+  expect_error(suppressMessages(write_code(f, chatlog_id = id)),
+    class = "openair_incomplete_response")
+  expect_false(file.exists(f))
+})

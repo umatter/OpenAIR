@@ -56,3 +56,11 @@ test_that("unfenced_r_code accepts R code and rejects prose and bare words", {
   expect_equal(unfenced_r_code("Here is the code:"), "")
   expect_equal(unfenced_r_code(""), "")
 })
+
+test_that("edit_code leaves the file alone when the reply is truncated (HELP-9)", {
+  s <- local_edit_session("```r\nx <- c(1,")
+  local_mock_completion("```r\nx <- c(1,", finish_reason = "length")
+  expect_error(suppressMessages(capture.output(edit_code(s$file,
+    chatlog_id = s$id))), class = "openair_incomplete_response")
+  expect_equal(readLines(s$file), c("x <- 1", "y <- 2"))
+})
