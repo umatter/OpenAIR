@@ -58,8 +58,11 @@ talks to the network for chat: it builds the payload, POSTs with `httr::RETRY()`
 transport failures retried with backoff; `options(TheOpenAIR.max_tries = 3, TheOpenAIR.timeout =
 120)`), and returns the parsed JSON as a list. It never returns `NULL`: an HTTP error raises
 `openair_api_error` (fields `status`, `type`, `code`, `api_message` from the body's error
-object), a transport failure or timeout `openair_network_error`; both inherit `openair_error`
-(constructors in `R/errors.R`). Configuration is entirely
+object; also for a 200 whose body holds an error object instead of `choices`), a transport
+failure or timeout `openair_network_error`, a 2xx body that is not JSON
+`openair_invalid_response`; all inherit `openair_error` (constructors in `R/errors.R`). The
+payload and both options (single positive numbers, checked by `request_option()`) are evaluated
+before the `tryCatch()` around `httr::RETRY()`, so only a failed request is a network error. Configuration is entirely
 through environment variables: `OPENAI_API_KEY` (set by `openai_api_key()`), `OPENAI_BASE_URL`
 (any OpenAI-compatible provider, default `https://api.openai.com/v1`) and `OPENAI_MODEL`
 (default `gpt-3.5-turbo`). The `functions` argument is only accepted for a hard-coded list of
