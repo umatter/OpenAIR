@@ -71,7 +71,8 @@ text_helpers <- list(
   refactor = function(x, ...) refactor(x, ...),
   nested_to_pipe = function(x, ...) nested_to_pipe(x, ...),
   references_to_bibtex = function(x, ...) references_to_bibtex(x, ...),
-  write_test = function(x, ...) write_test(x, ...)
+  write_test = function(x, ...) write_test(x, ...),
+  add_roxygen = function(x, ...) add_roxygen(x, ...)
 )
 
 for (name in names(text_helpers)) {
@@ -98,7 +99,9 @@ usage_cases <- list(
   list(fun = function() references_to_bibtex("Doe (2020)."),
     reply = "@article{doe, title={T}}"),
   list(fun = function() write_test("f <- function(x) x"),
-    reply = "test_that('f', expect_equal(f(1), 1))")
+    reply = "test_that('f', expect_equal(f(1), 1))"),
+  list(fun = function() add_roxygen("f <- function(x) x"),
+    reply = "#' Identity")
 )
 
 test_that("helpers keep the reply when the response has no usage block (HELP-17)", {

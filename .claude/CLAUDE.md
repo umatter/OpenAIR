@@ -144,7 +144,12 @@ validation → `deliver_output()`:
    write output that failed validation (error class `openair_invalid_output`, text in its
    `output` field). Each helper also calls `check_overwrite()` before the API call so a
    refused write costs nothing. The input file is never modified: `refactor()` writes
-   `<name>_refactored.<ext>`, `add_roxygen()` `<name>_documented.<ext>`. `write_test()`
+   `<name>_refactored.<ext>`, `add_roxygen()` `<name>_documented.<ext>`. `add_roxygen()`
+   (HELP-16) finds the top-level function definitions with `r_function_defs()` (parse +
+   srcref), skips those with a `#'` line directly above (stops with
+   `openair_nothing_to_document` if none is left), sends **one request per function**, and
+   inserts each reply's `#'` lines above its own function (a reply without any stops with
+   `openair_invalid_output`); literal input returns the documented code. `write_test()`
    (HELP-12, `test_file_path()`) writes `tests/testthat/test-<name>.R` when the input sits in a
    package's `R/` (a `DESCRIPTION` one level up; the directory is created), else a sibling
    `test-<name>.R`, and opens it with `file.edit()` only if `interactive()`; its output is

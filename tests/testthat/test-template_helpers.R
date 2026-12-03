@@ -29,14 +29,15 @@ test_that("refactor sends the refactor template", {
   expect_match(out, "y <- 1 + 1", fixed = TRUE)
 })
 
-test_that("add_roxygen sends the roxygen template and returns the docs", {
+test_that("add_roxygen sends the roxygen template and returns the documented code", {
   rec <- local_mock_completion(
     "#' Add one\n#' @param x A number.\nf <- function(x) x + 1")
   out <- suppressMessages(add_roxygen("f <- function(x) {\n x + 1\n}"))
   expect_match(sent_prompt(rec),
     "Please add a detailed roxygen2 documentation", fixed = TRUE)
   expect_match(sent_prompt(rec), "f <- function(x)", fixed = TRUE)
-  expect_equal(out, "#' Add one\n#' @param x A number.")
+  expect_equal(out,
+    "#' Add one\n#' @param x A number.\nf <- function(x) {\n x + 1\n}")
 })
 
 test_that("write_test sends the testthat template", {
