@@ -8,3 +8,4 @@ inst/slides/
 inst/text/func.R
 inst/doc
 .aider*
+.claude/settings.local.json

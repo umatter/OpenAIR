@@ -87,3 +87,10 @@ can trigger a Miniconda install on first use.
 `DESCRIPTION`, so `R CMD check` passes but a user install without them fails at run time.
 A `pkg::` call to a package not declared at all is flagged by `R CMD check`; put new runtime
 dependencies under `Imports`.
+
+## Review report
+
+`.claude/code_review_report.md` (2026-12-03, commit 5a5d685) lists 102 verified issues with ids
+such as `SEC-1`, `CORE-2` and `HELP-8`. Commits that fix one cite its id. `.claude/` is
+build-ignored, and pkgdown does not render it. Keep repo-only notes there, not at the top level,
+where they would trigger an R CMD check NOTE and be published on openair-lib.org.
