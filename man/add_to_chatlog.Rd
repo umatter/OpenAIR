@@ -11,7 +11,11 @@ add_to_chatlog(msgs, chatlog_id = NULL)
 added to the chat log.}
 
 \item{chatlog_id}{The id of the chatlog object. Required when the provided
-msgs is a data.frame.}
+msgs is a data.frame.
+
+Only the \code{role} and \code{content} columns are kept, as character:
+any other column (e.g. \code{refusal} or \code{annotations} from an API
+response) is dropped, so it is never sent back to the API.}
 }
 \value{
 The updated chatlog object with the newly added messages.

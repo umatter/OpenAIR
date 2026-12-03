@@ -139,3 +139,83 @@ test_that("chat() commits nothing for a response without a message", {
     class = "openair_invalid_response")
   expect_identical(get_chatlog(id), before)
 })
+
+# CORE-4: only role and content are stored and replayed ------------------------
+
+extra_fields_json <- paste0('{"id":"x","object":"chat.completion",',
+  '"created":1,"model":"m","choices":[{"index":0,"message":{',
+  '"role":"assistant","content":"answer","refusal":null,"annotations":[],',
+  '"reasoning_content":"thinking..."},"finish_reason":"stop"}],',
+  '"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}')
+
+function_call_json <- paste0('{"id":"x","object":"chat.completion",',
+  '"created":1,"model":"m","choices":[{"index":0,"message":{',
+  '"role":"assistant","content":null,"function_call":{"name":"f",',
+  '"arguments":"{}"}},"finish_reason":"function_call"}],',
+  '"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}')
+
+test_that("chat() stores role and content only and never replays extras", {
+  id <- "test-chat-extras"
+  on.exit(drop_chatlog(id), add = TRUE)
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+
+  local_mock_retry(json = extra_fields_json)
+  expect_equal(chat("hello", chatlog_id = id, output = "message"), "answer")
+  log <- get_chatlog(id)@messages
+  expect_named(log, c("role", "content"))
+  expect_type(log$content, "character")
+
+  rec <- local_mock_retry()
+  chat("again", chatlog_id = id, output = "message")
+  sent <- sent_payload(rec)$messages
+  expect_length(sent, 4)
+  for (m in sent) expect_named(m, c("role", "content"))
+  expect_false(grepl("reasoning_content|annotations|refusal", rec$body))
+})
+
+test_that("a reply without content warns, is stored as \"\" and renders", {
+  id <- "test-chat-null-content"
+  on.exit(drop_chatlog(id), add = TRUE)
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  local_mock_retry(json = function_call_json)
+
+  expect_warning(shown <- cli::cli_fmt(chat("hi", chatlog_id = id)),
+    "no text content \\(finish_reason \"function_call\"\\)")
+  log <- get_chatlog(id)@messages
+  expect_named(log, c("role", "content"))
+  expect_equal(log$role, c("system", "user", "assistant"))
+  expect_equal(log$content[3], "")
+
+  expect_warning(out <- chat("hi", chatlog_id = id, output = "message"),
+    "stored in the chatlog as an empty message")
+  expect_identical(out, "")
+})
+
+test_that("a refusal is named in the warning", {
+  id <- "test-chat-refusal"
+  on.exit(drop_chatlog(id), add = TRUE)
+  testthat::local_mocked_bindings(chat_completion = function(...) {
+    resp <- fake_response("x")
+    resp$choices$message$content <- NA
+    resp$choices$message$refusal <- "I can't help with that."
+    resp
+  })
+  expect_warning(chat("hi", chatlog_id = id, output = "message"),
+    "The model refused: I can't help with that.")
+  expect_equal(get_chatlog(id)@messages$content[3], "")
+})
+
+test_that("add_to_chatlog() keeps role and content only", {
+  id <- "test-add-columns"
+  on.exit(drop_chatlog(id), add = TRUE)
+  start_chat(chatlog_id = id)
+  add_to_chatlog(data.frame(role = "assistant", content = "a",
+    refusal = NA, annotations = I(list(list()))), id)
+  log <- get_chatlog(id)@messages
+  expect_named(log, c("role", "content"))
+  expect_equal(log$content, c("You are a helpful assistant.", "a"))
+})

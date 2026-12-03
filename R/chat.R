@@ -23,6 +23,15 @@
 #' \code{\link{chat_completion}}), the stored conversation is left exactly as
 #' it was, and a new conversation is not created.
 #'
+#' Only the \code{role} and \code{content} of each message are stored, so
+#' extra fields of a response (\code{refusal}, \code{annotations}, ...) are
+#' never sent back to the API. A reply without text content (e.g. a function
+#' call or a refusal) gives a warning and is stored as an empty string
+#' \code{""}, so user and assistant messages keep alternating;
+#' \code{output = "message"} then returns \code{""}. Use
+#' \code{output = "response_object"} or \code{\link{chat_completion}} to see
+#' the full response.
+#'
 #' @return Depending on the value of the 'output' argument, this function
 #' returns one of the following:
 #' * "message_to_console": a message containing the response text is printed to

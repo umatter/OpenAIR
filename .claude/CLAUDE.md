@@ -77,7 +77,11 @@ stored), appends the user message, calls `chat_completion()`, and only after a v
 stores user message and reply together with `commit_chatlog()` (`R/chat_internal.R`); a failed
 request leaves `OpenAIR_env` exactly as before. It then renders the reply with
 `parse_response()` + `cli`. `regenerate()` likewise (CORE-2): it stops unless the last message
-is an assistant reply, drops it only in the local copy, and commits the new reply on success.
+is an assistant reply, drops it only in the local copy, and commits the new reply on success. Stored
+messages hold only `role` and `content`, as character (CORE-4: `chat_columns()`, applied by
+`add_to_chatlog()` and `append_messages()`), so provider extras such as `refusal` or
+`annotations` are never replayed; `chat_reply()` turns a reply without text content into `""`
+with a warning.
 `%c%` is `chat()` with an `output` mode (`"message_to_console"`, `"message"`,
 `"response_object"`).
 

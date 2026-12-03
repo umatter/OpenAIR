@@ -10,9 +10,26 @@ new_chatlog <- function(chatlog_id) {
     chatlog_id = chatlog_id)
 }
 
-# Append messages to a (local) chatlog object without storing it.
+# Keep only the role and content columns of a messages data.frame, as
+# character (CORE-4). Anything else a provider sends (refusal, annotations,
+# function_call, reasoning_content, ...) is dropped, so it is never stored in
+# a chatlog or replayed to the API.
+chat_columns <- function(msgs) {
+  if (!is.data.frame(msgs) || !all(c("role", "content") %in% names(msgs))) {
+    stop("Messages need the columns 'role' and 'content'.", call. = FALSE)
+  }
+  data.frame(
+    role = as.character(msgs$role),
+    content = as.character(msgs$content),
+    stringsAsFactors = FALSE
+  )
+}
+
+# Append messages to a (local) chatlog object without storing it. The result
+# holds role and content only.
 append_messages <- function(cl, msgs) {
-  cl@messages <- dplyr::bind_rows(cl@messages, msgs)
+  cl@messages <- chat_columns(dplyr::bind_rows(chat_columns(cl@messages),
+    chat_columns(msgs)))
   cl
 }
 
@@ -23,9 +40,12 @@ commit_chatlog <- function(cl, chatlog_id) {
   invisible(cl)
 }
 
-# The assistant reply of a chat response, ready to be stored in a chatlog.
-# Stops with "openair_invalid_response" if the response holds no message, so
-# nothing is committed.
+# The assistant reply of a chat response as a role/content data.frame, ready
+# to be stored in a chatlog. Stops with "openair_invalid_response" if the
+# response holds no message, so nothing is committed. A reply without text
+# content (NA or missing, e.g. a function_call reply or a refusal) is stored
+# as "" with a warning, so the log keeps its user/assistant alternation and
+# rendering it cannot fail (CORE-4).
 chat_reply <- function(resp) {
   msgs <- tryCatch(messages(resp), error = function(e) NULL)
   if (!is.data.frame(msgs) || nrow(msgs) < 1) {
@@ -33,5 +53,26 @@ chat_reply <- function(resp) {
       "The API response holds no message; the chatlog was not changed.",
       class = "openair_invalid_response")
   }
-  msgs
+  if (!"role" %in% names(msgs)) {
+    msgs$role <- "assistant"
+  }
+  if (!"content" %in% names(msgs)) {
+    msgs$content <- NA_character_
+  }
+
+  empty <- is.na(msgs$content)
+  if (any(empty)) {
+    refusal <- if ("refusal" %in% names(msgs)) msgs$refusal[empty][1] else NA
+    reason <- resp$choices$finish_reason[empty][1]
+    why <- if (length(refusal) == 1 && !is.na(refusal)) {
+      paste0("The model refused: ", refusal)
+    } else {
+      paste0("The model's reply has no text content (finish_reason \"",
+        if (length(reason) == 1) reason else NA, "\")")
+    }
+    warning(why, ". It is stored in the chatlog as an empty message; use ",
+      "chat_completion() to see the full response.", call. = FALSE)
+    msgs$content[empty] <- ""
+  }
+  chat_columns(msgs)
 }
