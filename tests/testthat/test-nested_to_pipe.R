@@ -1,7 +1,17 @@
 test_that("nested_to_pipe throws an error for invalid input, before any API call", {
   local_no_completion()
-  input <- "invalid_input <- x + y"
+  input <- "invalid_input <- (x + y"
   expect_error(nested_to_pipe(input), "The input does not contain valid R code.")
+})
+
+test_that("nested_to_pipe does not run the input code (SEC-1)", {
+  marker <- tempfile()
+  on.exit(unlink(marker), add = TRUE)
+  rec <- local_mock_completion("```r\nx <- 1 %>% sqrt()\n```")
+  out <- suppressMessages(
+    nested_to_pipe(sprintf('writeLines("ran", "%s")', marker)))
+  expect_false(file.exists(marker))
+  expect_equal(length(rec$calls), 1)
 })
 
 test_that("nested_to_pipe errors if the input exceeds the token limit, before any API call", {

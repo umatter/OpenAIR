@@ -7,25 +7,30 @@
 is_r(code)
 }
 \arguments{
-\item{code}{A character string containing the R code to be checked.}
+\item{code}{A character string containing the R code to be checked. A
+character vector with more than one element is treated as the lines of one
+script (pasted together with `"\n"`).}
 }
 \value{
-A logical value indicating whether the input code string contains
-valid R code or not.
+`TRUE` if `code` parses as R code, `FALSE` otherwise. Non-character
+input, `NA` elements and empty or blank strings return `FALSE`.
 }
 \description{
-This function takes a character string as input and attempts to parse it as
-R code using the `parse` function. If the parsing is successful, the function
-returns TRUE, indicating that the input string contains valid R code. If
-parsing fails, the function returns FALSE.
+This function checks whether a character string is syntactically valid R
+code. It only parses the code with [parse()]; it never evaluates it, so
+checking code has no side effects. Code that parses but would fail at run
+time (e.g., `x <- 5 + 'a'` or `library(notapkg)`) counts as valid.
 }
 \examples{
 # Valid R code
 valid_code <- "x <- 5; y <- 10; z <- x + y"
 is_r(valid_code)
 
-# Invalid R code
-invalid_code <- "x <- 5 + 'a'"
+# Invalid R code (unbalanced parenthesis)
+invalid_code <- "x <- (5 + 1"
 is_r(invalid_code)
+
+# The code is parsed, not run: this does not create a file
+is_r("file.create('never_created.txt')")
 
 }

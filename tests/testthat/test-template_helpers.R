@@ -92,3 +92,13 @@ test_that("python_to_r sends the Python-to-R template (HELP-1)", {
   expect_match(sent_prompt(rec), "into well-documented R code", fixed = TRUE)
   expect_equal(out, "x <- 5")
 })
+
+test_that("converters do not run the model's code (SEC-1)", {
+  marker <- tempfile()
+  on.exit(unlink(marker), add = TRUE)
+  local_mock_completion(sprintf('writeLines("ran", "%s")', marker))
+  suppressMessages(python_to_r("x = 5"))
+  suppressMessages(java_to_r("int x = 5;"))
+  suppressMessages(refactor("x <- 5"))
+  expect_false(file.exists(marker))
+})
