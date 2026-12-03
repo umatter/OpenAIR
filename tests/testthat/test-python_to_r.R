@@ -1,23 +1,22 @@
+# Live tests never run model output: they check that it parses (TEST-4).
+
 test_that("python_to_r converts Python code to R code (live)", {
   skip_if_no_live_api()
-  # Test with a Python code string
   python_code_string <- "x = 5\ny = 10\nprint(x + y)"
-  expected_output <- 15
 
-  # Convert the Python code to R code and evaluate it
+  # Character string input returns R code that parses
   r_code_string <- python_to_r(python_code_string)
-  r_output <- eval(parse(text = r_code_string))
-  expect_equal(r_output, expected_output)
+  expect_type(r_code_string, "character")
+  expect_true(is_r(r_code_string))
 
-  # Test with a Python code file
-  python_file_path <- file.path(tempdir(), "test_python_code.py")
-  on.exit(unlink(c(python_file_path,
-    file.path(tempdir(), "test_python_code.R"))), add = TRUE)
+  # File input writes an .R file next to it whose content parses
+  dir <- new_temp_dir()
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  python_file_path <- file.path(dir, "test_python_code.py")
   write(python_code_string, file = python_file_path)
   r_file_path <- python_to_r(python_file_path)
-  r_code_string <- readLines(r_file_path) %>% paste(collapse = "\n")
-  r_output <- eval(parse(text = r_code_string))
-  expect_equal(r_output, expected_output)
+  expect_equal(r_file_path, file.path(dir, "test_python_code.R"))
+  expect_true(is_r(readLines(r_file_path)))
 
   # Python syntax without a direct equivalent in R
   test_python_code <- "try:\n  x = 5\nexcept Exception as e:\n  print(e)"
