@@ -40,6 +40,13 @@ can be displayed in the
 console, returned as a character vector, or returned as a full response
 object from the ChatGPT API.
 }
+\details{
+The request is built from a copy of the stored conversation. The
+user message and the reply are stored together, and only once a valid reply
+has arrived: if the request fails (an \code{openair_error} from
+\code{\link{chat_completion}}), the stored conversation is left exactly as
+it was, and a new conversation is not created.
+}
 \examples{
 \dontrun{
 # Start a new chat and print the response to the console

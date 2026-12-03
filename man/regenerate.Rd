@@ -23,10 +23,15 @@ returns a character string containing the message. If output is
 'response_object', the function returns the full response object.
 }
 \description{
-This function removes the last response in a chatlog, generates a new
-response based on the updated chatlog, and updates the chatlog accordingly.
-The output can be displayed as a message in the console, returned as a
-message, or returned as a response object.
+This function replaces the last response in a chatlog with a newly
+generated one. The output can be displayed as a message in the console,
+returned as a message, or returned as a response object.
+}
+\details{
+The last message of the chatlog must be an assistant reply; otherwise
+\code{regenerate()} stops. The new reply is requested without that last
+reply, and the stored chatlog is only changed once a valid new reply has
+arrived: if the request fails, the old reply is kept.
 }
 \examples{
 \dontrun{

@@ -1,9 +1,13 @@
 #' Regenerate the last response in an ongoing chat
 #'
-#' This function removes the last response in a chatlog, generates a new
-#' response based on the updated chatlog, and updates the chatlog accordingly.
-#' The output can be displayed as a message in the console, returned as a
-#' message, or returned as a response object.
+#' This function replaces the last response in a chatlog with a newly
+#' generated one. The output can be displayed as a message in the console,
+#' returned as a message, or returned as a response object.
+#'
+#' The last message of the chatlog must be an assistant reply; otherwise
+#' \code{regenerate()} stops. The new reply is requested without that last
+#' reply, and the stored chatlog is only changed once a valid new reply has
+#' arrived: if the request fails, the old reply is kept.
 #'
 #' @param chatlog_id A character string specifying the ID of the chatlog
 #' (default: '.__CURRENTCHAT__')
@@ -38,46 +42,36 @@ regenerate <- function(chatlog_id = ".__CURRENTCHAT__",
   # check input validity
   if (!output %in% c("message_to_console", "message", "response_object")) {
     stop("Argument output needs to be one of 'message_to_console', 'message', ",
-      "or 'sponse_object")
+      "or 'response_object'")
   }
   # check if chat is ongoing
-    if (!exists(chatlog_id, envir = OpenAIR_env)) {
-      stop("No chatlog found. Please start a new chat with chat() first.")
-    } else {
-      # fetch current chat status
-      cl <- get_chatlog(chatlog_id)
-    }
+  if (!exists(chatlog_id, envir = OpenAIR_env, inherits = FALSE)) {
+    stop("No chatlog found. Please start a new chat with chat() first.")
+  }
+  cl <- get_chatlog(chatlog_id)
 
-  # remove last chatlog entry
-  cl@messages <- cl@messages[-nrow(cl@messages), ]
-  assign(chatlog_id, cl, envir = OpenAIR_env)
+  # only an assistant reply can be regenerated (CORE-2)
+  n_msgs <- nrow(cl@messages)
+  if (n_msgs == 0 || !identical(cl@messages$role[n_msgs], "assistant")) {
+    stop("The last message in chatlog '", chatlog_id, "' is not an ",
+      "assistant reply; there is nothing to regenerate.", call. = FALSE)
+  }
 
-  # regenerate
+  # drop the last reply in a local copy only; the stored log is replaced
+  # once a valid new reply has arrived, so a failure leaves it unchanged
+  cl@messages <- cl@messages[-n_msgs, , drop = FALSE]
   resp <- chat_completion(cl, ...)
-
-  # update chatlog
-  resp %>%
-    messages() %>%
-    add_to_chatlog(chatlog_id)
+  reply <- chat_reply(resp)
+  commit_chatlog(append_messages(cl, reply), chatlog_id)
 
   if (output == "message_to_console") {
-    # process response
-    messages <-
-      resp %>%
-      messages()
-
     # show response message in console
-    return(message(messages$content))
+    return(message(reply$content))
   }
 
   if (output == "message") {
 
-    # process response
-    messages <-
-      resp %>%
-      messages()
-
-    return(messages$content)
+    return(reply$content)
 
   }
 

@@ -7,3 +7,62 @@ test_that("Regenerate function works (live)", {
   expect_true(all(c("id", "object", "created", "model", "usage", "choices") %in%
     names(response_object)))
 })
+
+# CORE-2: regenerate() is transactional ---------------------------------------
+
+seed_chatlog <- function(id, roles, contents) {
+  cl <- methods::new("chatlog",
+    messages = data.frame(role = roles, content = contents),
+    chatlog_id = id)
+  assign(id, cl, envir = OpenAIR_env)
+  cl
+}
+
+test_that("regenerate() replaces the last reply on success", {
+  id <- "test-regen-ok"
+  on.exit(drop_chatlog(id), add = TRUE)
+  seed_chatlog(id, c("system", "user", "assistant"),
+    c("You are helpful.", "q", "good answer"))
+  rec <- local_mock_completion("better answer")
+
+  out <- regenerate(chatlog_id = id, output = "message")
+  expect_equal(out, "better answer")
+  # the old reply is not sent
+  expect_equal(rec$msgs$content, c("You are helpful.", "q"))
+  log <- get_chatlog(id)@messages
+  expect_equal(log$role, c("system", "user", "assistant"))
+  expect_equal(log$content, c("You are helpful.", "q", "better answer"))
+})
+
+test_that("a failed regenerate() leaves the stored log exactly as before", {
+  id <- "test-regen-fail"
+  on.exit(drop_chatlog(id), add = TRUE)
+  seed_chatlog(id, c("system", "user", "assistant"),
+    c("You are helpful.", "q", "good answer"))
+  before <- get_chatlog(id)
+  testthat::local_mocked_bindings(chat_completion = function(...) {
+    openair_abort("Could not resolve host", class = "openair_network_error")
+  })
+  for (i in 1:3) {
+    expect_error(regenerate(chatlog_id = id), class = "openair_network_error")
+  }
+  expect_identical(get_chatlog(id), before)
+})
+
+test_that("regenerate() stops when the last message is not a reply", {
+  id <- "test-regen-user-last"
+  on.exit(drop_chatlog(id), add = TRUE)
+  seed_chatlog(id, c("system", "user"), c("You are helpful.", "q"))
+  before <- get_chatlog(id)
+  local_no_completion()
+  expect_error(regenerate(chatlog_id = id), "not an assistant reply")
+  expect_identical(get_chatlog(id), before)
+
+  seed_chatlog(id, "system", "You are helpful.")
+  expect_error(regenerate(chatlog_id = id), "not an assistant reply")
+})
+
+test_that("regenerate() stops without a chatlog", {
+  local_no_completion()
+  expect_error(regenerate(chatlog_id = "test-regen-none"), "No chatlog found")
+})

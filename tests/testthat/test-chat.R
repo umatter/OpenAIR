@@ -75,3 +75,67 @@ test_that("chat() prints replies with glue-like braces without error (SEC-3)", {
   expect_match(shown, "Use {col} inside glue.", fixed = TRUE)
   expect_match(shown, "glue::glue('{col}')", fixed = TRUE)
 })
+
+# CORE-3: a failed request leaves the stored log unchanged --------------------
+
+test_that("chat() leaves the stored log unchanged when the request fails", {
+  id <- "test-chat-fail"
+  on.exit(drop_chatlog(id), add = TRUE)
+  local_mock_completion("first reply")
+  chat("Hi", chatlog_id = id, output = "message")
+  before <- get_chatlog(id)
+
+  testthat::local_mocked_bindings(chat_completion = function(...) {
+    openair_abort("OpenAI API error 500: boom", class = "openair_api_error")
+  })
+  expect_error(chat("Again", chatlog_id = id, output = "message"),
+    class = "openair_api_error")
+  expect_error(chat("And again", chatlog_id = id, output = "message"),
+    class = "openair_api_error")
+  expect_identical(get_chatlog(id), before)
+})
+
+test_that("chat() does not create a log when the first request fails", {
+  id <- "test-chat-fail-new"
+  drop_chatlog(id)
+  on.exit(drop_chatlog(id), add = TRUE)
+  testthat::local_mocked_bindings(chat_completion = function(...) {
+    openair_abort("Could not resolve host", class = "openair_network_error")
+  })
+  expect_error(chat("Hi", chatlog_id = id), class = "openair_network_error")
+  expect_false(exists(id, envir = OpenAIR_env, inherits = FALSE))
+})
+
+test_that("chat() over the real chat_completion() keeps the log on HTTP 400", {
+  id <- "test-chat-http-fail"
+  on.exit(drop_chatlog(id), add = TRUE)
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+
+  local_mock_retry()
+  chat("hello", chatlog_id = id, output = "message")
+  before <- get_chatlog(id)
+
+  local_mock_retry(status = 400L, json = paste0('{"error":{"message":',
+    '"maximum context length is 4097 tokens","type":"invalid_request_error",',
+    '"code":"context_length_exceeded"}}'))
+  expect_error(chat("hello again", chatlog_id = id),
+    "OpenAI API error 400 \\(context_length_exceeded\\)",
+    class = "openair_api_error")
+  expect_identical(get_chatlog(id), before)
+})
+
+test_that("chat() commits nothing for a response without a message", {
+  id <- "test-chat-invalid"
+  on.exit(drop_chatlog(id), add = TRUE)
+  local_mock_completion("ok")
+  chat("Hi", chatlog_id = id, output = "message")
+  before <- get_chatlog(id)
+  testthat::local_mocked_bindings(chat_completion = function(...) {
+    list(id = "x", choices = list())
+  })
+  expect_error(chat("Again", chatlog_id = id),
+    class = "openair_invalid_response")
+  expect_identical(get_chatlog(id), before)
+})
