@@ -82,8 +82,9 @@ share one pattern:
 
 The prompt templates exist **only as `.rda` binaries** (there is no `data-raw/` script). To change
 one, load it, edit the data.frame, `save()` it back to `data/` under the same object name, and keep
-its `R/data.R` documentation entry in sync. Check a helper uses the template matching its name:
-`python_to_r()` currently fills `r_to_python_prompt`, not `python_to_r_prompt`.
+its `R/data.R` documentation entry in sync. Each helper fills the template matching its name
+(`python_to_r()` used to fill `r_to_python_prompt`, HELP-1); the offline tests in
+`tests/testthat/test-template_helpers.R` assert which template text each helper sends.
 
 **Two token counters, unrelated.** `count_tokens()` is an offline regex word/punctuation count
 (stringi + data.table). `num_tokens()`/`num_tokens_file()` use OpenAI's `tiktoken` through

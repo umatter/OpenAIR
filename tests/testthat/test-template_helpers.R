@@ -84,3 +84,11 @@ test_that("extract_entities sends the entity template and parses the CSV", {
   expect_equal(out$name, "Bern")
   expect_equal(out$entity_type, "locations")
 })
+
+test_that("python_to_r sends the Python-to-R template (HELP-1)", {
+  rec <- local_mock_completion("x <- 5")
+  out <- suppressMessages(python_to_r("x = 5"))
+  expect_match(sent_prompt(rec), "containing Python code: x = 5", fixed = TRUE)
+  expect_match(sent_prompt(rec), "into well-documented R code", fixed = TRUE)
+  expect_equal(out, "x <- 5")
+})

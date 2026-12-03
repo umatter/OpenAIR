@@ -38,13 +38,13 @@ python_to_r <- function(py, ...) {
     paste0(collapse = "\n")
 
   # initial user input
-  n_msgs <- nrow(r_to_python_prompt)
-  r_to_python_prompt$content[n_msgs] <-
-    sprintf(fmt = r_to_python_prompt$content[n_msgs], text)
+  n_msgs <- nrow(python_to_r_prompt)
+  python_to_r_prompt$content[n_msgs] <-
+    sprintf(fmt = python_to_r_prompt$content[n_msgs], text)
 
   # chat
   cli::cli_alert_info("R-code writing in progress. Hold on tight!")
-  resp <- chat_completion(r_to_python_prompt, ...)
+  resp <- chat_completion(python_to_r_prompt, ...)
   total_tokens_used <- usage(resp)$total_tokens
   info_token <- paste0("Total tokens used: ", total_tokens_used)
   cli::cli_inform(info_token)
