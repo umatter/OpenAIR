@@ -19,7 +19,14 @@ chat_completion(
   logit_bias = NULL,
   stream = FALSE,
   top_p = NULL,
-  user = NULL
+  user = NULL,
+  tools = NULL,
+  tool_choice = NULL,
+  response_format = NULL,
+  seed = NULL,
+  max_completion_tokens = NULL,
+  reasoning_effort = NULL,
+  extra_body = list()
 )
 }
 \arguments{
@@ -31,9 +38,15 @@ needs a \code{role}, and a \code{content} unless it is an assistant turn of a lo
 with a \code{function_call} or \code{tool_calls} column. Anything else stops before
 the request.}
 
-\item{functions}{An optional list of functions to use for the function call.}
+\item{functions}{Deprecated: use \code{tools}. A list of function definitions
+(each a list with \code{name}, \code{description} and \code{parameters}). It gives a
+deprecation warning and is sent as \code{tools}, each function wrapped as
+\verb{list(type = "function", function = <definition>)}. Cannot be combined
+with \code{tools}.}
 
-\item{function_call}{An optional list specifying the function call to use.}
+\item{function_call}{Deprecated: use \code{tool_choice}. \code{"auto"}, \code{"none"} or
+\code{list(name = "<function>")}; it gives a deprecation warning and is sent as
+\code{tool_choice}. Cannot be combined with \code{tool_choice}.}
 
 \item{model}{A character string specifying the ID of the model to use.
 The default, \code{default_model()} (internal, not exported), is the
@@ -41,10 +54,15 @@ environment variable \code{OPENAI_MODEL} if it is set and not blank, otherwise
 "gpt-5.4-mini".}
 
 \item{temperature}{An optional numeric scalar specifying the sampling
-temperature to use.}
+temperature to use. It is sent only when given. Reasoning models (such as
+OpenAI's GPT-5 family, including the default "gpt-5.4-mini", and the
+o-series) may reject a value other than their default, so leave it unset
+for them.}
 
 \item{max_tokens}{An optional integer scalar specifying the maximum number of
-tokens to generate in the text.}
+tokens to generate, sent as \code{max_tokens}. Many OpenAI-compatible providers
+expect this one; OpenAI's reasoning models reject it and need
+\code{max_completion_tokens} instead.}
 
 \item{n}{An optional integer scalar specifying the number of text completions
 to generate.}
@@ -75,11 +93,47 @@ The default value is NULL.}
 
 \item{user}{A unique identifier representing your end-user, which can help
 OpenAI to monitor and detect abuse.}
+
+\item{tools}{An optional list of tools the model may call, each a list
+such as \verb{list(type = "function", function = list(name = "get_weather", description = "...", parameters = <JSON schema as a list>))}. A single
+tool may be given on its own. When the model calls a tool, the reply has
+no text content and \code{finish_reason} \code{"tool_calls"}; read the calls with
+\code{\link[=tool_calls]{tool_calls()}}. Running the tools and sending their results back is up to
+you.}
+
+\item{tool_choice}{An optional \code{"auto"}, \code{"none"}, \code{"required"}, or a
+list naming one tool, e.g. \verb{list(type = "function", function = list(name = "get_weather"))}.}
+
+\item{response_format}{An optional output format: \code{"json_object"} (JSON
+mode; the messages must ask for JSON), \code{"text"}, a JSON schema for
+structured outputs given as a list with \code{name} and \code{schema} (and
+optionally \code{strict = TRUE}), which is sent as \verb{list(type = "json_schema", json_schema = <your list>)}, or a complete \code{response_format} object (a list
+with a \code{type}), sent as it is.}
+
+\item{seed}{An optional whole number; the provider tries to return the
+same reply for the same seed and request (best effort).}
+
+\item{max_completion_tokens}{An optional positive whole number, the upper
+bound on the tokens generated, reasoning tokens included. OpenAI's
+reasoning models (the GPT-5 family and the o-series) need this instead of
+\code{max_tokens}.}
+
+\item{reasoning_effort}{An optional string such as \code{"none"}, \code{"low"},
+\code{"medium"} or \code{"high"}, for reasoning models; the values a model accepts
+are listed in its documentation.}
+
+\item{extra_body}{A named list of further request fields, merged into the
+request body last with \code{\link[utils:modifyList]{utils::modifyList()}}: it can add any field the
+provider accepts (e.g. \code{list(top_k = 40)} for a provider that takes it),
+override a field set by another argument (nested lists are merged), or
+remove one with \code{NULL}. The default, \code{list()}, changes nothing.}
 }
 \value{
 The parsed response, a list with the elements \code{id}, \code{object},
 \code{created}, \code{model}, \code{choices} (a data.frame whose \code{message} column holds the
-replies) and \code{usage}; see \code{\link[=messages]{messages()}}, \code{\link[=messages_content]{messages_content()}} and \code{\link[=usage]{usage()}}.
+replies) and \code{usage}; see \code{\link[=messages]{messages()}}, \code{\link[=messages_content]{messages_content()}},
+\code{\link[=tool_calls]{tool_calls()}} and \code{\link[=usage]{usage()}}. A reply that calls tools is returned as it
+is, its \code{content} \code{NA}.
 }
 \description{
 This function generates natural language text in a conversational style using
@@ -167,6 +221,40 @@ msgs_df <- data.frame(
   )
 )
 chat_completion(msgs_df)
+
+# JSON output following a schema (structured outputs)
+city <- list(
+  name = "city",
+  strict = TRUE,
+  schema = list(
+    type = "object",
+    properties = list(
+      name = list(type = "string"),
+      country = list(type = "string")
+    ),
+    required = list("name", "country"),
+    additionalProperties = FALSE
+  )
+)
+resp <- chat_completion("Name the capital of Switzerland.",
+  response_format = city)
+jsonlite::fromJSON(messages_content(resp))
+
+# a tool the model may call
+weather <- list(type = "function", `function` = list(
+  name = "get_weather",
+  description = "Current weather in a city",
+  parameters = list(
+    type = "object",
+    properties = list(city = list(type = "string")),
+    required = list("city")
+  )
+))
+resp <- chat_completion("What is the weather in Bern?", tools = weather)
+tool_calls(resp)
+
+# a field this function has no argument for
+chat_completion("Hi", extra_body = list(service_tier = "flex"))
 }
 }
 \seealso{

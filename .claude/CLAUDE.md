@@ -107,8 +107,18 @@ a scheme, which `chat_endpoint()` sends as `http://`, as libcurl would) to a non
 `request_messages()` (CORE-12; a single string is one user message; NA role is refused, NA
 content too except on assistant rows of a log with a `function_call`/`tool_calls` column, since
 jsonlite drops NA keys) and numbers in the
-body are sent at full precision (`digits = NA`, CORE-11). The `functions` argument is only accepted for a hard-coded list of
-`-0613` models.
+body are sent at full precision (`digits = NA`, CORE-11). Only the fields given are sent
+(NULL entries dropped). Tools (MOD-1, `request_tools()`): `tools`/`tool_choice` pass through
+(a single tool is wrapped in a list); the deprecated `functions`/`function_call` warn
+(`openair_deprecated`/`deprecatedWarning`, like `best_of`) and are mapped onto them, and mixing
+old and new is an error; no model allow-list, the API decides. A tool-call reply (content `NA`,
+`finish_reason` `"tool_calls"`) is returned intact. Newer fields (MOD-4): `response_format`
+(`request_response_format()`: `"json_object"`/`"text"`, a `name`+`schema` list wrapped as
+`json_schema`, or a list with `type` as is), `seed`, `max_completion_tokens` (OpenAI reasoning
+models need it; `max_tokens` stays for compatible providers), `reasoning_effort`, and
+`extra_body`, merged last with `utils::modifyList()` (recursive; `NULL` removes a field). New
+arguments were appended after `user`, so positional calls keep working. `stream = TRUE` is an
+error (streaming is future work, e.g. via `httr2::req_perform_connection()`).
 
 **Export surface (DESIGN-3).** Since 0.2.0 the text and message plumbing (`clean_output()`,
 `replace_file_extension()`, `extract_blocks()`, `extract_blocks_content()`, `extract_r_code()`,
@@ -119,7 +129,9 @@ or un-export a function and update that list. `set_chatlog()` is `start_chat()` 
 documented on its page (both in `R/start_chat.R`).
 
 **Response accessors.** `messages()`, `messages_content()`, `usage()`, `id()`, `model()`,
-`created()`, `object()` each pull one field out of that response list; the rest of the package
+`created()`, `object()` and `tool_calls()` (`R/tool_calls.R`: the first choice's tool calls as a
+data.frame `id`, `type`, `name`, `arguments`; no rows without any) each pull one field out of
+that response list; the rest of the package
 composes them with `%>%` rather than indexing the list directly.
 
 **Stateful chat.** Conversations are S4 `chatlog` objects (`R/class.R`: slots `messages`
@@ -146,7 +158,7 @@ is an assistant reply, drops it only in the local copy, and commits the new repl
 messages hold only `role` and `content`, as character (CORE-4: `chat_columns()`, applied by
 `add_to_chatlog()` and `append_messages()`), so provider extras such as `refusal` or
 `annotations` are never replayed; `chat_reply()` turns a reply without text content into `""`
-with a warning.
+with a warning (naming the tools for a tool-call reply: `chat()` does not run tools).
 `write_code()`/`edit_code()` (`R/code_session.R`) are interactive by design: they stop at once
 with `openair_not_interactive` unless `is_interactive()` (HELP-7), touch RStudio only through
 `open_in_rstudio()` (guarded by `rstudioapi::isAvailable()`), default to one session per file

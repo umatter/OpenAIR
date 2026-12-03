@@ -30,16 +30,27 @@
 #' needs a `role`, and a `content` unless it is an assistant turn of a log
 #' with a `function_call` or `tool_calls` column. Anything else stops before
 #' the request.
-#' @param functions An optional list of functions to use for the function call.
-#' @param function_call An optional list specifying the function call to use.
+#' @param functions Deprecated: use `tools`. A list of function definitions
+#' (each a list with `name`, `description` and `parameters`). It gives a
+#' deprecation warning and is sent as `tools`, each function wrapped as
+#' `list(type = "function", function = <definition>)`. Cannot be combined
+#' with `tools`.
+#' @param function_call Deprecated: use `tool_choice`. `"auto"`, `"none"` or
+#' `list(name = "<function>")`; it gives a deprecation warning and is sent as
+#' `tool_choice`. Cannot be combined with `tool_choice`.
 #' @param model A character string specifying the ID of the model to use.
 #' The default, `default_model()` (internal, not exported), is the
 #' environment variable `OPENAI_MODEL` if it is set and not blank, otherwise
 #' "gpt-5.4-mini".
 #' @param temperature An optional numeric scalar specifying the sampling
-#' temperature to use.
+#' temperature to use. It is sent only when given. Reasoning models (such as
+#' OpenAI's GPT-5 family, including the default "gpt-5.4-mini", and the
+#' o-series) may reject a value other than their default, so leave it unset
+#' for them.
 #' @param max_tokens An optional integer scalar specifying the maximum number of
-#' tokens to generate in the text.
+#' tokens to generate, sent as `max_tokens`. Many OpenAI-compatible providers
+#' expect this one; OpenAI's reasoning models reject it and need
+#' `max_completion_tokens` instead.
 #' @param n An optional integer scalar specifying the number of text completions
 #' to generate.
 #' @param stop An optional character string or character vector specifying one
@@ -61,6 +72,36 @@
 #' The default value is NULL.
 #' @param user A unique identifier representing your end-user, which can help
 #' OpenAI to monitor and detect abuse.
+#' @param tools An optional list of tools the model may call, each a list
+#' such as `list(type = "function", function = list(name = "get_weather",
+#' description = "...", parameters = <JSON schema as a list>))`. A single
+#' tool may be given on its own. When the model calls a tool, the reply has
+#' no text content and `finish_reason` `"tool_calls"`; read the calls with
+#' [tool_calls()]. Running the tools and sending their results back is up to
+#' you.
+#' @param tool_choice An optional `"auto"`, `"none"`, `"required"`, or a
+#' list naming one tool, e.g. `list(type = "function", function = list(name
+#' = "get_weather"))`.
+#' @param response_format An optional output format: `"json_object"` (JSON
+#' mode; the messages must ask for JSON), `"text"`, a JSON schema for
+#' structured outputs given as a list with `name` and `schema` (and
+#' optionally `strict = TRUE`), which is sent as `list(type = "json_schema",
+#' json_schema = <your list>)`, or a complete `response_format` object (a list
+#' with a `type`), sent as it is.
+#' @param seed An optional whole number; the provider tries to return the
+#' same reply for the same seed and request (best effort).
+#' @param max_completion_tokens An optional positive whole number, the upper
+#' bound on the tokens generated, reasoning tokens included. OpenAI's
+#' reasoning models (the GPT-5 family and the o-series) need this instead of
+#' `max_tokens`.
+#' @param reasoning_effort An optional string such as `"none"`, `"low"`,
+#' `"medium"` or `"high"`, for reasoning models; the values a model accepts
+#' are listed in its documentation.
+#' @param extra_body A named list of further request fields, merged into the
+#' request body last with [utils::modifyList()]: it can add any field the
+#' provider accepts (e.g. `list(top_k = 40)` for a provider that takes it),
+#' override a field set by another argument (nested lists are merged), or
+#' remove one with `NULL`. The default, `list()`, changes nothing.
 #'
 #' @section Errors:
 #' `chat_completion()` never returns `NULL`. An HTTP error raises a condition
@@ -99,7 +140,9 @@
 #'
 #' @return The parsed response, a list with the elements `id`, `object`,
 #' `created`, `model`, `choices` (a data.frame whose `message` column holds the
-#' replies) and `usage`; see [messages()], [messages_content()] and [usage()].
+#' replies) and `usage`; see [messages()], [messages_content()],
+#' [tool_calls()] and [usage()]. A reply that calls tools is returned as it
+#' is, its `content` `NA`.
 #' @author Ulrich Matter umatter@protonmail.com
 #' @seealso <https://developers.openai.com/api/reference/overview> for more
 #'   information on the OpenAI API.
@@ -121,6 +164,40 @@
 #'   )
 #' )
 #' chat_completion(msgs_df)
+#'
+#' # JSON output following a schema (structured outputs)
+#' city <- list(
+#'   name = "city",
+#'   strict = TRUE,
+#'   schema = list(
+#'     type = "object",
+#'     properties = list(
+#'       name = list(type = "string"),
+#'       country = list(type = "string")
+#'     ),
+#'     required = list("name", "country"),
+#'     additionalProperties = FALSE
+#'   )
+#' )
+#' resp <- chat_completion("Name the capital of Switzerland.",
+#'   response_format = city)
+#' jsonlite::fromJSON(messages_content(resp))
+#'
+#' # a tool the model may call
+#' weather <- list(type = "function", `function` = list(
+#'   name = "get_weather",
+#'   description = "Current weather in a city",
+#'   parameters = list(
+#'     type = "object",
+#'     properties = list(city = list(type = "string")),
+#'     required = list("city")
+#'   )
+#' ))
+#' resp <- chat_completion("What is the weather in Bern?", tools = weather)
+#' tool_calls(resp)
+#'
+#' # a field this function has no argument for
+#' chat_completion("Hi", extra_body = list(service_tier = "flex"))
 #' }
 #' @md
 #' @export
@@ -128,7 +205,9 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
   model = default_model(), temperature = NULL, max_tokens = NULL, n = NULL,
   stop = NULL, presence_penalty = NULL, frequency_penalty = NULL,
   best_of = NULL, logit_bias = NULL, stream = FALSE, top_p = NULL,
-  user = NULL) {
+  user = NULL, tools = NULL, tool_choice = NULL, response_format = NULL,
+  seed = NULL, max_completion_tokens = NULL, reasoning_effort = NULL,
+  extra_body = list()) {
   # arguments chat completions does not support (MOD-3, CORE-5)
   if (isTRUE(stream)) {
     stop("Streaming is not supported yet: call chat_completion() with ",
@@ -163,6 +242,25 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
     }
   }
 
+  # tools; functions and function_call are mapped onto them (MOD-1)
+  tool_args <- request_tools(tools, tool_choice, functions, function_call)
+  # the newer request fields (MOD-4)
+  response_format <- request_response_format(response_format)
+  check_whole_number(seed, "seed", min = -Inf)
+  check_whole_number(max_completion_tokens, "max_completion_tokens", min = 1)
+  if (!is.null(reasoning_effort) && (!is.character(reasoning_effort) ||
+      length(reasoning_effort) != 1 || is.na(reasoning_effort) ||
+      !nzchar(reasoning_effort))) {
+    stop("`reasoning_effort` must be a single string, e.g. \"low\".",
+      call. = FALSE)
+  }
+  if (!is.list(extra_body) || is.data.frame(extra_body) ||
+      (length(extra_body) > 0 && (is.null(names(extra_body)) ||
+        any(is.na(names(extra_body)) | !nzchar(names(extra_body)))))) {
+    stop("`extra_body` must be a named list of request fields, e.g. ",
+      "list(top_k = 40).", call. = FALSE)
+  }
+
   # the messages to send: a data.frame with role and content (CORE-12)
   msgs <- request_messages(msgs)
 
@@ -184,54 +282,31 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
   # server (SEC-4)
   api_key <- api_key_for(api_endpoint)
 
-  # Construct API request payload
+  # Construct API request payload; only the fields given are sent
   payload <- list(
     model = model,
-    messages = msgs
-  )
-
-  if (!is.null(functions)) {
-    # Currently, only two models support the 'functions' argument
-    # TODO: stop or warn ?
-    supported_models <- c("gpt-3.5-turbo-0613", "gpt-4-0613")
-    if (!any(model %in% supported_models)) {
-      stop("The 'functions' argument is currently only supported for the ",
-        paste(supported_models, collapse = ", "), " models.")
-    }
-    payload$functions <- functions
-
-    if (!is.null(function_call)) {
-      payload$function_call <- function_call
-    }
-  }
-
-  if (!is.null(max_tokens)) {
-    payload$max_tokens <- max_tokens
-  }
-  if (!is.null(n)) {
-    payload$n <- n
-  }
-  if (!is.null(stop)) {
-    payload$stop <- stop
-  }
-  if (!is.null(temperature)) {
-    payload$temperature <- temperature
-  }
-  if (!is.null(top_p)) {
-    payload$top_p <- top_p
-  }
-  if (!is.null(presence_penalty)) {
-    payload$presence_penalty <- presence_penalty
-  }
-  if (!is.null(frequency_penalty)) {
-    payload$frequency_penalty <- frequency_penalty
-  }
-  if (!is.null(logit_bias)) {
+    messages = msgs,
+    tools = tool_args$tools,
+    tool_choice = tool_args$tool_choice,
+    max_tokens = max_tokens,
+    max_completion_tokens = max_completion_tokens,
+    n = n,
+    stop = stop,
+    temperature = temperature,
+    top_p = top_p,
+    presence_penalty = presence_penalty,
+    frequency_penalty = frequency_penalty,
     # a named list serialises as a JSON object: {"50256": -100}
-    payload$logit_bias <- as.list(logit_bias)
-  }
-  if (!is.null(user)) {
-    payload$user <- user
+    logit_bias = if (!is.null(logit_bias)) as.list(logit_bias),
+    response_format = response_format,
+    seed = seed,
+    reasoning_effort = reasoning_effort,
+    user = user
+  )
+  payload <- payload[!vapply(payload, is.null, logical(1))]
+  # the general passthrough, merged last (MOD-4)
+  if (length(extra_body) > 0) {
+    payload <- utils::modifyList(payload, extra_body)
   }
 
   # the request (MOD-6): everything is built before the tryCatch below, so
@@ -349,6 +424,111 @@ response_text <- function(response) {
   }
   tryCatch(httr2::resp_body_string(response, encoding = "UTF-8"),
     error = function(e) "")
+}
+
+# Request arguments (MOD-1, MOD-4) -------------------------------------------
+
+# A deprecation warning for an argument that is still honoured.
+warn_deprecated_arg <- function(arg, replacement) {
+  warning(structure(
+    class = c("openair_deprecated", "deprecatedWarning", "warning",
+      "condition"),
+    list(message = paste0("`", arg, "` is deprecated as of TheOpenAIR ",
+      "0.2.0 and is sent as `", replacement, "`. Use `", replacement,
+      "` instead."), call = NULL)
+  ))
+}
+
+# The tools and tool_choice fields of a request (MOD-1). The deprecated
+# functions and function_call are mapped onto them with a warning; mixing
+# them with tools or tool_choice is an error. Which models take tools is left
+# to the API.
+request_tools <- function(tools, tool_choice, functions, function_call) {
+  if (!is.null(functions)) {
+    if (!is.null(tools)) {
+      stop("Give either `tools` or the deprecated `functions`, not both.",
+        call. = FALSE)
+    }
+    warn_deprecated_arg("functions", "tools")
+    functions <- as_list_of(functions, "name", "functions")
+    tools <- lapply(functions, function(f) {
+      list(type = "function", `function` = f)
+    })
+  }
+  if (!is.null(function_call)) {
+    if (!is.null(tool_choice)) {
+      stop("Give either `tool_choice` or the deprecated `function_call`, ",
+        "not both.", call. = FALSE)
+    }
+    warn_deprecated_arg("function_call", "tool_choice")
+    tool_choice <- if (is.list(function_call) &&
+        !is.null(function_call[["name"]])) {
+      list(type = "function",
+        `function` = list(name = function_call[["name"]]))
+    } else {
+      function_call
+    }
+  }
+  if (!is.null(tools)) {
+    tools <- as_list_of(tools, "type", "tools")
+  }
+  if (!is.null(tool_choice) && !is.list(tool_choice) &&
+      !(is.character(tool_choice) && length(tool_choice) == 1 &&
+        !is.na(tool_choice))) {
+    stop("`tool_choice` must be a string such as \"auto\" or a list naming ",
+      "a tool.", call. = FALSE)
+  }
+  list(tools = tools, tool_choice = tool_choice)
+}
+
+# A list of definitions: one definition (a list with the element `key`) is
+# wrapped in a list; anything but a list is an error.
+as_list_of <- function(x, key, arg) {
+  if (!is.list(x) || is.data.frame(x)) {
+    stop("`", arg, "` must be a list of ", if (arg == "tools") "tool" else
+      "function", " definitions (lists).", call. = FALSE)
+  }
+  if (!is.null(names(x)) && key %in% names(x)) {
+    x <- list(x)
+  }
+  x
+}
+
+# The response_format field (MOD-4): "json_object" or "text" as an object, a
+# JSON schema (a list with name and schema) wrapped as json_schema, a complete
+# object (a list with type) as it is.
+request_response_format <- function(x) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  if (is.character(x) && length(x) == 1 && x %in% c("json_object", "text")) {
+    return(list(type = x))
+  }
+  if (is.list(x) && !is.data.frame(x) && !is.null(names(x))) {
+    if ("type" %in% names(x)) {
+      return(x)
+    }
+    if (all(c("name", "schema") %in% names(x))) {
+      return(list(type = "json_schema", json_schema = x))
+    }
+  }
+  stop("`response_format` must be \"json_object\", \"text\", a JSON schema ",
+    "(a list with `name` and `schema`) or a list with a `type`.",
+    call. = FALSE)
+}
+
+# NULL, or a single whole number of at least `min`.
+check_whole_number <- function(x, arg, min = 1) {
+  if (is.null(x)) {
+    return(invisible(NULL))
+  }
+  ok <- is.numeric(x) && length(x) == 1 && !is.na(x) && is.finite(x) &&
+    x == round(x) && x >= min
+  if (!ok) {
+    stop("`", arg, "` must be a single whole number",
+      if (is.finite(min)) paste0(" of at least ", min), ".", call. = FALSE)
+  }
+  invisible(x)
 }
 
 # The value of a request option (TheOpenAIR.max_tries, TheOpenAIR.timeout):

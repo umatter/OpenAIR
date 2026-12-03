@@ -44,8 +44,8 @@ commit_chatlog <- function(cl, chatlog_id) {
 # to be stored in a chatlog. Stops with "openair_invalid_response" if the
 # response holds no message, so nothing is committed. Warns when the reply is
 # incomplete (finish_reason "length" or "content_filter"). A reply without text
-# content (NA or missing, e.g. a function_call reply or a refusal) is stored
-# as "" with a warning, so the log keeps its user/assistant alternation and
+# content (NA or missing, e.g. a tool-call reply or a refusal) is stored
+# as "" with a warning naming the tools or the refusal, so the log keeps its user/assistant alternation and
 # rendering it cannot fail (CORE-4).
 chat_reply <- function(resp) {
   msgs <- tryCatch(messages(resp), error = function(e) NULL)
@@ -68,8 +68,14 @@ chat_reply <- function(resp) {
   if (any(empty)) {
     refusal <- if ("refusal" %in% names(msgs)) msgs$refusal[empty][1] else NA
     reason <- resp$choices$finish_reason[empty][1]
+    calls <- tool_calls(resp)
     why <- if (length(refusal) == 1 && !is.na(refusal)) {
       paste0("The model refused: ", refusal)
+    } else if (nrow(calls) > 0) {
+      # chat() does not run tools (MOD-1)
+      paste0("The model's reply holds tool calls (",
+        paste(calls$name, collapse = ", "), ") and no text; chat() does ",
+        "not run tools")
     } else {
       paste0("The model's reply has no text content (finish_reason \"",
         if (length(reason) == 1) reason else NA, "\")")

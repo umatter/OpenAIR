@@ -448,11 +448,15 @@ test_that("every supported argument is sent", {
   chat_completion(one_msg(), model = "m", temperature = 0.5, max_tokens = 9,
     n = 1, stop = c("a", "b"), presence_penalty = 0.1,
     frequency_penalty = 0.2, logit_bias = c("7" = 1), stream = FALSE,
-    top_p = 0.9, user = "u-1")
+    top_p = 0.9, user = "u-1", tools = list(list(type = "function",
+      `function` = list(name = "f"))), tool_choice = "auto",
+    response_format = "json_object", seed = 1, max_completion_tokens = 9,
+    reasoning_effort = "low")
   payload <- sent_payload(rec)
   expect_setequal(names(payload), c("model", "messages", "temperature",
     "max_tokens", "n", "stop", "presence_penalty", "frequency_penalty",
-    "logit_bias", "top_p", "user"))
+    "logit_bias", "top_p", "user", "tools", "tool_choice", "response_format",
+    "seed", "max_completion_tokens", "reasoning_effort"))
   expect_equal(payload$stop, list("a", "b"))
   expect_equal(payload$user, "u-1")
 })
@@ -612,4 +616,199 @@ test_that("a key sent over http to another host warns once (SEC-4)", {
   Sys.setenv(OPENAI_BASE_URL = "http://other.example.com/v1",
     OPENAI_API_KEY = "")
   expect_no_warning(chat_completion(one_msg()))
+})
+
+# MOD-1: tools and tool_choice; functions and function_call deprecated ---------
+
+weather_fun <- list(name = "get_weather", description = "Weather in a city",
+  parameters = list(type = "object",
+    properties = list(city = list(type = "string")),
+    required = list("city")))
+weather_tool <- list(type = "function", `function` = weather_fun)
+
+tool_call_json <- paste0('{"id":"x","object":"chat.completion",',
+  '"created":1,"model":"m","choices":[{"index":0,"message":{',
+  '"role":"assistant","content":null,"tool_calls":[{"id":"call_1",',
+  '"type":"function","function":{"name":"get_weather",',
+  '"arguments":"{\\"city\\":\\"Bern\\"}"}}]},"finish_reason":"tool_calls"}],',
+  '"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}')
+
+test_that("tools and tool_choice are sent as given (MOD-1)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_http()
+  chat_completion(one_msg(), model = "any-model", tools = list(weather_tool),
+    tool_choice = "required")
+  payload <- sent_payload(rec)
+  expect_equal(payload$tools, list(weather_tool))
+  expect_equal(payload$tool_choice, "required")
+  expect_false(any(c("functions", "function_call") %in% names(payload)))
+
+  # a single tool is wrapped in a list; tool_choice may name a function
+  chat_completion(one_msg(), tools = weather_tool,
+    tool_choice = list(type = "function",
+      `function` = list(name = "get_weather")))
+  payload <- sent_payload(rec)
+  expect_equal(payload$tools, list(weather_tool))
+  expect_equal(payload$tool_choice$`function`$name, "get_weather")
+})
+
+test_that("functions works with any model, deprecated, as tools (MOD-1)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_http()
+  # no -0613 whitelist: the API decides which models take tools
+  expect_warning(expect_warning(
+    chat_completion(one_msg(), model = "gpt-5.4-mini",
+      functions = list(weather_fun),
+      function_call = list(name = "get_weather")),
+    "`functions` is deprecated", class = "deprecatedWarning"),
+    "`function_call` is deprecated", class = "deprecatedWarning")
+  payload <- sent_payload(rec)
+  expect_false(any(c("functions", "function_call") %in% names(payload)))
+  expect_equal(payload$tools, list(weather_tool))
+  expect_equal(payload$tool_choice,
+    list(type = "function", `function` = list(name = "get_weather")))
+
+  # "auto" and "none" carry over as they are
+  suppressWarnings(chat_completion(one_msg(), functions = list(weather_fun),
+    function_call = "none"))
+  expect_equal(sent_payload(rec)$tool_choice, "none")
+
+  # function_call is no longer dropped without functions
+  expect_warning(chat_completion(one_msg(), function_call = "auto"),
+    "`function_call` is deprecated", class = "openair_deprecated")
+  expect_equal(sent_payload(rec)$tool_choice, "auto")
+})
+
+test_that("old and new tool arguments cannot be mixed (MOD-1)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  local_no_http()
+  expect_error(suppressWarnings(chat_completion(one_msg(),
+    functions = list(weather_fun), tools = list(weather_tool))),
+    "either `tools` or the deprecated `functions`")
+  expect_error(suppressWarnings(chat_completion(one_msg(),
+    tools = list(weather_tool), function_call = "auto",
+    tool_choice = "auto")),
+    "either `tool_choice` or the deprecated `function_call`")
+  expect_error(chat_completion(one_msg(), tools = "get_weather"),
+    "`tools` must be a list")
+})
+
+test_that("a tool-call reply is returned intact (MOD-1)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  local_mock_http(json = tool_call_json)
+  resp <- expect_no_warning(chat_completion(one_msg(),
+    tools = list(weather_tool)))
+  expect_equal(resp$choices$finish_reason, "tool_calls")
+  expect_true(is.na(messages_content(resp)))
+  calls <- tool_calls(resp)
+  expect_s3_class(calls, "data.frame")
+  expect_equal(calls$id, "call_1")
+  expect_equal(calls$type, "function")
+  expect_equal(calls$name, "get_weather")
+  expect_equal(jsonlite::fromJSON(calls$arguments), list(city = "Bern"))
+
+  # a reply without tool calls gives an empty data.frame of the same shape
+  local_mock_http()
+  calls <- tool_calls(chat_completion(one_msg()))
+  expect_equal(nrow(calls), 0)
+  expect_named(calls, c("id", "type", "name", "arguments"))
+  expect_error(tool_calls("x"), "list")
+})
+
+# MOD-4: response_format, seed, max_completion_tokens, reasoning_effort,
+# extra_body ----------------------------------------------------------------
+
+test_that("response_format takes \"json_object\" or a JSON schema (MOD-4)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_http()
+  chat_completion(one_msg(), response_format = "json_object")
+  expect_equal(sent_payload(rec)$response_format, list(type = "json_object"))
+
+  schema <- list(name = "city", strict = TRUE, schema = list(type = "object",
+    properties = list(name = list(type = "string")),
+    required = list("name"), additionalProperties = FALSE))
+  chat_completion(one_msg(), response_format = schema)
+  expect_equal(sent_payload(rec)$response_format,
+    list(type = "json_schema", json_schema = schema))
+
+  # a complete response_format object is sent as it is
+  full <- list(type = "json_schema", json_schema = schema)
+  chat_completion(one_msg(), response_format = full)
+  expect_equal(sent_payload(rec)$response_format, full)
+  expect_equal(rec$calls, 3L)
+
+  for (bad in list("yaml", list(schema = list()), 1, c("json_object", "x"))) {
+    expect_error(chat_completion(one_msg(), response_format = bad),
+      "`response_format` must be")
+  }
+  expect_equal(rec$calls, 3L)
+})
+
+test_that("seed, max_completion_tokens and reasoning_effort are sent (MOD-4)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_http()
+  chat_completion(one_msg(), seed = 42, max_completion_tokens = 500,
+    reasoning_effort = "low")
+  payload <- sent_payload(rec)
+  expect_equal(payload$seed, 42)
+  expect_match(rec$body, '"seed":42', fixed = TRUE)
+  expect_equal(payload$max_completion_tokens, 500)
+  expect_equal(payload$reasoning_effort, "low")
+  expect_false("max_tokens" %in% names(payload))
+
+  # max_tokens stays max_tokens, for OpenAI-compatible providers
+  chat_completion(one_msg(), max_tokens = 20)
+  payload <- sent_payload(rec)
+  expect_equal(payload$max_tokens, 20)
+  expect_false("max_completion_tokens" %in% names(payload))
+
+  expect_error(chat_completion(one_msg(), seed = 1.5), "`seed`")
+  expect_error(chat_completion(one_msg(), max_completion_tokens = 0),
+    "`max_completion_tokens`")
+  expect_error(chat_completion(one_msg(), reasoning_effort = c("a", "b")),
+    "`reasoning_effort`")
+  expect_equal(rec$calls, 2L)
+})
+
+test_that("extra_body is merged into the payload last (MOD-4)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_http()
+  chat_completion(one_msg(), temperature = 0.5, model = "m",
+    extra_body = list(temperature = 0.1, top_k = 40,
+      provider = list(order = list("a", "b"))))
+  payload <- sent_payload(rec)
+  expect_equal(payload$temperature, 0.1)
+  expect_equal(payload$top_k, 40)
+  expect_equal(payload$provider, list(order = list("a", "b")))
+  expect_equal(payload$model, "m")
+
+  # merged recursively, and NULL removes a field
+  chat_completion(one_msg(), response_format = "json_object",
+    temperature = 0.5,
+    extra_body = list(response_format = list(extra = TRUE),
+      temperature = NULL))
+  payload <- sent_payload(rec)
+  expect_equal(payload$response_format,
+    list(type = "json_object", extra = TRUE))
+  expect_false("temperature" %in% names(payload))
+
+  for (bad in list(list(1), "x", list(a = 1, 2))) {
+    expect_error(chat_completion(one_msg(), extra_body = bad),
+      "`extra_body` must be a named list")
+  }
+  expect_equal(rec$calls, 2L)
 })

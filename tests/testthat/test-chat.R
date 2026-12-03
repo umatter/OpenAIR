@@ -312,3 +312,24 @@ test_that("%c% with NULL output prints to the console (CORE-16)", {
   expect_null(out)
   expect_true(any(grepl("infix console", shown, fixed = TRUE)))
 })
+
+test_that("chat() stores a tool-call reply as \"\" and names the tool (MOD-1)", {
+  id <- "test-chat-tool-call"
+  on.exit(drop_chatlog(id), add = TRUE)
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  local_mock_http(json = paste0('{"id":"x","object":"chat.completion",',
+    '"created":1,"model":"m","choices":[{"index":0,"message":{',
+    '"role":"assistant","content":null,"tool_calls":[{"id":"call_1",',
+    '"type":"function","function":{"name":"get_weather",',
+    '"arguments":"{}"}}]},"finish_reason":"tool_calls"}]}'))
+  expect_warning(out <- chat("weather?", chatlog_id = id, output = "message",
+    tools = list(list(type = "function",
+      `function` = list(name = "get_weather")))),
+    "tool calls \\(get_weather\\)")
+  expect_identical(out, "")
+  log <- get_chatlog(id)@messages
+  expect_named(log, c("role", "content"))
+  expect_equal(log$content[3], "")
+})
