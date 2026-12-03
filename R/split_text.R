@@ -12,7 +12,6 @@
 #'   (the last chunk may have fewer). Empty or blank text gives
 #'   `character(0)`.
 #' @export
-#' @import stringr
 #'
 #' @examples
 #' large_text <- "This is an example of a large text string

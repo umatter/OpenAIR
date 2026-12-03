@@ -23,8 +23,8 @@ created <- function(response) {
   if (!is.integer(datetime)) {
     stop("Invalid response format. created must be an integer.")
   }
-  # Convert to more user-friendly Date()
-  datetime <- lubridate::as_datetime(datetime)
+  # Seconds since the epoch as a UTC date-time, in base R (PKG-1)
+  datetime <- as.POSIXct(datetime, origin = "1970-01-01", tz = "UTC")
 
   # Return the ID
   return(datetime)

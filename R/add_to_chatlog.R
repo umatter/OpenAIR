@@ -41,8 +41,7 @@ add_to_chatlog <- function(msgs, chatlog_id = NULL) {
     # make sure latest state of log is used
     current <- get_chatlog(chatlog_id)
     # update the chatlog
-    current@messages <- chat_columns(dplyr::bind_rows(
-      chat_columns(current@messages), chat_columns(msgs)))
+    current <- append_messages(current, msgs)
     assign(chatlog_id, current, envir = OpenAIR_env)
 
     return(current)
@@ -53,8 +52,7 @@ add_to_chatlog <- function(msgs, chatlog_id = NULL) {
     # make sure latest state of log is used
     current <- get_chatlog(msgs@chatlog_id)
     # update the chatlog
-    current@messages <- chat_columns(dplyr::bind_rows(
-      chat_columns(current@messages), chat_columns(msgs@messages)))
+    current <- append_messages(current, msgs@messages)
     assign(chatlog_id, current, envir = OpenAIR_env)
 
     return(current)

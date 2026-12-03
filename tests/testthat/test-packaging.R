@@ -7,3 +7,60 @@ test_that("the tiktoken counters are gone (PKG-6)", {
   }
   expect_false("reticulate" %in% names(getNamespaceImports(ns)))
 })
+
+# The packages the namespace's own code calls with :: or :::, and those its
+# NAMESPACE imports from.
+used_packages <- function() {
+  ns <- asNamespace("TheOpenAIR")
+  found <- character()
+  walk <- function(x) {
+    if (is.call(x)) {
+      head <- x[[1]]
+      if (is.name(head) && as.character(head) %in% c("::", ":::")) {
+        found <<- c(found, as.character(x[[2]]))
+      }
+      for (part in as.list(x)) if (!missing(part)) walk(part)
+    } else if (is.function(x)) {
+      walk(body(x))
+      for (f in formals(x)) if (!missing(f)) walk(f)
+    } else if (is.pairlist(x) || is.list(x)) {
+      for (part in x) if (!missing(part)) walk(part)
+    }
+  }
+  for (name in ls(ns, all.names = TRUE)) {
+    obj <- get(name, envir = ns)
+    if (is.function(obj)) walk(obj)
+  }
+  imported <- setdiff(names(getNamespaceImports(ns)), c("base", ""))
+  setdiff(unique(c(found, imported)), c("base", "TheOpenAIR"))
+}
+
+description_field <- function(field) {
+  desc <- read.dcf(system.file("DESCRIPTION", package = "TheOpenAIR"))
+  if (!field %in% colnames(desc)) return(character())
+  value <- desc[1, field]
+  pkgs <- trimws(gsub("\\(.*\\)", "", strsplit(value, ",")[[1]]))
+  pkgs[nzchar(pkgs)]
+}
+
+test_that("every package used at run time is in Imports (PKG-1)", {
+  used <- used_packages()
+  expect_equal(setdiff(used, description_field("Imports")), character())
+})
+
+test_that("Imports lists only packages the code uses (PKG-1, PKG-15)", {
+  expect_equal(setdiff(description_field("Imports"), used_packages()),
+    character())
+})
+
+test_that("Suggests holds no package the code calls (PKG-1)", {
+  expect_equal(intersect(description_field("Suggests"), used_packages()),
+    character())
+})
+
+test_that("no heavy dependency for a one-liner (PKG-1, PKG-15)", {
+  heavy <- c("dplyr", "readr", "lubridate", "data.table", "R.utils",
+    "reticulate", "stringr", "tidyr")
+  declared <- c(description_field("Imports"), description_field("Suggests"))
+  expect_equal(intersect(heavy, declared), character())
+})

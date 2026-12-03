@@ -14,7 +14,7 @@ text_source <- function(text) {
   if (is_regular_file(text)) {
     return("file")
   }
-  if (grepl("^https?://[^[:space:]]+$", text, ignore.case = TRUE)) {
+  if (is_url(text)) {
     return("url")
   }
   if (isTRUE(suppressWarnings(dir.exists(text)))) {
@@ -26,6 +26,12 @@ text_source <- function(text) {
       "i" = "It is used as literal text."))
   }
   "literal"
+}
+
+# TRUE if `text` is an http(s) URL, the only kind read_text() fetches. Replaces
+# R.utils::isUrl() (PKG-15).
+is_url <- function(text) {
+  grepl("^https?://[^[:space:]]+$", text, ignore.case = TRUE)
 }
 
 # TRUE if `path` names an existing regular file (not a directory). A string too

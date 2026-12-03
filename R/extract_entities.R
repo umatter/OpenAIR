@@ -69,8 +69,8 @@ extract_entities <- function(text, entity_types=c("locations", "persons",
 parse_entities <- function(reply) {
   cols <- c("name", "entity_type", "description")
   if (!nzchar(trimws(reply))) {
-    return(stats::setNames(
-      data.frame(character(0), character(0), character(0)), cols))
+    return(data.frame(name = character(0), entity_type = character(0),
+      description = character(0), stringsAsFactors = FALSE))
   }
   df <- tryCatch(
     utils::read.csv(text = reply, colClasses = "character",

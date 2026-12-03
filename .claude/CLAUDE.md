@@ -191,13 +191,18 @@ approximation and not a model's tokenization. The tiktoken counters (`num_tokens
 `num_tokens_file()`, `install_tiktoken()`) and the `reticulate` dependency were removed in
 0.2.0 (PKG-6).
 
-## Dependency gotcha
+## Dependencies
 
-`dplyr`, `jsonlite` and `readr` are called with `::` from core code (`chat_completion`,
-`add_to_chatlog`, `num_tokens_file`, …) but are listed under `Suggests`, not `Imports`, in
-`DESCRIPTION`, so `R CMD check` passes but a user install without them fails at run time.
-A `pkg::` call to a package not declared at all is flagged by `R CMD check`; put new runtime
-dependencies under `Imports`.
+Every package the code calls at run time is in `Imports` (cli, httr, jsonlite, magrittr,
+methods, rstudioapi, stringi, tibble, utils, xml2); `Suggests` holds only testthat. Since 0.2.0
+(PKG-1, PKG-15) dplyr, readr, lubridate, stringr, R.utils and reticulate are gone: use base R
+for one-liners (`rbind()` of role/content data.frames, `as.POSIXct(x, origin = "1970-01-01",
+tz = "UTC")`, `sub()`, the internal `is_url()`). tibble stays because `read_text()` and
+`extract_entities()` return tibbles; stringi stays for `count_tokens()`'s Unicode-aware split.
+`tests/testthat/test-packaging.R` walks the namespace's functions for `pkg::` calls and
+imports and fails if one is not in `Imports`, if `Imports` lists an unused package, or if a
+`Suggests` package is called. A new runtime dependency goes under `Imports`; a base package
+such as `stats` counts too.
 
 ## Review report
 
