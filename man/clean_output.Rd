@@ -7,24 +7,38 @@
 clean_output(text)
 }
 \arguments{
-\item{text}{A character string containing the code or text content with
-'```' markers.}
+\item{text}{A single character string, typically a model reply.}
 }
 \value{
-A character string containing the extracted code or text content.
+A single character string: the content of the code block, or of
+  all code blocks joined by a blank line, without the fence lines. Text
+  without a code block is returned with leading and trailing whitespace
+  removed.
 }
 \description{
-This function extracts the content from a given text string that is enclosed
-between the '```' markers. It can be used to extract any kind of code or text
-content.
+Extracts the content of the fenced code blocks in a reply, such as the
+```` ```r ```` ... ```` ``` ```` block a model wraps its code in. It can be
+used for any kind of code or text content.
+}
+\details{
+A fence opens with a line of three or more backticks, optionally followed by
+an info string (a language tag such as `r` or `python`, or an R Markdown
+chunk header such as `{r label, echo=FALSE}`), and closes with a line of the
+same number of backticks. The info string is dropped; the lines inside a
+block are returned unchanged. A block that is never closed runs to the end
+of the text. Triple backticks inside a line are not a fence.
 }
 \examples{
-code_text <- "```
+code_text <- "```r
 example_code <- function(x) {
   return(x * 2)
 }
 ```"
 clean_output(code_text)
+# "example_code <- function(x) {\n  return(x * 2)\n}"
+
+clean_output("Two blocks:\n```r\nx <- 1\n```\nand\n```r\ny <- 2\n```")
+# "x <- 1\n\ny <- 2"
 }
 \author{
 Ulrich Matter umatter@protonmail.com

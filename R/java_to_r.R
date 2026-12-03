@@ -73,7 +73,6 @@ java_to_r <- function(java, ..., overwrite = FALSE) {
     resp %>%
     messages_content() %>%
     clean_output()
-  output <- gsub("^[Jj]ava", "", output)
 
   # validate output
   valid <- is_r(output)

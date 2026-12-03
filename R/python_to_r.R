@@ -66,7 +66,6 @@ python_to_r <- function(py, ..., overwrite = FALSE) {
     resp %>%
     messages_content() %>%
     clean_output()
-  output <- gsub("^python", "", output)
 
   # validate output
   valid <- is_r(output)

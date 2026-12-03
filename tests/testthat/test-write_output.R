@@ -150,8 +150,8 @@ test_that("refactor never touches the source and writes only the new code (HELP-
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   input <- file.path(dir, "counter.R")
   writeLines(c("counter <- 0", "counter <- counter + 1"), input)
-  # unfenced reply: a ```r fence currently leaves a stray "r" line (TEXT-1)
-  local_mock_completion("counter <- 100")
+  # a fenced reply: the ```r tag is not written to the file (TEXT-1)
+  local_mock_completion("```r\ncounter <- 100\n```")
 
   path <- suppressMessages(refactor(input))
   expect_equal(path, file.path(dir, "counter_refactored.R"))

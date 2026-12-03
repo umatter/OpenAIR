@@ -98,7 +98,12 @@ share one pattern:
 2. A **prompt template** — a messages data.frame shipped as package data `data/<name>_prompt.rda`
    — has the input `sprintf`-ed into the `%s` of its last row's `content`.
 3. `chat_completion(template, ...)` → `messages_content()` → `clean_output()` strips the
-   ```` ``` ```` fences. Before that, `check_finish_reason(resp, action = "error")` (`R/errors.R`, HELP-9) raises
+   ```` ``` ```` fences and returns one string (several blocks joined by a blank line; the
+   info string such as `r` or `{r label}` dropped; the text inside a block never altered;
+   unfenced text trimmed). The one fence parser is the internal `fence_segments()`
+   (`R/fences.R`, TEXT-1/TEXT-13), shared with `parse_response()`: line-anchored fences of 3+
+   backticks closed by the same count. Helpers must not patch its output (no
+   `gsub("^python", ...)`). Before that, `check_finish_reason(resp, action = "error")` (`R/errors.R`, HELP-9) raises
    `openair_incomplete_response` on `finish_reason` `"length"` or `"content_filter"` or on a
    reply without content, so a truncated reply is never written or returned; `chat()` and
    `regenerate()` call it with `action = "warn"`. `write_code()`/`edit_code()` call it too.

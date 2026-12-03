@@ -62,8 +62,6 @@ r_to_python <- function(r, ..., overwrite = FALSE) {
     messages_content() %>%
     clean_output()
 
-  output <- gsub("^python", "", output)
-
   # validate output (NA means it could not be checked, e.g. no Python)
   valid <- !isFALSE(is_python(output))
   if (!valid) {
