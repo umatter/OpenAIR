@@ -1,8 +1,8 @@
 test_that("Messages function works (live)", {
   skip_if_no_live_api()
-  chatlog_id <- "testid"
-  on.exit(suppressWarnings(rm(list = chatlog_id, envir = OpenAIR_env)),
-    add = TRUE)
+  chatlog_id <- "test-messages-live"
+  on.exit(drop_chatlog(chatlog_id), add = TRUE)
+  local_current_chat()
 
   # Using a response object
   messages_from_response <- "tell me a joke" %c% "response_object" %>%

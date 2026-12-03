@@ -51,7 +51,10 @@ response parsed with `jsonlite::fromJSON(simplifyVector = TRUE)` exactly as
 the internal `is_interactive()` return `interactive` (default `TRUE`), feeds `read_line()`,
 stubs `rstudioapi::isAvailable()` (returns `rstudio`) and records `navigateToFile()`),
 `local_editor_recorder(interactive = FALSE)` (for `write_test()`: pins `is_interactive()` and
-records `file.edit()` calls in `$opened` instead of opening an editor) and `skip_if_no_python()` (skips unless an interpreter is
+records `file.edit()` calls in `$opened` instead of opening an editor), `local_current_chat()`
+(gives the test an empty `".__CURRENTCHAT__"` and restores the one it set aside, for tests of
+`chat()`, `%c%` or `regenerate()` without an id; other chat tests use their own `chatlog_id`
+and `drop_chatlog()` it on exit, TEST-7) and `skip_if_no_python()` (skips unless an interpreter is
 found and parses code). It also marks `is_python()`'s missing-interpreter warning as given,
 so offline results do not depend on Python being installed. Test the HTTP
 layer by mocking `httr::RETRY`, the one HTTP verb `chat_completion()` calls:

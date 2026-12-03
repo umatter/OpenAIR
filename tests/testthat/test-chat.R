@@ -1,7 +1,17 @@
 test_that("High-level chat conversation works (live)", {
   skip_if_no_live_api()
-  chat("In one sentence, what is ChatGPT?")
-  chat("Now say it in the style of the late Steve Jobs.")
+  id <- "test-chat-live"
+  on.exit(drop_chatlog(id), add = TRUE)
+  first <- chat("In one sentence, what is R?", chatlog_id = id,
+    output = "message")
+  expect_type(first, "character")
+  expect_true(nzchar(first))
+  second <- chat("Now say it in five words.", chatlog_id = id,
+    output = "message")
+  expect_true(nzchar(second))
+  log <- get_chatlog(id)@messages
+  expect_equal(log$role, c("system", "user", "assistant", "user", "assistant"))
+  expect_equal(log$content[c(3, 5)], c(first, second))
 })
 
 test_that("chat() appends the user message and the reply to the chatlog", {
@@ -43,16 +53,35 @@ test_that("chat() rejects an unknown output mode before any API call", {
 })
 
 test_that("%c% chats on the current chat", {
-  # set aside a current chat left by an earlier (e.g. live) test, restore it
-  current <- ".__CURRENTCHAT__"
-  if (exists(current, envir = OpenAIR_env, inherits = FALSE)) {
-    saved <- get(current, envir = OpenAIR_env)
-    on.exit(assign(current, saved, envir = OpenAIR_env), add = TRUE)
-  }
-  drop_chatlog(current)
-  on.exit(drop_chatlog(current), add = TRUE, after = FALSE)
-  local_mock_completion("infix reply")
+  local_current_chat()
+  rec <- local_mock_completion("infix reply")
   expect_equal("Hi" %c% "message", "infix reply")
+  expect_equal(rec$msgs$role, c("system", "user"))
+  expect_equal(get_chatlog()@messages$content[2:3], c("Hi", "infix reply"))
+})
+
+test_that("local_current_chat() isolates and restores the current chat (TEST-7)", {
+  current <- ".__CURRENTCHAT__"
+  old <- if (exists(current, envir = OpenAIR_env, inherits = FALSE)) {
+    get(current, envir = OpenAIR_env)
+  }
+  on.exit(if (!is.null(old)) assign(current, old, envir = OpenAIR_env),
+    add = TRUE)
+  left_over <- methods::new("chatlog",
+    messages = data.frame(role = c("system", "user"),
+      content = c("s", "left over")),
+    chatlog_id = current)
+  assign(current, left_over, envir = OpenAIR_env)
+
+  isolated <- function() {
+    local_current_chat()
+    rec <- local_mock_completion("fresh")
+    "Hi" %c% "message"
+    rec$msgs$content
+  }
+  sent <- isolated()
+  expect_false("left over" %in% sent)
+  expect_identical(get(current, envir = OpenAIR_env), left_over)
 })
 
 test_that("chat() prints replies verbatim, never as cli/glue markup (SEC-3)", {

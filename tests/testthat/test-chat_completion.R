@@ -10,8 +10,8 @@ test_that("Basic chat completion works (live)", {
   expect_s3_class(resp %>% messages(), "data.frame")
   expect_type(resp %>% model(), "character")
   expect_s3_class(resp %>% usage(), "data.frame")
-  resp %>% created()
-  expect_type(resp %>% object(), "character")
+  expect_s3_class(resp %>% created(), "POSIXct")
+  expect_equal(resp %>% object(), "chat.completion")
 })
 
 test_that("chat_completion builds the payload and request it sends", {
