@@ -44,11 +44,30 @@ test_that("automatic chatlog ids never collide (CORE-8)", {
 test_that("an automatic id skips one already in use (CORE-8)", {
   ids <- vapply(1:20, function(i) new_chatlog_id(), character(1))
   expect_length(unique(ids), 20)
-  taken <- new_chatlog_id()
+
+  # occupy the very id the next call would build (fixed time, next counter
+  # value), so only the check against OpenAIR_env can avoid it
+  at <- as.POSIXct("2026-01-02 03:04:05")
+  n <- OpenAIR_state$chatlog_counter
+  taken <- paste0(".chatlog_20260102030405_", n + 1L)
   assign(taken, "placeholder", envir = OpenAIR_env)
   on.exit(drop_chatlog(taken), add = TRUE)
-  expect_false(exists(new_chatlog_id(), envir = OpenAIR_env,
-    inherits = FALSE))
+  id <- new_chatlog_id(time = at)
+  expect_equal(id, paste0(".chatlog_20260102030405_", n + 2L))
+  expect_identical(get(taken, envir = OpenAIR_env), "placeholder")
+  expect_false(exists(id, envir = OpenAIR_env, inherits = FALSE))
+})
+
+test_that("start_chat() and set_chatlog() accept the ids get_chatlog() does", {
+  before <- list_chatlogs()
+  for (bad in list(NA_character_, "", c("a", "b"), 1)) {
+    expect_error(start_chat(chatlog_id = bad),
+      "single non-empty character string")
+    expect_error(set_chatlog(chatlog_id = bad),
+      "single non-empty character string")
+  }
+  expect_equal(list_chatlogs(), before)
+  expect_false(exists("NA", envir = OpenAIR_env, inherits = FALSE))
 })
 
 test_that("get_chatlog() names the stored ids for an unknown id (CORE-10)", {
@@ -111,6 +130,12 @@ test_that("clear_chatlog() keeps only the system messages (CORE-10)", {
   expect_equal(clear_chatlog(id)@messages$content, "Be brief.")
   expect_equal(get_chatlog(id)@messages$role, "system")
   expect_equal(rownames(get_chatlog(id)@messages), "1")
+  # a chatlog object stands for its id, as in delete_chatlog()
+  cl <- start_chat(initial_content = "Sys", chatlog_id = id)
+  add_to_chatlog(data.frame(role = "user", content = "q"), chatlog_id = id)
+  expect_equal(clear_chatlog(cl)@messages$content, "Sys")
+  expect_equal(get_chatlog(id)@messages$content, "Sys")
+  expect_error(clear_chatlog(NA_character_), "single non-empty")
 })
 
 test_that("add_to_chatlog() appends a chatlog to another log (CORE-7)", {

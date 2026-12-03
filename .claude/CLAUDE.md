@@ -113,7 +113,10 @@ environment `OpenAIR_env` (created in `R/zzz.R`; removing that file breaks every
 function). `chat()` uses the id `".__CURRENTCHAT__"`. `get_chatlog()` raises
 `openair_chatlog_not_found` (naming the stored ids) for an unknown id; `list_chatlogs()` and
 `delete_chatlog()` list and remove logs; `clear_chatlog()` keeps only the `system` rows
-(CORE-10); automatic ids (`new_chatlog_id()`) carry a per-session counter (CORE-8).
+(CORE-10). Every function taking a stored log's id (`start_chat()`/`set_chatlog()`,
+`get_chatlog()`, `clear_chatlog()`, `delete_chatlog()`, `add_to_chatlog()`) checks it with the
+internal `chatlog_key()`: a single non-empty string, or a chatlog standing for its id. Automatic
+ids (`new_chatlog_id(time)`) carry a per-session counter and skip ids already stored (CORE-8).
 `add_to_chatlog()` appends a data.frame, or another chatlog's messages, to the stored log
 `chatlog_id` (required; a chatlog is never added to itself, CORE-7). `is_chatlog()` is an S4 test
 that accepts subclasses (CORE-17), and a chatlog prints through a `show()` method (CORE-9).

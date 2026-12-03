@@ -28,9 +28,10 @@ message.}
 \item{show}{Logical, if TRUE, the current chat log is displayed via View().
 Default is FALSE.}
 
-\item{chatlog_id}{A character string representing the ID of this
-conversation. Per default, a new id is made up that no stored chatlog
-uses, of the form \code{".chatlog_<date and time>_<number>"}.}
+\item{chatlog_id}{A single non-empty character string, the ID of this
+conversation (or a chatlog, whose id is used). Per default, a new id is
+made up that no stored chatlog uses, of the form
+\code{".chatlog_<date and time>_<number>"}.}
 }
 \value{
 The new chatlog object (an S4 object of class \code{chatlog}), whose

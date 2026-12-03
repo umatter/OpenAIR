@@ -12,9 +12,10 @@
 #' message.
 #' @param show Logical, if TRUE, the current chat log is displayed via View().
 #' Default is FALSE.
-#' @param chatlog_id A character string representing the ID of this
-#' conversation. Per default, a new id is made up that no stored chatlog
-#' uses, of the form `".chatlog_<date and time>_<number>"`.
+#' @param chatlog_id A single non-empty character string, the ID of this
+#' conversation (or a chatlog, whose id is used). Per default, a new id is
+#' made up that no stored chatlog uses, of the form
+#' `".chatlog_<date and time>_<number>"`.
 #'
 #' @return The new chatlog object (an S4 object of class `chatlog`), whose
 #' `chatlog_id` slot holds the id it is stored under.
@@ -68,6 +69,9 @@ set_chatlog <- function(initial_role = "system",
   # same second (CORE-8)
   if (is.null(chatlog_id)) {
     chatlog_id <- new_chatlog_id()
+  } else {
+    # the ids get_chatlog() and delete_chatlog() accept, nothing else
+    chatlog_id <- chatlog_key(chatlog_id)
   }
 
   # Create a new chatlog object
@@ -82,13 +86,14 @@ set_chatlog <- function(initial_role = "system",
 }
 
 # A chatlog id that no stored chatlog uses: the time to the second plus a
-# per-session counter, checked against OpenAIR_env (CORE-8).
-new_chatlog_id <- function() {
+# per-session counter, checked against OpenAIR_env (CORE-8). `time` is an
+# argument so a test can build a known id.
+new_chatlog_id <- function(time = Sys.time()) {
   repeat {
     count <- (if (is.null(OpenAIR_state$chatlog_counter)) 0L else
       OpenAIR_state$chatlog_counter) + 1L
     OpenAIR_state$chatlog_counter <- count
-    id <- paste0(".chatlog_", format(Sys.time(), "%Y%m%d%H%M%S"), "_", count)
+    id <- paste0(".chatlog_", format(time, "%Y%m%d%H%M%S"), "_", count)
     if (!exists(id, envir = OpenAIR_env, inherits = FALSE)) {
       return(id)
     }

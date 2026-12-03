@@ -8,7 +8,8 @@ clear_chatlog(chatlog_id = ".__CURRENTCHAT__")
 }
 \arguments{
 \item{chatlog_id}{character string indicating the name of the chat log to
-clear. Default is \code{".__CURRENTCHAT__"}, the log of \code{\link[=chat]{chat()}}.}
+clear, or a chatlog object. Default is \code{".__CURRENTCHAT__"}, the log of
+\code{\link[=chat]{chat()}}.}
 }
 \value{
 The cleared chatlog object, invisibly. It is also stored under
