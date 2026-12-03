@@ -55,12 +55,19 @@ test_that("chat_completion sends a chatlog's messages", {
 })
 
 test_that("chat_completion errors without an API key, before any request", {
-  old <- set_env(OPENAI_API_KEY = "")
+  old <- set_env(OPENAI_API_KEY = "", OPENAI_BASE_URL = "")
   on.exit(restore_env(old), add = TRUE)
   testthat::local_mocked_bindings(RETRY = function(...) stop("RETRY CALLED"),
     .package = "httr")
-  expect_error(chat_completion(data.frame(role = "user", content = "x")),
-    "API key is missing")
+  err <- expect_error(chat_completion(data.frame(role = "user", content = "x")),
+    "API key is missing", class = "openair_missing_key")
+  expect_s3_class(err, "openair_error")
+  # the message names what exists: OPENAI_API_KEY, ~/.Renviron and
+  # openai_api_key(), not a non-existent `api_key` argument (SEC-5)
+  expect_match(conditionMessage(err), "OPENAI_API_KEY", fixed = TRUE)
+  expect_match(conditionMessage(err), "~/.Renviron", fixed = TRUE)
+  expect_match(conditionMessage(err), "openai_api_key()", fixed = TRUE)
+  expect_false(grepl("argument", conditionMessage(err)))
 })
 
 # CORE-1: errors are classed conditions, never a NULL return -------------------
@@ -399,4 +406,86 @@ test_that("a single string is sent as one user message (CORE-12)", {
   # extra columns of a data.frame are sent as they are
   chat_completion(data.frame(role = "user", content = "x", name = "ann"))
   expect_equal(sent_payload(rec)$messages[[1]]$name, "ann")
+})
+
+# SEC-4: OPENAI_BASE_URL, OPENAI_MODEL and the key -----------------------------
+
+test_that("empty OPENAI_BASE_URL and OPENAI_MODEL count as unset (SEC-4)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real", OPENAI_BASE_URL = "",
+    OPENAI_MODEL = "")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_retry()
+  chat_completion(one_msg())
+  expect_equal(rec$url, "https://api.openai.com/v1/chat/completions")
+  expect_equal(sent_payload(rec)$model, "gpt-5.4-mini")
+  # blank counts as empty
+  Sys.setenv(OPENAI_BASE_URL = "  ", OPENAI_MODEL = " ")
+  chat_completion(one_msg())
+  expect_equal(rec$url, "https://api.openai.com/v1/chat/completions")
+  expect_equal(sent_payload(rec)$model, "gpt-5.4-mini")
+})
+
+test_that("the default model is gpt-5.4-mini, OPENAI_MODEL overrides it", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1", OPENAI_MODEL = "")
+  on.exit(restore_env(old), add = TRUE)
+  Sys.unsetenv("OPENAI_MODEL")
+  rec <- local_mock_retry()
+  chat_completion(one_msg())
+  expect_equal(sent_payload(rec)$model, "gpt-5.4-mini")
+  Sys.setenv(OPENAI_MODEL = "gpt-env")
+  chat_completion(one_msg())
+  expect_equal(sent_payload(rec)$model, "gpt-env")
+  expect_error(chat_completion(one_msg(), model = c("a", "b")), "`model`")
+})
+
+test_that("a full .../chat/completions URL is accepted (SEC-4)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_retry()
+  for (url in c("https://example.com/v1/chat/completions/",
+    "https://example.com/v1/chat/completions", "https://example.com/v1/")) {
+    Sys.setenv(OPENAI_BASE_URL = url)
+    chat_completion(one_msg())
+    expect_equal(rec$url, "https://example.com/v1/chat/completions")
+  }
+})
+
+test_that("a key is optional for a base URL other than api.openai.com (SEC-4)", {
+  old <- set_env(OPENAI_API_KEY = "", OPENAI_BASE_URL = "http://localhost:11434/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_retry()
+  expect_no_warning(chat_completion(one_msg()))
+  expect_equal(rec$url, "http://localhost:11434/v1/chat/completions")
+  headers <- unlist(lapply(rec$dots, function(x) x$headers))
+  expect_false("Authorization" %in% names(headers))
+
+  # api.openai.com still needs one
+  Sys.setenv(OPENAI_BASE_URL = "https://API.openai.com/v1")
+  expect_error(chat_completion(one_msg()), class = "openair_missing_key")
+})
+
+test_that("a key sent over http to another host warns once (SEC-4)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://llm.example.com/v1")
+  on.exit(restore_env(old), add = TRUE)
+  OpenAIR_state$insecure_hosts <- NULL
+  on.exit(OpenAIR_state$insecure_hosts <- NULL, add = TRUE)
+  rec <- local_mock_retry()
+  expect_warning(chat_completion(one_msg()), "plain http",
+    class = "openair_insecure_url")
+  expect_no_warning(chat_completion(one_msg()))
+  expect_equal(rec$calls, 2L)
+
+  # no warning for https, for local hosts, or without a key
+  for (url in c("https://llm.example.com/v1", "http://localhost:8000/v1",
+    "http://127.0.0.1:8000/v1", "http://[::1]:8000/v1",
+    "HTTP://LocalHost/v1")) {
+    Sys.setenv(OPENAI_BASE_URL = url)
+    expect_no_warning(chat_completion(one_msg()))
+  }
+  OpenAIR_state$insecure_hosts <- NULL
+  Sys.setenv(OPENAI_BASE_URL = "http://other.example.com/v1",
+    OPENAI_API_KEY = "")
+  expect_no_warning(chat_completion(one_msg()))
 })

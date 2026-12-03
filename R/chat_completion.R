@@ -5,9 +5,21 @@
 #' either as a data.frame or a chatlog object, and generates a text completion
 #' based on the conversation history and the specified model parameters.
 #'
-#' By default, requests go to the OpenAI API. Set the environment variable
-#' `OPENAI_BASE_URL` (e.g., to `https://openrouter.ai/api/v1`) to use another
-#' OpenAI-compatible provider; the API key is then read from `OPENAI_API_KEY`.
+#' @section Configuration:
+#' Three environment variables configure the request; each counts as unset
+#' when it is empty or blank:
+#' * `OPENAI_API_KEY`: the API key, sent as a Bearer token. Put it in your
+#'   `~/.Renviron` file (see [openai_api_key()]). It is required for
+#'   `api.openai.com`; for another base URL, e.g. a local server such as
+#'   Ollama or vLLM, a request without a key is sent without an
+#'   `Authorization` header.
+#' * `OPENAI_BASE_URL`: the API to talk to, by default
+#'   `https://api.openai.com/v1`. Set it (e.g. to
+#'   `https://openrouter.ai/api/v1`) to use another OpenAI-compatible
+#'   provider. A trailing `/` or `/chat/completions` is accepted. A key sent
+#'   over plain `http://` to a host other than `localhost`, `127.0.0.1` or
+#'   `::1` gives a warning, once per host and session.
+#' * `OPENAI_MODEL`: the default for `model`.
 #'
 #' @param msgs The chat history to generate text from: a data.frame with the
 #' columns `role` and `content` (one row per message, at least one row; other
@@ -18,7 +30,7 @@
 #' @param function_call An optional list specifying the function call to use.
 #' @param model A character string specifying the ID of the model to use.
 #' The default value is the environment variable `OPENAI_MODEL` if set,
-#' otherwise "gpt-3.5-turbo".
+#' otherwise "gpt-5.4-mini".
 #' @param temperature An optional numeric scalar specifying the sampling
 #' temperature to use.
 #' @param max_tokens An optional integer scalar specifying the maximum number of
@@ -102,7 +114,7 @@
 #' @md
 #' @export
 chat_completion <- function(msgs, functions = NULL, function_call = NULL,
-  model = Sys.getenv("OPENAI_MODEL", "gpt-3.5-turbo"), temperature = NULL, max_tokens = NULL, n = NULL,
+  model = default_model(), temperature = NULL, max_tokens = NULL, n = NULL,
   stop = NULL, presence_penalty = NULL, frequency_penalty = NULL,
   best_of = NULL, logit_bias = NULL, stream = FALSE, top_p = NULL,
   user = NULL) {
@@ -148,20 +160,18 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
   max_tries <- request_option("TheOpenAIR.max_tries", 3, whole = TRUE)
   timeout <- request_option("TheOpenAIR.timeout", 120)
 
-  # the relevant API endpoint
-  # (defaults to OpenAI; set the environment variable OPENAI_BASE_URL to use any
-  # OpenAI-compatible provider, e.g., "https://openrouter.ai/api/v1")
-  base_url <- sub("/+$", "", Sys.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"))
-  API_ENDPOINT <- paste0(base_url, "/chat/completions")
-
-  # Fetch api_key from environment variable
-  api_key <- Sys.getenv("OPENAI_API_KEY")
-
-  # Check that API key is provided
-  if (is.null(api_key) | api_key == "") {
-    stop(paste0("API key is missing. Provide it as the 'api_key' argument or ",
-      "set it as the environment variable 'OPENAI_API_KEY'."))
+  if (!is.character(model) || length(model) != 1 || is.na(model) ||
+      !nzchar(trimws(model))) {
+    stop("`model` must be a single model name, e.g. \"", default_model(),
+      "\".", call. = FALSE)
   }
+
+  # the endpoint: OpenAI unless OPENAI_BASE_URL names another OpenAI-compatible
+  # provider, e.g. "https://openrouter.ai/api/v1" (SEC-4)
+  api_endpoint <- chat_endpoint()
+  # the key; optional for a provider other than api.openai.com, e.g. a local
+  # server (SEC-4)
+  api_key <- api_key_for(api_endpoint)
 
   # Construct API request payload
   payload <- list(
@@ -217,7 +227,11 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
   # so that only a failure of the request becomes an openair_network_error
   # digits = NA: numbers at full precision, not rounded to 4 digits (CORE-11)
   body <- jsonlite::toJSON(payload, auto_unbox = TRUE, digits = NA)
-  headers <- httr::add_headers(`Authorization` = paste0("Bearer ", api_key))
+  headers <- if (nzchar(api_key)) {
+    httr::add_headers(`Authorization` = paste0("Bearer ", api_key))
+  } else {
+    httr::add_headers()
+  }
   json_type <- httr::content_type_json()
   time_limit <- httr::timeout(timeout)
 
@@ -226,7 +240,7 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
   response <- tryCatch(
     httr::RETRY(
       "POST",
-      url = API_ENDPOINT,
+      url = api_endpoint,
       headers,
       json_type,
       time_limit,
@@ -294,4 +308,84 @@ request_messages <- function(msgs) {
       "string.", call. = FALSE)
   }
   msgs
+}
+
+# The value of a configuration environment variable, trimmed; `default` when
+# it is unset, empty or blank (SEC-4).
+env_setting <- function(name, default = "") {
+  value <- trimws(Sys.getenv(name))
+  if (nzchar(value)) value else default
+}
+
+# The model used when a call does not name one: OPENAI_MODEL, else
+# "gpt-5.4-mini".
+default_model <- function() {
+  env_setting("OPENAI_MODEL", "gpt-5.4-mini")
+}
+
+# The chat completions URL: OPENAI_BASE_URL (default
+# https://api.openai.com/v1) without trailing slashes or a pasted
+# /chat/completions, plus /chat/completions (SEC-4).
+chat_endpoint <- function() {
+  base_url <- env_setting("OPENAI_BASE_URL", "https://api.openai.com/v1")
+  base_url <- sub("/+$", "", base_url)
+  base_url <- sub("/chat/completions$", "", base_url)
+  paste0(sub("/+$", "", base_url), "/chat/completions")
+}
+
+# The scheme and host of a URL, lower case ("" if there is none). Handles
+# bracketed IPv6 hosts, which httr::parse_url() does not.
+url_scheme <- function(url) {
+  if (grepl("^[A-Za-z][A-Za-z0-9+.-]*://", url)) {
+    tolower(sub("://.*$", "", url))
+  } else {
+    ""
+  }
+}
+url_host <- function(url) {
+  rest <- sub("^[A-Za-z][A-Za-z0-9+.-]*://", "", url)
+  rest <- sub("[/?#].*$", "", rest)
+  rest <- sub("^.*@", "", rest)
+  host <- if (startsWith(rest, "[")) {
+    sub("^\\[([^]]*)\\].*$", "\\1", rest)
+  } else {
+    sub(":[0-9]*$", "", rest)
+  }
+  tolower(host)
+}
+
+# Is the host this machine?
+is_local_host <- function(host) {
+  host %in% c("localhost", "::1") || grepl("\\.localhost$", host) ||
+    grepl("^127\\.[0-9]+\\.[0-9]+\\.[0-9]+$", host)
+}
+
+# The API key for a request to `endpoint` (SEC-4, SEC-5): OPENAI_API_KEY,
+# trimmed. Without one, a request to api.openai.com stops with
+# "openair_missing_key"; any other provider gets "" (no Authorization header).
+# A key that would go over plain http to a host that is not local warns, once
+# per host and session.
+api_key_for <- function(endpoint) {
+  api_key <- env_setting("OPENAI_API_KEY")
+  host <- url_host(endpoint)
+  if (!nzchar(api_key)) {
+    if (identical(host, "api.openai.com")) {
+      openair_abort(paste0("API key is missing. Set OPENAI_API_KEY in your ",
+        "~/.Renviron file (or call openai_api_key() for this session)."),
+        class = "openair_missing_key")
+    }
+    return("")
+  }
+  if (identical(url_scheme(endpoint), "http") && !is_local_host(host) &&
+      !host %in% OpenAIR_state$insecure_hosts) {
+    OpenAIR_state$insecure_hosts <- c(OpenAIR_state$insecure_hosts, host)
+    warning(structure(
+      class = c("openair_insecure_url", "warning", "condition"),
+      list(message = paste0("OPENAI_BASE_URL uses plain http: your API key ",
+        "is sent unencrypted to ", host, ". Use https unless the network ",
+        "is trusted. (Shown once per host and session.)"),
+        call = NULL)
+    ))
+  }
+  api_key
 }

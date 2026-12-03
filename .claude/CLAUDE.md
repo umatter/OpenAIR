@@ -79,9 +79,16 @@ failure or timeout `openair_network_error`, a 2xx body that is not JSON
 `openair_invalid_response`; all inherit `openair_error` (constructors in `R/errors.R`). The
 payload and both options (single positive numbers, checked by `request_option()`) are evaluated
 before the `tryCatch()` around `httr::RETRY()`, so only a failed request is a network error. Configuration is entirely
-through environment variables: `OPENAI_API_KEY` (set by `openai_api_key()`), `OPENAI_BASE_URL`
-(any OpenAI-compatible provider, default `https://api.openai.com/v1`) and `OPENAI_MODEL`
-(default `gpt-3.5-turbo`). The `functions` argument is only accepted for a hard-coded list of
+through environment variables, read by internal helpers at the bottom of `R/chat_completion.R`
+(SEC-4), each empty or blank value counting as unset (`env_setting()`): `OPENAI_API_KEY`
+(`~/.Renviron` recommended, `openai_api_key()` for one session), `OPENAI_BASE_URL` (any
+OpenAI-compatible provider, default `https://api.openai.com/v1`; a trailing `/chat/completions` is
+stripped, `chat_endpoint()`) and `OPENAI_MODEL` (default `gpt-5.4-mini`, `default_model()`).
+`api_key_for()` requires a key only for `api.openai.com` (else `openair_missing_key`); other hosts
+get no `Authorization` header without one, and a key sent over plain `http` to a non-local host
+warns once per host (`openair_insecure_url`, hosts in `OpenAIR_state$insecure_hosts`). `msgs` is
+checked by `request_messages()` (CORE-12; a single string is one user message) and the body is
+`toJSON(digits = NA)` (CORE-11). The `functions` argument is only accepted for a hard-coded list of
 `-0613` models.
 
 **Response accessors.** `messages()`, `messages_content()`, `usage()`, `id()`, `model()`,
