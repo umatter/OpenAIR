@@ -110,6 +110,9 @@ function). `chat()` uses the id `".__CURRENTCHAT__"`. `get_chatlog()` raises
 `openair_chatlog_not_found` (naming the stored ids) for an unknown id; `list_chatlogs()` and
 `delete_chatlog()` list and remove logs; `clear_chatlog()` keeps only the `system` rows
 (CORE-10); automatic ids (`new_chatlog_id()`) carry a per-session counter (CORE-8).
+`add_to_chatlog()` appends a data.frame, or another chatlog's messages, to the stored log
+`chatlog_id` (required; a chatlog is never added to itself, CORE-7). `is_chatlog()` is an S4 test
+that accepts subclasses (CORE-17), and a chatlog prints through a `show()` method (CORE-9).
 `chat()` is transactional (CORE-3): it builds
 the request from a local copy of the log (a fresh one from `new_chatlog()` if absent, not yet
 stored), appends the user message, calls `chat_completion()`, and only after a valid reply
