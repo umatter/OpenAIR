@@ -217,7 +217,8 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
 
   # everything but the request itself is evaluated before the tryCatch below,
   # so that only a failure of the request becomes an openair_network_error
-  body <- jsonlite::toJSON(payload, auto_unbox = TRUE)
+  # digits = NA: numbers at full precision, not rounded to 4 digits (CORE-11)
+  body <- jsonlite::toJSON(payload, auto_unbox = TRUE, digits = NA)
   headers <- httr::add_headers(`Authorization` = paste0("Bearer ", api_key))
   json_type <- httr::content_type_json()
   time_limit <- httr::timeout(timeout)

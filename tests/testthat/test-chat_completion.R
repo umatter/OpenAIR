@@ -352,3 +352,18 @@ test_that("every supported argument is sent", {
   expect_equal(payload$stop, list("a", "b"))
   expect_equal(payload$user, "u-1")
 })
+
+test_that("numeric parameters are sent at full precision (CORE-11)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_retry()
+  chat_completion(one_msg(), temperature = 0.123456, top_p = 0.99999,
+    presence_penalty = 1e-7, logit_bias = c("7" = 0.123456))
+  expect_match(rec$body, "\"temperature\":0.123456", fixed = TRUE)
+  payload <- sent_payload(rec)
+  expect_equal(payload$temperature, 0.123456)
+  expect_equal(payload$top_p, 0.99999)
+  expect_equal(payload$presence_penalty, 1e-7)
+  expect_equal(payload$logit_bias[["7"]], 0.123456)
+})
