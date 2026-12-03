@@ -10,6 +10,7 @@
 #' @param chatlog_id The id of the chatlog object. Required when the provided
 #' msgs is a data.frame.
 #'
+#' @details
 #' Only the \code{role} and \code{content} columns are kept, as character:
 #' any other column (e.g. \code{refusal} or \code{annotations} from an API
 #' response) is dropped, so it is never sent back to the API.
