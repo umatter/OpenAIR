@@ -43,14 +43,22 @@ response parsed with `jsonlite::fromJSON(simplifyVector = TRUE)` exactly as
 for `write_code()`/`edit_code()`) and `skip_if_no_python()` (skips unless an interpreter is
 found and parses code). It also marks `is_python()`'s missing-interpreter warning as given,
 so offline results do not depend on Python being installed. Test the HTTP
-layer by mocking `httr::POST` (`local_mocked_bindings(POST = ..., .package = "httr")`).
+layer by mocking `httr::RETRY`, the one HTTP verb `chat_completion()` calls:
+`local_mock_retry(json, status, error)` answers with a canned status and body (or fails as a
+transport error with message `error`) and records the verb, url, body, retry settings and
+other arguments; `sent_payload(rec)` is the JSON body as a list, `fake_http_response()` the
+httr response it returns.
 `withr` is not a dependency: clean up temp files with `on.exit()` inside `test_that()`.
 
 ## Architecture
 
 **One HTTP call site.** `chat_completion()` (`R/chat_completion.R`) is the only function that
-talks to the network for chat: it builds the payload, POSTs with `httr`, and returns the parsed
-JSON as a list (or prints an HTTP error message and returns `NULL`). Configuration is entirely
+talks to the network for chat: it builds the payload, POSTs with `httr::RETRY()` (429, 5xx and
+transport failures retried with backoff; `options(TheOpenAIR.max_tries = 3, TheOpenAIR.timeout =
+120)`), and returns the parsed JSON as a list. It never returns `NULL`: an HTTP error raises
+`openair_api_error` (fields `status`, `type`, `code`, `api_message` from the body's error
+object), a transport failure or timeout `openair_network_error`; both inherit `openair_error`
+(constructors in `R/errors.R`). Configuration is entirely
 through environment variables: `OPENAI_API_KEY` (set by `openai_api_key()`), `OPENAI_BASE_URL`
 (any OpenAI-compatible provider, default `https://api.openai.com/v1`) and `OPENAI_MODEL`
 (default `gpt-3.5-turbo`). The `functions` argument is only accepted for a hard-coded list of

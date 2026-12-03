@@ -39,7 +39,31 @@
 #' @param user A unique identifier representing your end-user, which can help
 #' OpenAI to monitor and detect abuse.
 #'
-#' @return A character vector containing the generated text(s).
+#' @section Errors:
+#' `chat_completion()` never returns `NULL`. An HTTP error raises a condition
+#' of class `c("openair_api_error", "openair_error", "error", "condition")`
+#' with the fields `status` (integer), `type`, `code` and `api_message`, taken
+#' from the error object of the JSON body when there is one, and a message
+#' such as `OpenAI API error 401 (invalid_api_key): Incorrect API key
+#' provided`. A transport failure (no connection, DNS, timeout) raises
+#' `c("openair_network_error", "openair_error", "error", "condition")` with
+#' the original message (the original condition is in its `parent` field).
+#' Catch both with `tryCatch(..., openair_error = function(e) ...)`.
+#'
+#' @section Timeout and retries:
+#' The request is sent with [httr::RETRY()]. A response with status 429 (rate
+#' limit) or 5xx, or a transport failure, is retried with exponential backoff
+#' (1 s base, at most 30 s between tries; a 429's `Retry-After` header is
+#' honoured); 400, 401, 403, 404 and 422 are not retried. Two options control
+#' this:
+#' * `options(TheOpenAIR.max_tries = 3)`: the number of tries in total
+#'   (1 disables retrying).
+#' * `options(TheOpenAIR.timeout = 120)`: the time limit in seconds for each
+#'   try.
+#'
+#' @return The parsed response, a list with the elements `id`, `object`,
+#' `created`, `model`, `choices` (a data.frame whose `message` column holds the
+#' replies) and `usage`; see [messages()], [messages_content()] and [usage()].
 #' @author Ulrich Matter umatter@protonmail.com
 #' @seealso \url{https://platform.openai.com/docs/} for more information on the
 #' OpenAI API.
@@ -62,6 +86,7 @@
 #' )
 #' chat_completion(msgs_df)
 #' }
+#' @md
 #' @export
 chat_completion <- function(msgs, functions = NULL, function_call = NULL,
   model = Sys.getenv("OPENAI_MODEL", "gpt-3.5-turbo"), temperature = NULL, max_tokens = NULL, n = NULL,
@@ -140,39 +165,32 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
     payload$user <- user
   }
 
-  # Make API request
+  # Make API request: retry 429, 5xx and transport failures with backoff
+  # (MOD-2); a transport failure that persists is an openair_network_error
   response <- tryCatch(
-    {
-      httr::POST(
-        url = API_ENDPOINT,
-        httr::add_headers(`Authorization` = paste0("Bearer ", api_key)),
-        httr::content_type_json(),
-        body = jsonlite::toJSON(payload, auto_unbox = TRUE)
-      )
-    },
-    error = function(e) {
-      message("Error: ", e$message)
-      NULL
-    }
+    httr::RETRY(
+      "POST",
+      url = API_ENDPOINT,
+      httr::add_headers(`Authorization` = paste0("Bearer ", api_key)),
+      httr::content_type_json(),
+      httr::timeout(getOption("TheOpenAIR.timeout", 120)),
+      body = jsonlite::toJSON(payload, auto_unbox = TRUE),
+      times = getOption("TheOpenAIR.max_tries", 3),
+      pause_base = 1,
+      pause_cap = 30,
+      terminate_on = c(400, 401, 403, 404, 422)
+    ),
+    error = abort_network_error
   )
 
-  # Check for successful response,
-  # Parse, and return content to user
-  if (!is.null(response)) {
-    if (httr::http_status(response)$category == "Success") {
-      # parse response
-      result <- jsonlite::fromJSON(
-        httr::content(response,
-          "text",
-          encoding = "UTF-8"
-        ),
-        simplifyVector = TRUE
-      )
-
-      return(result)
-    } else {
-      message("HTTP error ", httr::http_status(response)$status_code, ": ", 
-        httr::http_status(response)$reason)
-    }
+  # an HTTP error is an openair_api_error (CORE-1)
+  if (httr::http_error(response)) {
+    abort_api_error(response)
   }
+
+  # parse response
+  jsonlite::fromJSON(
+    httr::content(response, "text", encoding = "UTF-8"),
+    simplifyVector = TRUE
+  )
 }

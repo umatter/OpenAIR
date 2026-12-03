@@ -108,31 +108,56 @@ new_temp_dir <- function() {
   dir
 }
 
-# Replace httr::POST for the calling test. It answers with `status` and the
-# JSON string `json` and records the url, the request body and the other
-# arguments (headers, content type) in the returned recorder.
-local_mock_post <- function(json = fake_response_json(), status = 200L,
-  env = parent.frame()) {
+# A fake httr response with `status` and body `json`.
+fake_http_response <- function(json = fake_response_json(), status = 200L,
+  url = "http://127.0.0.1:9/v1/chat/completions") {
+  structure(
+    list(
+      url = url,
+      status_code = as.integer(status),
+      headers = list(`content-type` = "application/json"),
+      content = charToRaw(json)
+    ),
+    class = "response"
+  )
+}
+
+# Replace httr::RETRY (chat_completion()'s only HTTP call) for the calling
+# test. It answers with `status` and the JSON string `json`, or, if `error` is
+# a message, fails as a transport error would. The returned recorder holds the
+# verb, url, request body, the RETRY settings (times, pause_base, pause_cap,
+# terminate_on) and the other arguments (headers, content type, timeout) in
+# $dots; $calls counts the calls.
+local_mock_retry <- function(json = fake_response_json(), status = 200L,
+  error = NULL, env = parent.frame()) {
   rec <- new.env(parent = emptyenv())
+  rec$calls <- 0L
   testthat::local_mocked_bindings(
-    POST = function(url, ..., body) {
+    RETRY = function(verb, url = NULL, ..., body = NULL, times = 3,
+      pause_base = 1, pause_cap = 60, terminate_on = NULL) {
+      rec$calls <- rec$calls + 1L
+      rec$verb <- verb
       rec$url <- url
       rec$body <- body
+      rec$times <- times
+      rec$pause_base <- pause_base
+      rec$pause_cap <- pause_cap
+      rec$terminate_on <- terminate_on
       rec$dots <- list(...)
-      structure(
-        list(
-          url = url,
-          status_code = status,
-          headers = list(`content-type` = "application/json"),
-          content = charToRaw(json)
-        ),
-        class = "response"
-      )
+      if (!is.null(error)) {
+        stop(error)
+      }
+      fake_http_response(json, status, url)
     },
     .package = "httr",
     .env = env
   )
   rec
+}
+
+# The JSON payload a mocked RETRY received, as a list.
+sent_payload <- function(rec) {
+  jsonlite::fromJSON(rec$body, simplifyVector = FALSE)
 }
 
 # Set environment variables; returns the previous values for restore_env().

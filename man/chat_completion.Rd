@@ -31,7 +31,7 @@ a chatlog object}
 \item{function_call}{An optional list specifying the function call to use.}
 
 \item{model}{A character string specifying the ID of the model to use.
-The default value is the environment variable `OPENAI_MODEL` if set,
+The default value is the environment variable \code{OPENAI_MODEL} if set,
 otherwise "gpt-3.5-turbo".}
 
 \item{temperature}{An optional numeric scalar specifying the sampling
@@ -68,7 +68,9 @@ The default value is NULL.}
 OpenAI to monitor and detect abuse.}
 }
 \value{
-A character vector containing the generated text(s).
+The parsed response, a list with the elements \code{id}, \code{object},
+\code{created}, \code{model}, \code{choices} (a data.frame whose \code{message} column holds the
+replies) and \code{usage}; see \code{\link[=messages]{messages()}}, \code{\link[=messages_content]{messages_content()}} and \code{\link[=usage]{usage()}}.
 }
 \description{
 This function generates natural language text in a conversational style using
@@ -78,9 +80,36 @@ based on the conversation history and the specified model parameters.
 }
 \details{
 By default, requests go to the OpenAI API. Set the environment variable
-`OPENAI_BASE_URL` (e.g., to `https://openrouter.ai/api/v1`) to use another
-OpenAI-compatible provider; the API key is then read from `OPENAI_API_KEY`.
+\code{OPENAI_BASE_URL} (e.g., to \verb{https://openrouter.ai/api/v1}) to use another
+OpenAI-compatible provider; the API key is then read from \code{OPENAI_API_KEY}.
 }
+\section{Errors}{
+
+\code{chat_completion()} never returns \code{NULL}. An HTTP error raises a condition
+of class \code{c("openair_api_error", "openair_error", "error", "condition")}
+with the fields \code{status} (integer), \code{type}, \code{code} and \code{api_message}, taken
+from the error object of the JSON body when there is one, and a message
+such as \verb{OpenAI API error 401 (invalid_api_key): Incorrect API key provided}. A transport failure (no connection, DNS, timeout) raises
+\code{c("openair_network_error", "openair_error", "error", "condition")} with
+the original message (the original condition is in its \code{parent} field).
+Catch both with \code{tryCatch(..., openair_error = function(e) ...)}.
+}
+
+\section{Timeout and retries}{
+
+The request is sent with \code{\link[httr:RETRY]{httr::RETRY()}}. A response with status 429 (rate
+limit) or 5xx, or a transport failure, is retried with exponential backoff
+(1 s base, at most 30 s between tries; a 429's \code{Retry-After} header is
+honoured); 400, 401, 403, 404 and 422 are not retried. Two options control
+this:
+\itemize{
+\item \code{options(TheOpenAIR.max_tries = 3)}: the number of tries in total
+(1 disables retrying).
+\item \code{options(TheOpenAIR.timeout = 120)}: the time limit in seconds for each
+try.
+}
+}
+
 \examples{
 \dontrun{
 openai_api_key("your_api_key_here")
