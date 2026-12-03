@@ -203,7 +203,8 @@ approximation and not a model's tokenization. The tiktoken counters (`num_tokens
 ## Dependencies
 
 Every package the code calls at run time is in `Imports` (cli, httr, jsonlite, magrittr,
-methods, rstudioapi, stringi, tibble, utils, xml2); `Suggests` holds only testthat. Since 0.2.0
+methods, rstudioapi, stringi, tibble, utils, xml2); `Suggests` holds only testthat (>= 3.1.7,
+for `local_mocked_bindings()`). Since 0.2.0
 (PKG-1, PKG-15) dplyr, readr, lubridate, stringr, R.utils and reticulate are gone: use base R
 for one-liners (`rbind()` of role/content data.frames, `as.POSIXct(x, origin = "1970-01-01",
 tz = "UTC")`, `sub()`, the internal `is_url()`). tibble stays because `read_text()` and
@@ -211,7 +212,9 @@ tz = "UTC")`, `sub()`, the internal `is_url()`). tibble stays because `read_text
 `tests/testthat/test-packaging.R` walks the namespace's functions for `pkg::` calls and
 imports and fails if one is not in `Imports`, if `Imports` lists an unused package, or if a
 `Suggests` package is called. A new runtime dependency goes under `Imports`; a base package
-such as `stats` counts too.
+such as `stats` counts too. `Depends: R (>= 4.0.0)` (PKG-20): R/ uses nothing newer (no `\(x)`,
+`|>` or `deparse1()`), and data.frames rely on 4.0's `stringsAsFactors = FALSE`; a test that
+needs newer syntax skips on older R (the `\(x)` case in `test-contains_r_func.R`).
 
 ## Review report
 

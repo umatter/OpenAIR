@@ -91,3 +91,9 @@ test_that("Depends states the real minimum R version (PKG-20)", {
   desc <- read.dcf(system.file("DESCRIPTION", package = "TheOpenAIR"))
   expect_match(desc[1, "Depends"], "R (>= 4.0.0)", fixed = TRUE)
 })
+
+test_that("Suggests requires the testthat the suite uses (PKG-1)", {
+  # local_mocked_bindings() is testthat 3.1.7, expect_no_error() 3.1.5
+  desc <- read.dcf(system.file("DESCRIPTION", package = "TheOpenAIR"))
+  expect_match(desc[1, "Suggests"], "testthat (>= 3.1.7)", fixed = TRUE)
+})

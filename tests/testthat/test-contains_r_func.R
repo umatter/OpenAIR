@@ -5,7 +5,6 @@ test_that("contains_r_func finds every form of function definition (TEXT-4)", {
     "my.fun <- function(x) x",
     "f = function(x) x",
     "`my fun` <- function(x) x",
-    "f <- \\(x) x + 1",
     "(function(x) x) -> f",
     "f <- (function(x) x)",
     "f <<- function() 1",
@@ -15,6 +14,13 @@ test_that("contains_r_func finds every form of function definition (TEXT-4)", {
   for (def in defs) {
     expect_identical(contains_r_func(def), TRUE, info = def)
   }
+})
+
+test_that("contains_r_func finds a \\(x) lambda definition (TEXT-4)", {
+  # the lambda syntax is R >= 4.1.0; on R 4.0 it does not parse, so FALSE is
+  # right there and the package's own floor stays R 4.0.0 (PKG-20)
+  skip_if(getRversion() < "4.1.0", "\\(x) needs R >= 4.1.0")
+  expect_identical(contains_r_func("f <- \\(x) x + 1"), TRUE)
 })
 
 test_that("contains_r_func is FALSE for broken or function-free code (TEXT-4)", {
