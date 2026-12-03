@@ -91,3 +91,51 @@ new_temp_dir <- function() {
   dir.create(dir)
   dir
 }
+
+# Replace httr::POST for the calling test. It answers with `status` and the
+# JSON string `json` and records the url, the request body and the other
+# arguments (headers, content type) in the returned recorder.
+local_mock_post <- function(json = fake_response_json(), status = 200L,
+  env = parent.frame()) {
+  rec <- new.env(parent = emptyenv())
+  testthat::local_mocked_bindings(
+    POST = function(url, ..., body) {
+      rec$url <- url
+      rec$body <- body
+      rec$dots <- list(...)
+      structure(
+        list(
+          url = url,
+          status_code = status,
+          headers = list(`content-type` = "application/json"),
+          content = charToRaw(json)
+        ),
+        class = "response"
+      )
+    },
+    .package = "httr",
+    .env = env
+  )
+  rec
+}
+
+# Set environment variables; returns the previous values for restore_env().
+set_env <- function(...) {
+  vars <- c(...)
+  old <- Sys.getenv(names(vars), unset = NA, names = TRUE)
+  do.call(Sys.setenv, as.list(vars))
+  old
+}
+
+restore_env <- function(old) {
+  unset <- names(old)[is.na(old)]
+  if (length(unset) > 0) Sys.unsetenv(unset)
+  if (any(!is.na(old))) do.call(Sys.setenv, as.list(old[!is.na(old)]))
+}
+
+# Remove a chatlog from the package environment (no-op if absent).
+drop_chatlog <- function(chatlog_id) {
+  if (exists(chatlog_id, envir = OpenAIR_env, inherits = FALSE)) {
+    rm(list = chatlog_id, envir = OpenAIR_env)
+  }
+}
