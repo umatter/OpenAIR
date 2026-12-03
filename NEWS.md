@@ -60,7 +60,8 @@ before upgrading.
 * `functions` and `function_call` in `chat_completion()` are deprecated in
   favour of `tools` and `tool_choice`. They still work, with a warning, and
   are sent as `tools`/`tool_choice`; they are no longer limited to the
-  retired `-0613` models.
+  retired `-0613` models. A `function_call` (or `tool_choice`) without any
+  tools is sent too, with a warning, since the OpenAI API rejects it.
 * No longer exported (they remain internal): `clean_output()`,
   `replace_file_extension()`, `extract_blocks()`, `extract_blocks_content()`,
   `extract_r_code()`, `contains_r_func()`, `contains_roxygen()`,
@@ -104,8 +105,10 @@ before upgrading.
 * `chat_completion()` gains `response_format` (`"json_object"`, or a JSON
   schema for structured outputs), `seed`, `max_completion_tokens` (needed by
   OpenAI's reasoning models; `max_tokens` is still sent as `max_tokens` for
-  other providers), `reasoning_effort`, and `extra_body`, a named list merged
-  into the request last for any field the package has no argument for.
+  other providers), `reasoning_effort`, and `extra_body`, a named list of
+  request fields applied last, for any field the package has no argument
+  for; each of its fields replaces the field of that name as a whole, and
+  `NULL` removes one.
 * `chat_completion()` accepts a single string as a user message, sends
   `logit_bias` as a JSON object, and sends numbers at full precision.
 * Requests time out (`options(TheOpenAIR.timeout = 120)`, in seconds) and

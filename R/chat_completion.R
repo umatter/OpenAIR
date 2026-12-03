@@ -75,13 +75,14 @@
 #' @param tools An optional list of tools the model may call, each a list
 #' such as `list(type = "function", function = list(name = "get_weather",
 #' description = "...", parameters = <JSON schema as a list>))`. A single
-#' tool may be given on its own. When the model calls a tool, the reply has
+#' tool may be given on its own; the names of a named list are dropped. When the model calls a tool, the reply has
 #' no text content and `finish_reason` `"tool_calls"`; read the calls with
 #' [tool_calls()]. Running the tools and sending their results back is up to
 #' you.
 #' @param tool_choice An optional `"auto"`, `"none"`, `"required"`, or a
 #' list naming one tool, e.g. `list(type = "function", function = list(name
-#' = "get_weather"))`.
+#' = "get_weather"))`. A `tool_choice` without `tools` gives a warning (the
+#' OpenAI API rejects it) but is sent.
 #' @param response_format An optional output format: `"json_object"` (JSON
 #' mode; the messages must ask for JSON), `"text"`, a JSON schema for
 #' structured outputs given as a list with `name` and `schema` (and
@@ -97,11 +98,12 @@
 #' @param reasoning_effort An optional string such as `"none"`, `"low"`,
 #' `"medium"` or `"high"`, for reasoning models; the values a model accepts
 #' are listed in its documentation.
-#' @param extra_body A named list of further request fields, merged into the
-#' request body last with [utils::modifyList()]: it can add any field the
-#' provider accepts (e.g. `list(top_k = 40)` for a provider that takes it),
-#' override a field set by another argument (nested lists are merged), or
-#' remove one with `NULL`. The default, `list()`, changes nothing.
+#' @param extra_body A named list of further request fields, applied to the
+#' request body last: it can add any field the provider accepts (e.g.
+#' `list(top_k = 40)` for a provider that takes it), replace a field set by
+#' another argument (as a whole: a list given here is not merged into the
+#' field it replaces), or remove one with `NULL`. The default, `list()`,
+#' changes nothing.
 #'
 #' @section Errors:
 #' `chat_completion()` never returns `NULL`. An HTTP error raises a condition
@@ -214,13 +216,10 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
       "stream = FALSE.", call. = FALSE)
   }
   if (!is.null(best_of)) {
-    warning(structure(
-      class = c("openair_deprecated", "deprecatedWarning", "warning",
-        "condition"),
-      list(message = paste0("`best_of` is deprecated and ignored: the chat ",
-        "completions endpoint does not accept it. Use `n` for several ",
-        "completions."), call = NULL)
-    ))
+    cli::cli_warn(c(
+      "{.arg best_of} is deprecated and ignored: the chat completions endpoint does not accept it.",
+      "i" = "Use {.arg n} for several completions."
+    ), class = c("openair_deprecated", "deprecatedWarning"), call = NULL)
   }
   if (!is.null(logit_bias)) {
     # a list must hold one number per token id, or unlist() would invent ids
@@ -304,9 +303,19 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
     user = user
   )
   payload <- payload[!vapply(payload, is.null, logical(1))]
-  # the general passthrough, merged last (MOD-4)
+  # the general passthrough, applied last (MOD-4): each field replaces the one
+  # of the same name as a whole, as extra_body does in OpenAI's own SDKs, so
+  # an array (tools, messages) or an object of another type is never mixed
+  # with the value it replaces; NULL removes a field
   if (length(extra_body) > 0) {
-    payload <- utils::modifyList(payload, extra_body)
+    payload[names(extra_body)] <- extra_body
+    payload <- payload[!vapply(payload, is.null, logical(1))]
+  }
+  if (!is.null(payload[["tool_choice"]]) && is.null(payload[["tools"]])) {
+    cli::cli_warn(c(
+      "{.arg tool_choice} is sent without {.arg tools}.",
+      "i" = "The OpenAI API rejects a {.field tool_choice} unless tools are given."
+    ), class = "openair_tool_choice_without_tools", call = NULL)
   }
 
   # the request (MOD-6): everything is built before the tryCatch below, so
@@ -430,13 +439,10 @@ response_text <- function(response) {
 
 # A deprecation warning for an argument that is still honoured.
 warn_deprecated_arg <- function(arg, replacement) {
-  warning(structure(
-    class = c("openair_deprecated", "deprecatedWarning", "warning",
-      "condition"),
-    list(message = paste0("`", arg, "` is deprecated as of TheOpenAIR ",
-      "0.2.0 and is sent as `", replacement, "`. Use `", replacement,
-      "` instead."), call = NULL)
-  ))
+  cli::cli_warn(c(
+    "{.arg {arg}} is deprecated as of TheOpenAIR 0.2.0 and is sent as {.arg {replacement}}.",
+    "i" = "Use {.arg {replacement}} instead."
+  ), class = c("openair_deprecated", "deprecatedWarning"), call = NULL)
 }
 
 # The tools and tool_choice fields of a request (MOD-1). The deprecated
@@ -482,7 +488,8 @@ request_tools <- function(tools, tool_choice, functions, function_call) {
 }
 
 # A list of definitions: one definition (a list with the element `key`) is
-# wrapped in a list; anything but a list is an error.
+# wrapped in a list; anything but a list is an error. The names of a named
+# list are dropped, so that it is sent as a JSON array, not an object.
 as_list_of <- function(x, key, arg) {
   if (!is.list(x) || is.data.frame(x)) {
     stop("`", arg, "` must be a list of ", if (arg == "tools") "tool" else
@@ -491,7 +498,7 @@ as_list_of <- function(x, key, arg) {
   if (!is.null(names(x)) && key %in% names(x)) {
     x <- list(x)
   }
-  x
+  unname(x)
 }
 
 # The response_format field (MOD-4): "json_object" or "text" as an object, a

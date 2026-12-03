@@ -96,13 +96,14 @@ OpenAI to monitor and detect abuse.}
 
 \item{tools}{An optional list of tools the model may call, each a list
 such as \verb{list(type = "function", function = list(name = "get_weather", description = "...", parameters = <JSON schema as a list>))}. A single
-tool may be given on its own. When the model calls a tool, the reply has
+tool may be given on its own; the names of a named list are dropped. When the model calls a tool, the reply has
 no text content and \code{finish_reason} \code{"tool_calls"}; read the calls with
 \code{\link[=tool_calls]{tool_calls()}}. Running the tools and sending their results back is up to
 you.}
 
 \item{tool_choice}{An optional \code{"auto"}, \code{"none"}, \code{"required"}, or a
-list naming one tool, e.g. \verb{list(type = "function", function = list(name = "get_weather"))}.}
+list naming one tool, e.g. \verb{list(type = "function", function = list(name = "get_weather"))}. A \code{tool_choice} without \code{tools} gives a warning (the
+OpenAI API rejects it) but is sent.}
 
 \item{response_format}{An optional output format: \code{"json_object"} (JSON
 mode; the messages must ask for JSON), \code{"text"}, a JSON schema for
@@ -122,11 +123,12 @@ reasoning models (the GPT-5 family and the o-series) need this instead of
 \code{"medium"} or \code{"high"}, for reasoning models; the values a model accepts
 are listed in its documentation.}
 
-\item{extra_body}{A named list of further request fields, merged into the
-request body last with \code{\link[utils:modifyList]{utils::modifyList()}}: it can add any field the
-provider accepts (e.g. \code{list(top_k = 40)} for a provider that takes it),
-override a field set by another argument (nested lists are merged), or
-remove one with \code{NULL}. The default, \code{list()}, changes nothing.}
+\item{extra_body}{A named list of further request fields, applied to the
+request body last: it can add any field the provider accepts (e.g.
+\code{list(top_k = 40)} for a provider that takes it), replace a field set by
+another argument (as a whole: a list given here is not merged into the
+field it replaces), or remove one with \code{NULL}. The default, \code{list()},
+changes nothing.}
 }
 \value{
 The parsed response, a list with the elements \code{id}, \code{object},

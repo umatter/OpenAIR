@@ -677,10 +677,54 @@ test_that("functions works with any model, deprecated, as tools (MOD-1)", {
     function_call = "none"))
   expect_equal(sent_payload(rec)$tool_choice, "none")
 
-  # function_call is no longer dropped without functions
-  expect_warning(chat_completion(one_msg(), function_call = "auto"),
-    "`function_call` is deprecated", class = "openair_deprecated")
+  # the deprecation warnings are cli warnings with the classes kept
+  cnd <- expect_warning(chat_completion(one_msg(),
+    functions = list(weather_fun)), class = "openair_deprecated")
+  expect_true(all(inherits(cnd, c("openair_deprecated", "deprecatedWarning",
+    "rlang_warning"), which = TRUE) > 0))
+  expect_null(cnd$call)
+})
+
+test_that("tool_choice without tools warns but is sent (MOD-1)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_http()
+  # function_call on its own is no longer dropped, but OpenAI rejects a
+  # tool_choice without tools, so it warns
+  expect_warning(expect_warning(
+    chat_completion(one_msg(), function_call = "auto"),
+    "`function_call` is deprecated", class = "openair_deprecated"),
+    "without `tools`", class = "openair_tool_choice_without_tools")
   expect_equal(sent_payload(rec)$tool_choice, "auto")
+
+  expect_warning(chat_completion(one_msg(), tool_choice = "none"),
+    "without `tools`", class = "openair_tool_choice_without_tools")
+  expect_equal(sent_payload(rec)$tool_choice, "none")
+
+  # with tools, or tools added through extra_body, no warning
+  expect_no_warning(chat_completion(one_msg(), tools = weather_tool,
+    tool_choice = "auto"))
+  expect_no_warning(chat_completion(one_msg(), tool_choice = "auto",
+    extra_body = list(tools = list(weather_tool))))
+  expect_equal(rec$calls, 4L)
+})
+
+test_that("a named list of tools or functions is sent as an array (MOD-1)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_http()
+  other_tool <- list(type = "function", `function` = list(name = "other"))
+  chat_completion(one_msg(), tools = list(weather = weather_tool,
+    other = other_tool))
+  expect_match(rec$body, '"tools":[{', fixed = TRUE)
+  expect_equal(sent_payload(rec)$tools, list(weather_tool, other_tool))
+
+  suppressWarnings(chat_completion(one_msg(),
+    functions = list(weather = weather_fun, other = list(name = "other"))))
+  expect_match(rec$body, '"tools":[{', fixed = TRUE)
+  expect_equal(sent_payload(rec)$tools, list(weather_tool, other_tool))
 })
 
 test_that("old and new tool arguments cannot be mixed (MOD-1)", {
@@ -796,14 +840,13 @@ test_that("extra_body is merged into the payload last (MOD-4)", {
   expect_equal(payload$provider, list(order = list("a", "b")))
   expect_equal(payload$model, "m")
 
-  # merged recursively, and NULL removes a field
+  # a field is replaced as a whole, not merged, and NULL removes a field
   chat_completion(one_msg(), response_format = "json_object",
     temperature = 0.5,
-    extra_body = list(response_format = list(extra = TRUE),
+    extra_body = list(response_format = list(type = "text"),
       temperature = NULL))
   payload <- sent_payload(rec)
-  expect_equal(payload$response_format,
-    list(type = "json_object", extra = TRUE))
+  expect_equal(payload$response_format, list(type = "text"))
   expect_false("temperature" %in% names(payload))
 
   for (bad in list(list(1), "x", list(a = 1, 2))) {
@@ -811,4 +854,31 @@ test_that("extra_body is merged into the payload last (MOD-4)", {
       "`extra_body` must be a named list")
   }
   expect_equal(rec$calls, 2L)
+})
+
+test_that("extra_body replaces array and object fields whole (MOD-4)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_http()
+  other_tool <- list(type = "function", `function` = list(name = "other"))
+
+  # an array (unnamed list) given by another argument
+  chat_completion(one_msg(), tools = list(weather_tool),
+    extra_body = list(tools = list(other_tool)))
+  expect_equal(sent_payload(rec)$tools, list(other_tool))
+
+  # the messages (a data.frame)
+  chat_completion(one_msg(), extra_body = list(
+    messages = list(list(role = "user", content = "override"))))
+  expect_equal(sent_payload(rec)$messages,
+    list(list(role = "user", content = "override")))
+
+  # an object of another type: no mixture of the two
+  schema <- list(name = "c", schema = list(type = "object",
+    required = list("a", "b")))
+  chat_completion(one_msg(), response_format = schema,
+    extra_body = list(response_format = list(type = "json_object")))
+  expect_equal(sent_payload(rec)$response_format, list(type = "json_object"))
+  expect_equal(rec$calls, 3L)
 })

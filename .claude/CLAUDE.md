@@ -114,13 +114,16 @@ jsonlite drops NA keys) and numbers in the
 body are sent at full precision (`digits = NA`, CORE-11). Only the fields given are sent
 (NULL entries dropped). Tools (MOD-1, `request_tools()`): `tools`/`tool_choice` pass through
 (a single tool is wrapped in a list); the deprecated `functions`/`function_call` warn
-(`openair_deprecated`/`deprecatedWarning`, like `best_of`) and are mapped onto them, and mixing
+(`cli::cli_warn()`, classes `openair_deprecated`/`deprecatedWarning`, like `best_of`) and are mapped onto them, and mixing
 old and new is an error; no model allow-list, the API decides. A tool-call reply (content `NA`,
 `finish_reason` `"tool_calls"`) is returned intact. Newer fields (MOD-4): `response_format`
 (`request_response_format()`: `"json_object"`/`"text"`, a `name`+`schema` list wrapped as
 `json_schema`, or a list with `type` as is), `seed`, `max_completion_tokens` (OpenAI reasoning
 models need it; `max_tokens` stays for compatible providers), `reasoning_effort`, and
-`extra_body`, merged last with `utils::modifyList()` (recursive; `NULL` removes a field). New
+`extra_body`, applied last at the top level (`payload[names(extra_body)] <- extra_body`, as in
+OpenAI's SDKs: a field is replaced whole, never merged; `NULL` removes it). A `tool_choice` left
+without `tools` after that warns (`openair_tool_choice_without_tools`) and is still sent; a named
+list of tools is sent as an array (`as_list_of()` unnames). New
 arguments were appended after `user`, so positional calls keep working. `stream = TRUE` is an
 error (streaming is future work, e.g. via `httr2::req_perform_connection()`).
 
