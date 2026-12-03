@@ -28,3 +28,25 @@ test_that("a chatlog prints its id and messages (CORE-9)", {
     content = character(0)), chatlog_id = "e")
   expect_output(show(empty), "no messages")
 })
+
+test_that("automatic chatlog ids never collide (CORE-8)", {
+  a <- set_chatlog(initial_content = "first")
+  b <- set_chatlog(initial_content = "second")
+  c <- start_chat(initial_content = "third")
+  on.exit(lapply(c(a@chatlog_id, b@chatlog_id, c@chatlog_id), drop_chatlog),
+    add = TRUE)
+  expect_length(unique(c(a@chatlog_id, b@chatlog_id, c@chatlog_id)), 3)
+  expect_equal(get_chatlog(a@chatlog_id)@messages$content, "first")
+  expect_equal(get_chatlog(b@chatlog_id)@messages$content, "second")
+  expect_match(a@chatlog_id, "^\\.chatlog_")
+})
+
+test_that("an automatic id skips one already in use (CORE-8)", {
+  ids <- vapply(1:20, function(i) new_chatlog_id(), character(1))
+  expect_length(unique(ids), 20)
+  taken <- new_chatlog_id()
+  assign(taken, "placeholder", envir = OpenAIR_env)
+  on.exit(drop_chatlog(taken), add = TRUE)
+  expect_false(exists(new_chatlog_id(), envir = OpenAIR_env,
+    inherits = FALSE))
+})

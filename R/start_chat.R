@@ -14,7 +14,8 @@
 #' @param show Logical, if TRUE, the current chat log is displayed via View().
 #' Default is FALSE.
 #' @param chatlog_id A character string representing the ID of this
-#' conversation. Per default, this will be set automatically.
+#' conversation. Per default, a new id is made up that no stored chatlog
+#' uses, of the form `".chatlog_<date and time>_<number>"`.
 #'
 #' @return The new chatlog object (an S4 object of class `chatlog`), whose
 #' `chatlog_id` slot holds the id it is stored under.

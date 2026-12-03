@@ -22,7 +22,8 @@ message.}
 Default is FALSE.}
 
 \item{chatlog_id}{A character string representing the ID of this
-conversation. Per default, this will be set automatically.}
+conversation. Per default, a new id is made up that no stored chatlog
+uses, of the form \code{".chatlog_<date and time>_<number>"}.}
 }
 \value{
 The new chatlog object (an S4 object of class \code{chatlog}), whose

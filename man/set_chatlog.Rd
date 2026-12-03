@@ -18,7 +18,8 @@ set_chatlog(
 message.}
 
 \item{chatlog_id}{A character string representing the ID of this
-conversation. Per default, this will be set automatically.}
+conversation. Per default, a new id is made up that no stored chatlog
+uses, of the form \code{".chatlog_<date and time>_<number>"}.}
 }
 \value{
 A new chatlog object, also stored under its \code{chatlog_id}.
