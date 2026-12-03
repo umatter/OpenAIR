@@ -50,3 +50,65 @@ test_that("an automatic id skips one already in use (CORE-8)", {
   expect_false(exists(new_chatlog_id(), envir = OpenAIR_env,
     inherits = FALSE))
 })
+
+test_that("get_chatlog() names the stored ids for an unknown id (CORE-10)", {
+  id <- "test-get-known"
+  on.exit(drop_chatlog(id), add = TRUE)
+  start_chat(chatlog_id = id)
+  err <- expect_error(get_chatlog("test-no-such-log"),
+    class = "openair_chatlog_not_found")
+  expect_match(conditionMessage(err), "test-no-such-log", fixed = TRUE)
+  expect_match(conditionMessage(err), id, fixed = TRUE)
+  expect_equal(err$chatlog_id, "test-no-such-log")
+  expect_error(get_chatlog(c("a", "b")), "single")
+  expect_error(get_chatlog(NA_character_), "single")
+})
+
+test_that("list_chatlogs() lists every stored id, hidden ones too (CORE-10)", {
+  a <- start_chat()
+  b <- "test-list-named"
+  on.exit(lapply(c(a@chatlog_id, b), drop_chatlog), add = TRUE)
+  start_chat(chatlog_id = b)
+  ids <- list_chatlogs()
+  expect_type(ids, "character")
+  expect_true(all(c(a@chatlog_id, b) %in% ids))
+  expect_identical(ids, sort(ids))
+  # only chatlogs are listed
+  assign("test-not-a-log", 1, envir = OpenAIR_env)
+  on.exit(drop_chatlog("test-not-a-log"), add = TRUE)
+  expect_false("test-not-a-log" %in% list_chatlogs())
+})
+
+test_that("delete_chatlog() removes a stored log and returns it (CORE-10)", {
+  id <- "test-delete"
+  on.exit(drop_chatlog(id), add = TRUE)
+  cl <- start_chat(initial_content = "Be brief.", chatlog_id = id)
+  expect_invisible(out <- delete_chatlog(id))
+  expect_identical(out, cl)
+  expect_false(id %in% list_chatlogs())
+  expect_error(get_chatlog(id), class = "openair_chatlog_not_found")
+  expect_error(delete_chatlog(id), class = "openair_chatlog_not_found")
+  # a chatlog object stands for its id
+  start_chat(chatlog_id = id)
+  delete_chatlog(get_chatlog(id))
+  expect_false(id %in% list_chatlogs())
+})
+
+test_that("clear_chatlog() keeps only the system messages (CORE-10)", {
+  id <- "test-clear-system"
+  on.exit(drop_chatlog(id), add = TRUE)
+  # an empty log stays empty: no NA row is made up
+  assign(id, new("chatlog", messages = data.frame(role = character(0),
+    content = character(0)), chatlog_id = id), envir = OpenAIR_env)
+  out <- clear_chatlog(id)
+  expect_equal(nrow(out@messages), 0)
+  expect_false(anyNA(get_chatlog(id)@messages))
+  # a user message first is not kept as if it were the system prompt
+  assign(id, new("chatlog", messages = data.frame(
+    role = c("user", "assistant", "system", "user"),
+    content = c("q", "a", "Be brief.", "q2")), chatlog_id = id),
+    envir = OpenAIR_env)
+  expect_equal(clear_chatlog(id)@messages$content, "Be brief.")
+  expect_equal(get_chatlog(id)@messages$role, "system")
+  expect_equal(rownames(get_chatlog(id)@messages), "1")
+})

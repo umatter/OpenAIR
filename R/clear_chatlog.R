@@ -1,7 +1,8 @@
 
 #' Clear a chat log
 #'
-#' This function clears a chat log, leaving only the initial (system) message.
+#' This function clears a chat log, leaving only its system messages (none,
+#' if it has none). To remove the log altogether, use [delete_chatlog()].
 #'
 #' @param chatlog_id character string indicating the name of the chat log to
 #'   clear. Default is `".__CURRENTCHAT__"`, the log of [chat()].
@@ -18,8 +19,11 @@
 clear_chatlog <- function(chatlog_id = ".__CURRENTCHAT__") {
   # get the current chatlog
   current <- get_chatlog(chatlog_id)
-  # remove all but the initial (system) message
-  current@messages <- current@messages[1, ]
+  # keep the system messages only: an empty log stays empty, and a first
+  # message that is not a system message is not kept (CORE-10)
+  system <- current@messages$role %in% "system"
+  current@messages <- current@messages[system, , drop = FALSE]
+  rownames(current@messages) <- NULL
   assign(chatlog_id, current, envir = OpenAIR_env)
   invisible(current)
 }

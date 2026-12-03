@@ -91,7 +91,11 @@ composes them with `%>%` rather than indexing the list directly.
 **Stateful chat.** Conversations are S4 `chatlog` objects (`R/class.R`: slots `messages`
 data.frame of `role`/`content`, and `chatlog_id`) stored by id in the package-private
 environment `OpenAIR_env` (created in `R/zzz.R`; removing that file breaks every chat
-function). `chat()` uses the id `".__CURRENTCHAT__"`. It is transactional (CORE-3): it builds
+function). `chat()` uses the id `".__CURRENTCHAT__"`. `get_chatlog()` raises
+`openair_chatlog_not_found` (naming the stored ids) for an unknown id; `list_chatlogs()` and
+`delete_chatlog()` list and remove logs; `clear_chatlog()` keeps only the `system` rows
+(CORE-10); automatic ids (`new_chatlog_id()`) carry a per-session counter (CORE-8).
+`chat()` is transactional (CORE-3): it builds
 the request from a local copy of the log (a fresh one from `new_chatlog()` if absent, not yet
 stored), appends the user message, calls `chat_completion()`, and only after a valid reply
 stores user message and reply together with `commit_chatlog()` (`R/chat_internal.R`); a failed

@@ -15,7 +15,8 @@ The cleared chatlog object, invisibly. It is also stored under
 \code{chatlog_id}.
 }
 \description{
-This function clears a chat log, leaving only the initial (system) message.
+This function clears a chat log, leaving only its system messages (none,
+if it has none). To remove the log altogether, use \code{\link[=delete_chatlog]{delete_chatlog()}}.
 }
 \examples{
 start_chat(initial_content = "You are terse.", chatlog_id = "demo")
