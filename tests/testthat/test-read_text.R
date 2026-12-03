@@ -81,6 +81,14 @@ test_that("read_text stops on an HTTP error instead of reading the error page", 
   expect_error(read_text("https://example.org/missing.txt"), "404")
 })
 
+test_that("read_text stops on a transport failure of a URL", {
+  rec <- local_mock_get(error = "Could not resolve host: example.org")
+  err <- expect_error(read_text("https://example.org/a.txt"),
+    "Could not read")
+  expect_s3_class(err$parent, "httr2_failure")
+  expect_equal(rec$calls, 1L)
+})
+
 test_that("read_text accepts CRLF and empty literals", {
   expect_equal(read_text("a\r\nb")$text, c("a", "b"))
   expect_equal(nrow(read_text("")), 0)

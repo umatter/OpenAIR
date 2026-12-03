@@ -24,7 +24,7 @@ before upgrading.
   not replaced unless you pass `overwrite = TRUE` (checked before the API is
   called, so a refused write costs nothing); `overwrite` comes after `...`
   and must be named. Output that fails its check (R or Python that does not
-  parse, tests without `#'` lines, ...) is never written; the error
+  parse, documentation without `#'` lines, ...) is never written; the error
   (`openair_invalid_output`) carries the text in its `output` field.
 * Given a string or URL, every helper returns its result visibly and writes
   nothing; given a file, it returns the output path invisibly.

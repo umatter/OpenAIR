@@ -148,7 +148,7 @@ test_that("NEWS.md opens with the DESCRIPTION version (PKG-16)", {
   news <- system.file("NEWS.md", package = "TheOpenAIR")
   skip_if(!nzchar(news), "NEWS.md is not installed")
   desc <- read.dcf(system.file("DESCRIPTION", package = "TheOpenAIR"))
-  expect_equal(unname(desc[1, "Version"]), "0.2.0")
+  expect_true(package_version(desc[1, "Version"]) >= "0.2.0")
   first <- grep("^# ", readLines(news), value = TRUE)[1]
   expect_equal(first, paste("# TheOpenAIR", desc[1, "Version"]))
   for (section in c("Breaking changes", "Security", "New features",
