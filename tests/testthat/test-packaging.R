@@ -69,3 +69,7 @@ test_that("the package ships no datasets (PKG-21)", {
   lazydata <- getNamespaceInfo(asNamespace("TheOpenAIR"), "lazydata")
   expect_equal(ls(lazydata, all.names = TRUE), character())
 })
+
+test_that("no unused text fixtures are installed (PKG-18)", {
+  expect_equal(system.file("text", package = "TheOpenAIR"), "")
+})

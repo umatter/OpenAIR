@@ -14,9 +14,12 @@
 #' the batch). Empty text gives an empty list.
 #' @author Ulrich Matter umatter@protonmail.com
 #' @examples
-#' data_path <- system.file("text", "lorem.txt", package = "TheOpenAIR")
-#' text_data <- read_text_batches(data_path, batch_size = 2)
-#' length(text_data)
+#' path <- tempfile(fileext = ".txt")
+#' writeLines(c("First line.", "Second line.", "Third line."), path)
+#' batches <- read_text_batches(path, batch_size = 2)
+#' length(batches)
+#' batches[[2]]
+#' unlink(path)
 #' @export
 read_text_batches <- function(text, batch_size = 3500) {
   check_string(text)

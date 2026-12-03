@@ -25,9 +25,12 @@ This function reads a text, a text file or a URL (see \code{\link[=read_text]{re
 lines.
 }
 \examples{
-data_path <- system.file("text", "lorem.txt", package = "TheOpenAIR")
-text_data <- read_text_batches(data_path, batch_size = 2)
-length(text_data)
+path <- tempfile(fileext = ".txt")
+writeLines(c("First line.", "Second line.", "Third line."), path)
+batches <- read_text_batches(path, batch_size = 2)
+length(batches)
+batches[[2]]
+unlink(path)
 }
 \author{
 Ulrich Matter umatter@protonmail.com
