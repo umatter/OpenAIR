@@ -26,7 +26,10 @@ your \verb{~/.Renviron} file, which R reads at startup: add the line
 \code{usethis::edit_r_environ()} or any editor) and restart R. The key then
 stays out of your scripts and your \code{.Rhistory}. Use \code{openai_api_key()} for
 a one-off session, preferably with a key that is not typed into the
-script, e.g. \code{openai_api_key(rstudioapi::askForPassword())}.
+script: in RStudio, e.g. \code{openai_api_key(rstudioapi::askForPassword())}
+(\code{rstudioapi::askForPassword()} fails outside RStudio); elsewhere, e.g.
+\code{openai_api_key(readline("OpenAI API key: "))} in an interactive session,
+though that shows the key as you paste it.
 
 A key is required for the OpenAI API (\code{api.openai.com}); another
 OpenAI-compatible provider set with \code{OPENAI_BASE_URL} may not need one, see
@@ -35,8 +38,10 @@ OpenAI-compatible provider set with \code{OPENAI_BASE_URL} may not need one, see
 \examples{
 \dontrun{
 # Better: put OPENAI_API_KEY=<your key> in ~/.Renviron and restart R.
-# For this session only, without the key in the script:
+# For this session only, without the key in the script (in RStudio):
 openai_api_key(rstudioapi::askForPassword("OpenAI API key"))
+# outside RStudio, in an interactive session:
+openai_api_key(readline("OpenAI API key: "))
 }
 }
 \seealso{
