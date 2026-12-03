@@ -1,9 +1,4 @@
-if (!nchar(Sys.getenv("OPENAI_API_KEY"))==0) {
-  test_that("Entity extraction works", {
-
-        extract_entities(trump)
-
-  })
-} else {
-  skip("API key not set, skipping test.")
-}
+test_that("Entity extraction works (live)", {
+  skip_if_no_live_api()
+  extract_entities(trump)
+})

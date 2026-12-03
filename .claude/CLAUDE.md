@@ -25,12 +25,22 @@ regenerate, never edit them by hand.
 
 ### Tests and the API key
 
-Most tests that call the model wrap their entire body in
-`if (!nchar(Sys.getenv("OPENAI_API_KEY")) == 0) { test_that(...) } else skip(...)`.
-Without a key only the offline tests run (parsers, `read_text`, `count_tokens`, `is_*`,
-`clean_output`, …). With a key set, `test_local()` makes real, billed API calls and its
-results depend on model output. Run with `env -u OPENAI_API_KEY` to stay offline.
-New API-dependent tests should follow the same guard.
+Live API tests are opt-in. Each one calls `skip_if_no_live_api()` (from
+`tests/testthat/helper-mock.R`) first inside its `test_that()`; it skips unless
+`OPENAI_API_KEY` is set **and** `OPENAI_LIVE_TESTS=true`, so a key in `~/.Renviron` alone
+never makes `test_local()` or `rcmdcheck` issue billed calls. Live tests make real, billed
+calls whose results depend on model output; they must never `eval()` model output or run it
+with Python, only check it parses (`is_r()`, `is_python()`) or its structure. Still run with
+`env -u OPENAI_API_KEY` to stay offline.
+
+Prefer offline tests. `helper-mock.R` provides `fake_response()` (a canned chat-completions
+response parsed with `jsonlite::fromJSON(simplifyVector = TRUE)` exactly as
+`chat_completion()` does, so `choices$message` is the nested data.frame real code sees),
+`local_mock_completion(content)` (mocks `chat_completion()` and returns a recorder whose
+`$msgs` holds the messages sent; `sent_prompt(rec)` is the last one's content) and
+`local_no_completion()` (makes any API call fail, for input-validation tests). Test the HTTP
+layer by mocking `httr::POST` (`local_mocked_bindings(POST = ..., .package = "httr")`).
+`withr` is not a dependency: clean up temp files with `on.exit()` inside `test_that()`.
 
 ## Architecture
 

@@ -1,15 +1,5 @@
-if (!nchar(Sys.getenv("OPENAI_API_KEY"))==0) {
-  test_that("High-level inflix chat function works", {
-    
-    # example, start conversation
-    resp <-
-      "Write a CV of a person worthy of joining the OpenAIR team as a developer" %c% 
-      "response_object"
-    resp
-  })
-} else {
-  skip("API key not set, skipping test.")
-}
-
-
-
+test_that("High-level inflix chat function works (live)", {
+  skip_if_no_live_api()
+  resp <- "Say hello in one word." %c% "response_object"
+  expect_type(resp, "list")
+})
