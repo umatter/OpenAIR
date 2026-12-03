@@ -31,19 +31,18 @@ several completions.}
 Depending on the value of the 'output' argument, this function
 returns one of the following:
 \itemize{
-\item "message_to_console": a message containing the response text is printed to
-the console (default).
-\item "message": the response text as a character vector.
-\item "response_object": the full response object from the ChatGPT API.
+\item "message_to_console" (default): the response text is printed to the
+console, and \code{NULL} is returned invisibly.
+\item "message": the response text as a character string.
+\item "response_object": the full response object (see \code{\link[=chat_completion]{chat_completion()}}).
 }
 }
 \description{
 This function starts or continues a chat conversation by adding the user's
 message to the conversation.
 If the conversation does not exist, a new one will be initiated. The response
-can be displayed in the
-console, returned as a character vector, or returned as a full response
-object from the ChatGPT API.
+can be displayed in the console, returned as a character string, or
+returned as the full response object of the API (see \code{\link[=chat_completion]{chat_completion()}}).
 }
 \details{
 The request is built from a copy of the stored conversation. The

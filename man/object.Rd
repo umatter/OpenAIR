@@ -10,8 +10,8 @@ object(response)
 \item{response}{a list object representing the HTTP response}
 }
 \value{
-a data frame with the usage statistics of the API call (how many
-tokens used)
+A character string, the object type of the response
+(\code{"chat.completion"} for the chat completions endpoint).
 }
 \description{
 This function extracts the object data from the parsed HTTP response of an

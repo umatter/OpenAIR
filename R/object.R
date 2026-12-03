@@ -5,8 +5,8 @@
 #' the endpoint).
 #'
 #' @param response a list object representing the HTTP response
-#' @return a data frame with the usage statistics of the API call (how many
-#' tokens used)
+#' @return A character string, the object type of the response
+#' (`"chat.completion"` for the chat completions endpoint).
 #' @author Ulrich Matter umatter@protonmail.com
 #' @export
 #'

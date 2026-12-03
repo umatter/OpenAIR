@@ -7,10 +7,13 @@
 messages(x)
 }
 \arguments{
-\item{x}{A list representing a response object or a chatlog object}
+\item{x}{A response object (the list returned by \code{\link[=chat_completion]{chat_completion()}}) or a
+chatlog object.}
 }
 \value{
-A data.frame containing the messages
+A data.frame of the messages: for a response, the \code{message} column
+of its choices (one row per choice, with columns such as \code{role} and
+\code{content}); for a chatlog, its \code{role} and \code{content} messages.
 }
 \description{
 This function takes a response object or a chatlog object as input and
@@ -19,16 +22,20 @@ extracts and returns the messages from the choices. If the input is a
 chatlog object, the function returns the messages directly.
 }
 \examples{
-\dontrun{
-# Using a response object
-response <- list(choices = list(message = "This is a message."))
-messages_from_response <- messages(response)
-print(messages_from_response)
+# Using a response object, here a hand-built one shaped like the parsed
+# reply of chat_completion()
+response <- list(choices = data.frame(index = 0))
+response$choices$message <- data.frame(role = "assistant",
+  content = "This is a message.")
+messages(response)
 
 # Using a chatlog object
-chatlog_id <- chat("Hello, how are you?")
-chatlog <- get_chatlog(chatlog_id)
-messages_from_chatlog <- messages(chatlog)
-print(messages_from_chatlog)
+cl <- start_chat(chatlog_id = "demo")
+messages(cl)
+
+\dontrun{
+# Using the stored log of a conversation (needs an API key)
+chat("Hello, how are you?", chatlog_id = "demo")
+messages(get_chatlog("demo"))
 }
 }

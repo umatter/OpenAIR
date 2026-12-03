@@ -1,24 +1,22 @@
 #' Initialize a new messages object for OpenAI API chat completions
 #'
-#' This function initializes a new messages object as a template for messages
-#' sent to the OpenAI API https://api.openai.com/v1/chat/completions endpoint.
-#' By default, the template contains a single message from the system to the
-#' user with the initial content "You are a helpful assistant.", but you can
-#' customize the content by specifying a different value for the
-#' "initial_system_content" parameter.
+#' This function initializes a new messages object, a data frame of messages
+#' as sent to the chat completions endpoint by [chat_completion()]. By
+#' default, it holds a single system message with the content "You are a
+#' helpful assistant."; set `initial_role` and `initial_content` for another
+#' message.
 #'
-#' @param initial_role A character string representing the role issueing the
-#' initial content (per default: "system")
-#' @param initial_content A character string representing the initial message
-#' from the system
+#' @param initial_role A character string, the role of the message (default
+#' `"system"`; the API also accepts `"user"`, `"assistant"` and others).
+#' @param initial_content A character string, the content of the message.
 #'
-#' @return A data frame containing a single message from the system to the user,
-#' with columns for the
-#' message role and content.
+#' @return A data frame with one row and the character columns `role` and
+#' `content`.
 #' @author Ulrich Matter umatter@protonmail.com
 #' @examples
-#' messages <- initialize_messages()
-#' messages_custom <- initialize_messages("Hello! How can I assist you today?")
+#' initialize_messages()
+#' initialize_messages(initial_content = "You answer in one sentence.")
+#' initialize_messages("user", "Hello! How can I assist you today?")
 #'
 #' @export
 

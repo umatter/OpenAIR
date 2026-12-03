@@ -10,8 +10,7 @@ created(response)
 \item{response}{a list object representing the HTTP response}
 }
 \value{
-a Date object representing the date-time string of when the response
-was created
+A \code{POSIXct} date-time in UTC, the time the response was created.
 }
 \description{
 This function extracts the date-time string of when the response was created

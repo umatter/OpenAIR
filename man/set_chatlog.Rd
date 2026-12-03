@@ -11,23 +11,23 @@ set_chatlog(
 )
 }
 \arguments{
-\item{initial_role}{A character string representing the role issueing the
-initial content (per default: "system")}
+\item{initial_role}{A character string, the role of the initial message
+(default \code{"system"}).}
 
-\item{initial_content}{A character string representing the initial message
-from the system}
+\item{initial_content}{A character string, the content of the initial
+message.}
 
 \item{chatlog_id}{A character string representing the ID of this
 conversation. Per default, this will be set automatically.}
 }
 \value{
-A new chatlog object
+A new chatlog object, also stored under its \code{chatlog_id}.
 }
 \description{
 This function sets up a new chatlog object for a conversation.
 }
 \examples{
-chat <- set_chatlog("Welcome to our chat!")
-is_chatlog(chat)
-chat
+cl <- set_chatlog(initial_content = "Welcome to our chat!")
+is_chatlog(cl)
+cl@messages
 }

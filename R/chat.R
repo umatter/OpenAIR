@@ -3,9 +3,8 @@
 #' This function starts or continues a chat conversation by adding the user's
 #' message to the conversation.
 #' If the conversation does not exist, a new one will be initiated. The response
-#' can be displayed in the
-#' console, returned as a character vector, or returned as a full response
-#' object from the ChatGPT API.
+#' can be displayed in the console, returned as a character string, or
+#' returned as the full response object of the API (see [chat_completion()]).
 #'
 #' @param message A character string representing the message to be added to the
 #' chat conversation.
@@ -37,10 +36,10 @@
 #'
 #' @return Depending on the value of the 'output' argument, this function
 #' returns one of the following:
-#' * "message_to_console": a message containing the response text is printed to
-#' the console (default).
-#' * "message": the response text as a character vector.
-#' * "response_object": the full response object from the ChatGPT API.
+#' * "message_to_console" (default): the response text is printed to the
+#'   console, and `NULL` is returned invisibly.
+#' * "message": the response text as a character string.
+#' * "response_object": the full response object (see [chat_completion()]).
 #'
 #' @examples
 #' \dontrun{

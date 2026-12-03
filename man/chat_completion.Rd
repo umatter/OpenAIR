@@ -122,7 +122,7 @@ Any other value stops before the request.
 
 \examples{
 \dontrun{
-openai_api_key("your_api_key_here")
+# needs an API key, see openai_api_key()
 msgs_df <- data.frame(
   role = c(
     "system",

@@ -5,8 +5,7 @@
 #' OpenAI chat completions endpoint.
 #'
 #' @param response a list object representing the HTTP response
-#' @return a Date object representing the date-time string of when the response
-#' was created
+#' @return A `POSIXct` date-time in UTC, the time the response was created.
 #'
 #' @author Ulrich Matter umatter@protonmail.com
 #' @export

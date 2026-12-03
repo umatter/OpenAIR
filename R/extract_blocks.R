@@ -12,35 +12,19 @@
 #'
 #'
 #' @examples
-#' \dontrun{
-#' # Example 1: Extract 'code' blocks
 #' blocks <- list(
 #'   list(type = "text", content = "Hello world!"),
 #'   list(type = "code", content = "print('Hello world!')")
 #' )
-#' extract_blocks(blocks, "code")
-#' # Output:
-#' # [[1]]
-#' # $type
-#' # [1] "code"
-#' #
-#' # $content
-#' # [1] "print('Hello world!')"
 #'
-#' # Example 2: Extract 'text' blocks
-#' blocks <- list(
-#'   list(type = "text", content = "Hello world!"),
-#'   list(type = "code", content = "print('Hello world!')")
-#' )
+#' # Extract the 'code' blocks
+#' extract_blocks(blocks, "code")
+#'
+#' # Extract the 'text' blocks
 #' extract_blocks(blocks, "text")
-#' # Output:
-#' # [[1]]
-#' # $type
-#' # [1] "text"
-#' #
-#' # $content
-#' # [1] "Hello world!"
-#' }
+#'
+#' # The blocks of a parsed reply
+#' extract_blocks(parse_response("Try:\n```r\nx <- 1\n```"), "code")
 #' @export
 extract_blocks <- function(block_list, block_type) {
   # skip anything without a type instead of failing on it (TEXT-15)

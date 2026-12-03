@@ -12,11 +12,11 @@ start_chat(
 )
 }
 \arguments{
-\item{initial_role}{A character string representing the role issueing the
-initial content (per default: "system")}
+\item{initial_role}{A character string, the role of the initial message
+(default \code{"system"}).}
 
-\item{initial_content}{A character string representing the initial message
-from the system}
+\item{initial_content}{A character string, the content of the initial
+message.}
 
 \item{show}{Logical, if TRUE, the current chat log is displayed via View().
 Default is FALSE.}
@@ -25,19 +25,24 @@ Default is FALSE.}
 conversation. Per default, this will be set automatically.}
 }
 \value{
-A character string indicating the name of the log environment
-created for the chat session.
+The new chatlog object (an S4 object of class \code{chatlog}), whose
+\code{chatlog_id} slot holds the id it is stored under.
 }
 \description{
-This function starts a new chat session by initializing a messages object
-with an initial system message, creating a new log environment to store the
-messages, and adding the messages object to the log environment.
+This function starts a new chat session: it creates a chatlog with one
+initial message (by default the system message "You are a helpful
+assistant.") and stores it under \code{chatlog_id}, replacing a chatlog stored
+there before. Continue the conversation with
+\code{chat(..., chatlog_id = chatlog_id)}.
 }
 \examples{
 # Start a new chat session with the default system message
-chatlog_id <- start_chat()
+cl <- start_chat()
+cl@chatlog_id
 
-# Start a new chat session with a custom system message
-chatlog_id <- start_chat("How can I assist you today?")
+# Start a named chat session with a custom system message
+cl <- start_chat(initial_content = "You answer in one sentence.",
+  chatlog_id = "demo")
+cl@messages
 
 }
