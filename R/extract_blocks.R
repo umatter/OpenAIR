@@ -1,9 +1,12 @@
 #' Extract blocks of a specified type from a list of blocks
 #'
-#' @param block_list A list of blocks
-#' @param block_type The type of blocks to be extracted
+#' @param block_list A list of blocks, such as the output of
+#'   [parse_response()].
+#' @param block_type The type of blocks to be extracted, e.g. "code" or
+#'   "text"; a character vector extracts blocks of any of the given types.
 #'
-#' @return A list of blocks of the specified type
+#' @return A list of the blocks of the specified type, in their original
+#'   order. Elements that are not lists or have no type are skipped.
 #'
 #' @author Jonathan Chassot
 #'
@@ -40,16 +43,9 @@
 #' }
 #' @export
 extract_blocks <- function(block_list, block_type) {
-    # Extract the blocks of the specified type
-    blocks <- lapply(block_list, function(x) {
-        if (x$type == block_type) {
-        x
-        } else {
-        NULL
-        }
-    })
-    # Remove the NULL elements
-    blocks <- blocks[!sapply(blocks, is.null)]
-    # Return the blocks
-    return(blocks)
+  # skip anything without a type instead of failing on it (TEXT-15)
+  blocks <- Filter(function(x) {
+    is.list(x) && isTRUE(any(x$type %in% block_type))
+  }, block_list)
+  unname(blocks)
 }
