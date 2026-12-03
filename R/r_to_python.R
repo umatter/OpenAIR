@@ -51,8 +51,8 @@ r_to_python <- function(r, ...) {
 
   output <- gsub("^python", "", output)
 
-  # validate output
-  if (is_python(output) == FALSE) {
+  # validate output (NA means it could not be checked, e.g. no Python)
+  if (isFALSE(is_python(output))) {
     cli::cli_alert_warning(paste0("The conversion from R to Python has ",
     "potentially resulted in invalid Python code. Please verify the output ",
     "code carefully!"))
