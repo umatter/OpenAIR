@@ -43,9 +43,14 @@ test_that("chat() rejects an unknown output mode before any API call", {
 })
 
 test_that("%c% chats on the current chat", {
-  had_current <- exists(".__CURRENTCHAT__", envir = OpenAIR_env)
-  skip_if(had_current, "a current chat exists")
-  on.exit(drop_chatlog(".__CURRENTCHAT__"), add = TRUE)
+  # set aside a current chat left by an earlier (e.g. live) test, restore it
+  current <- ".__CURRENTCHAT__"
+  if (exists(current, envir = OpenAIR_env, inherits = FALSE)) {
+    saved <- get(current, envir = OpenAIR_env)
+    on.exit(assign(current, saved, envir = OpenAIR_env), add = TRUE)
+  }
+  drop_chatlog(current)
+  on.exit(drop_chatlog(current), add = TRUE, after = FALSE)
   local_mock_completion("infix reply")
   expect_equal("Hi" %c% "message", "infix reply")
 })
