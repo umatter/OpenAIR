@@ -386,6 +386,9 @@ test_that("chat_completion() checks msgs before any request (CORE-12)", {
     data.frame(user = "x"),
     data.frame(role = character(0), content = character(0)),
     data.frame(role = NA_character_, content = "x"),
+    data.frame(role = "user", content = NA),
+    data.frame(role = c("system", "user"), content = c("s", NA)),
+    data.frame(role = "assistant", content = NA_character_),
     c("a", "b"),
     NA_character_,
     42
@@ -393,6 +396,23 @@ test_that("chat_completion() checks msgs before any request (CORE-12)", {
   for (msgs in bad) {
     expect_error(chat_completion(msgs), "`msgs` must be", fixed = TRUE)
   }
+})
+
+test_that("NA content is sent only on an assistant call turn (CORE-12)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_retry()
+  # an assistant row of a log with a function_call or tool_calls column may
+  # have no content (the API allows it there)
+  msgs <- data.frame(role = c("user", "assistant"), content = c("q", NA),
+    function_call = c(NA, "f"))
+  chat_completion(msgs)
+  expect_equal(rec$calls, 1L)
+  # anywhere else it is an error before the request
+  msgs$role[2] <- "user"
+  expect_error(chat_completion(msgs), "`msgs` must be", fixed = TRUE)
+  expect_equal(rec$calls, 1L)
 })
 
 test_that("a single string is sent as one user message (CORE-12)", {
@@ -485,6 +505,13 @@ test_that("a key sent over http to another host warns once (SEC-4)", {
     Sys.setenv(OPENAI_BASE_URL = url)
     expect_no_warning(chat_completion(one_msg()))
   }
+  # a base URL without a scheme goes out as http (libcurl's guess)
+  OpenAIR_state$insecure_hosts <- NULL
+  Sys.setenv(OPENAI_BASE_URL = "noscheme.example.net/v1")
+  expect_warning(chat_completion(one_msg()), "noscheme.example.net",
+    class = "openair_insecure_url")
+  Sys.setenv(OPENAI_BASE_URL = "localhost:11434/v1")
+  expect_no_warning(chat_completion(one_msg()))
   OpenAIR_state$insecure_hosts <- NULL
   Sys.setenv(OPENAI_BASE_URL = "http://other.example.com/v1",
     OPENAI_API_KEY = "")

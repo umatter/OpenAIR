@@ -89,9 +89,12 @@ through environment variables, read by internal helpers at the bottom of `R/chat
 OpenAI-compatible provider, default `https://api.openai.com/v1`; a trailing `/chat/completions` is
 stripped, `chat_endpoint()`) and `OPENAI_MODEL` (default `gpt-5.4-mini`, `default_model()`).
 `api_key_for()` requires a key only for `api.openai.com` (else `openair_missing_key`); other hosts
-get no `Authorization` header without one, and a key sent over plain `http` to a non-local host
-warns once per host (`openair_insecure_url`, hosts in `OpenAIR_state$insecure_hosts`). `msgs` is
-checked by `request_messages()` (CORE-12; a single string is one user message) and the body is
+get no `Authorization` header without one, and a key sent over plain `http` (or a base URL without
+a scheme, which libcurl sends as http) to a non-local host warns once per host
+(`openair_insecure_url`, hosts in `OpenAIR_state$insecure_hosts`). `msgs` is checked by
+`request_messages()` (CORE-12; a single string is one user message; NA role is refused, NA
+content too except on assistant rows of a log with a `function_call`/`tool_calls` column, since
+jsonlite drops NA keys) and the body is
 `toJSON(digits = NA)` (CORE-11). The `functions` argument is only accepted for a hard-coded list of
 `-0613` models.
 

@@ -2,8 +2,9 @@
 #'
 #' This function generates natural language text in a conversational style using
 #' the OpenAI API's chat endpoint. It takes a series of chat messages as input,
-#' either as a data.frame or a chatlog object, and generates a text completion
-#' based on the conversation history and the specified model parameters.
+#' as a data.frame, a chatlog object or a single string, and generates a text
+#' completion based on the conversation history and the specified model
+#' parameters.
 #'
 #' @section Configuration:
 #' Three environment variables configure the request; each counts as unset
@@ -17,20 +18,24 @@
 #'   `https://api.openai.com/v1`. Set it (e.g. to
 #'   `https://openrouter.ai/api/v1`) to use another OpenAI-compatible
 #'   provider. A trailing `/` or `/chat/completions` is accepted. A key sent
-#'   over plain `http://` to a host other than `localhost`, `127.0.0.1` or
-#'   `::1` gives a warning, once per host and session.
+#'   over plain `http://` (or with a URL without a scheme, which is sent as
+#'   `http://`) to a host other than `localhost`, `127.0.0.1` or `::1` gives
+#'   a warning, once per host and session.
 #' * `OPENAI_MODEL`: the default for `model`.
 #'
 #' @param msgs The chat history to generate text from: a data.frame with the
 #' columns `role` and `content` (one row per message, at least one row; other
 #' columns, such as `name`, are sent as they are), a chatlog object, or a
-#' single character string, which is sent as one user message. Anything else
-#' stops before the request.
+#' single character string, which is sent as one user message. Every row
+#' needs a `role`, and a `content` unless it is an assistant turn of a log
+#' with a `function_call` or `tool_calls` column. Anything else stops before
+#' the request.
 #' @param functions An optional list of functions to use for the function call.
 #' @param function_call An optional list specifying the function call to use.
 #' @param model A character string specifying the ID of the model to use.
-#' The default value is the environment variable `OPENAI_MODEL` if set,
-#' otherwise "gpt-5.4-mini".
+#' The default, `default_model()` (internal, not exported), is the
+#' environment variable `OPENAI_MODEL` if it is set and not blank, otherwise
+#' "gpt-5.4-mini".
 #' @param temperature An optional numeric scalar specifying the sampling
 #' temperature to use.
 #' @param max_tokens An optional integer scalar specifying the maximum number of
@@ -301,13 +306,25 @@ request_messages <- function(msgs) {
     msgs <- initialize_messages(initial_role = "user", initial_content = msgs)
   }
   ok <- is.data.frame(msgs) && all(c("role", "content") %in% names(msgs)) &&
-    nrow(msgs) > 0 && !anyNA(msgs$role)
+    nrow(msgs) > 0 && !anyNA(msgs$role) && content_ok(msgs)
   if (!ok) {
     stop("`msgs` must be a data.frame with the columns 'role' and ",
       "'content' and at least one row, a chatlog, or a single character ",
-      "string.", call. = FALSE)
+      "string. Every message needs a role, and content unless it is an ",
+      "assistant turn of a log with a 'function_call' or 'tool_calls' ",
+      "column.", call. = FALSE)
   }
   msgs
+}
+
+# NA content is left out of the JSON message, so it is allowed only where the
+# API accepts a message without content: an assistant turn of a log that
+# carries function or tool calls (CORE-12).
+content_ok <- function(msgs) {
+  missing <- is.na(msgs$content)
+  if (!any(missing)) return(TRUE)
+  calls <- any(c("function_call", "tool_calls") %in% names(msgs))
+  calls && all(msgs$role[missing] %in% "assistant")
 }
 
 # The value of a configuration environment variable, trimmed; `default` when
@@ -364,7 +381,8 @@ is_local_host <- function(host) {
 # trimmed. Without one, a request to api.openai.com stops with
 # "openair_missing_key"; any other provider gets "" (no Authorization header).
 # A key that would go over plain http to a host that is not local warns, once
-# per host and session.
+# per host and session; a URL without a scheme counts as http, since libcurl
+# sends it as http.
 api_key_for <- function(endpoint) {
   api_key <- env_setting("OPENAI_API_KEY")
   host <- url_host(endpoint)
@@ -376,12 +394,13 @@ api_key_for <- function(endpoint) {
     }
     return("")
   }
-  if (identical(url_scheme(endpoint), "http") && !is_local_host(host) &&
+  if (url_scheme(endpoint) %in% c("http", "") && !is_local_host(host) &&
       !host %in% OpenAIR_state$insecure_hosts) {
     OpenAIR_state$insecure_hosts <- c(OpenAIR_state$insecure_hosts, host)
     warning(structure(
       class = c("openair_insecure_url", "warning", "condition"),
-      list(message = paste0("OPENAI_BASE_URL uses plain http: your API key ",
+      list(message = paste0("OPENAI_BASE_URL uses plain http (or no ",
+        "scheme, which is sent as http): your API key ",
         "is sent unencrypted to ", host, ". Use https unless the network ",
         "is trusted. (Shown once per host and session.)"),
         call = NULL)
