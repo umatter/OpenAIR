@@ -76,17 +76,9 @@ helper_cases <- list(
     invalid = NULL)
 )
 
-# write_test() opens the test file with file.edit() in interactive sessions;
-# keep that off screen.
-local_no_editor <- function(env = parent.frame()) {
-  old <- options(editor = function(...) invisible(NULL))
-  do.call(on.exit, list(substitute(options(old), list(old = old)), add = TRUE),
-    envir = env)
-}
-
 for (case in helper_cases) {
   test_that(paste0(case$name, " writes a sibling file and returns its path (HELP-8)"), {
-    local_no_editor()
+    local_editor_recorder()
     dir <- new_temp_dir()
     on.exit(unlink(dir, recursive = TRUE), add = TRUE)
     input <- file.path(dir, case$input)
@@ -102,7 +94,7 @@ for (case in helper_cases) {
   })
 
   test_that(paste0(case$name, " refuses to overwrite before any API call (HELP-8)"), {
-    local_no_editor()
+    local_editor_recorder()
     dir <- new_temp_dir()
     on.exit(unlink(dir, recursive = TRUE), add = TRUE)
     input <- file.path(dir, case$input)
@@ -117,7 +109,7 @@ for (case in helper_cases) {
   })
 
   test_that(paste0(case$name, " overwrites with overwrite = TRUE (HELP-8)"), {
-    local_no_editor()
+    local_editor_recorder()
     dir <- new_temp_dir()
     on.exit(unlink(dir, recursive = TRUE), add = TRUE)
     input <- file.path(dir, case$input)
@@ -282,7 +274,7 @@ for (case in helper_cases) {
   for (reason in c("length", "content_filter")) {
     test_that(paste0(case$name, " never writes a reply with finish_reason ",
       reason, " (HELP-9)"), {
-      local_no_editor()
+      local_editor_recorder()
       dir <- new_temp_dir()
       on.exit(unlink(dir, recursive = TRUE), add = TRUE)
       input <- file.path(dir, case$input)
@@ -300,7 +292,7 @@ for (case in helper_cases) {
 
   test_that(paste0(case$name, " does not return a truncated conversion of ",
     "literal input (HELP-9)"), {
-    local_no_editor()
+    local_editor_recorder()
     local_mock_completion(case$reply, finish_reason = "length")
     expect_error(suppressMessages(case$fun(case$src)),
       "finish_reason \"length\"", class = "openair_incomplete_response")

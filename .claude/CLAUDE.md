@@ -42,7 +42,9 @@ response parsed with `jsonlite::fromJSON(simplifyVector = TRUE)` exactly as
 `local_no_completion()` (makes any API call fail, for input-validation tests),
 `local_write_code_mocks(lines, interactive, rstudio)` (for `write_code()`/`edit_code()`: makes
 the internal `is_interactive()` return `interactive` (default `TRUE`), feeds `read_line()`,
-stubs `rstudioapi::isAvailable()` (returns `rstudio`) and records `navigateToFile()`) and `skip_if_no_python()` (skips unless an interpreter is
+stubs `rstudioapi::isAvailable()` (returns `rstudio`) and records `navigateToFile()`),
+`local_editor_recorder(interactive = FALSE)` (for `write_test()`: pins `is_interactive()` and
+records `file.edit()` calls in `$opened` instead of opening an editor) and `skip_if_no_python()` (skips unless an interpreter is
 found and parses code). It also marks `is_python()`'s missing-interpreter warning as given,
 so offline results do not depend on Python being installed. Test the HTTP
 layer by mocking `httr::RETRY`, the one HTTP verb `chat_completion()` calls:
@@ -161,7 +163,7 @@ validation → `deliver_output()`:
    `openair_invalid_output`); literal input returns the documented code. `write_test()`
    (HELP-12, `test_file_path()`) writes `tests/testthat/test-<name>.R` when the input sits in a
    package's `R/` (a `DESCRIPTION` one level up; the directory is created), else a sibling
-   `test-<name>.R`, and opens it with `file.edit()` only if `interactive()`; its output is
+   `test-<name>.R`, and opens it with `file.edit()` only if `is_interactive()`; its output is
    cleaned and must parse (HELP-5). `extract_entities()` (HELP-6, HELP-13) sends each batch
    (its own lines joined with `"\n"`) through `run_template()` and reads every cleaned reply
    with `utils::read.csv(text = )` in `parse_entities()`, never as a path; a reply without

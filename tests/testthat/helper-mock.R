@@ -244,3 +244,21 @@ local_write_code_mocks <- function(lines = c("make x", "GO!"),
   )
   rec
 }
+
+# Pin whether the session counts as interactive (the internal
+# is_interactive(), FALSE by default) and record utils::file.edit() calls: the
+# editor option stores the file in the recorder's $opened instead of opening an
+# editor. For write_test(), which opens its test file in interactive sessions.
+local_editor_recorder <- function(interactive = FALSE, env = parent.frame()) {
+  rec <- new.env(parent = emptyenv())
+  rec$opened <- character(0)
+  testthat::local_mocked_bindings(is_interactive = function() interactive,
+    .env = env)
+  old <- options(editor = function(file, ...) {
+    rec$opened <- c(rec$opened, file)
+    invisible(NULL)
+  })
+  do.call(on.exit, list(substitute(options(old), list(old = old)), add = TRUE),
+    envir = env)
+  rec
+}

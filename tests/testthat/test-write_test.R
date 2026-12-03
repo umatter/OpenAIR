@@ -13,25 +13,12 @@ test_that("write_test returns character for valid input (live)", {
   expect_type(result, "character")
 })
 
-# A recorder for utils::file.edit(): the editor option is called with the
-# file instead of opening an editor.
-local_editor_recorder <- function(env = parent.frame()) {
-  rec <- new.env(parent = emptyenv())
-  rec$opened <- character(0)
-  old <- options(editor = function(file, ...) {
-    rec$opened <- c(rec$opened, file)
-    invisible(NULL)
-  })
-  do.call(on.exit, list(substitute(options(old), list(old = old)), add = TRUE),
-    envir = env)
-  rec
-}
-
 test_that("write_test writes the code without its fences (HELP-5)", {
   dir <- new_temp_dir()
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   input <- file.path(dir, "foo.R")
   writeLines("foo <- function(x) x + 1", input)
+  local_editor_recorder()
   local_mock_completion(
     "```r\ntest_that('foo adds one', {\n  expect_equal(foo(1), 2)\n})\n```")
   path <- suppressMessages(write_test(input))
@@ -52,6 +39,7 @@ test_that("write_test refuses to write tests that do not parse (HELP-5)", {
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   input <- file.path(dir, "foo.R")
   writeLines("foo <- function(x) x + 1", input)
+  local_editor_recorder()
   local_mock_completion("test_that('foo', {\n  expect_equal(foo(1), 2)\n")
   err <- tryCatch(suppressMessages(write_test(input)), error = identity)
   expect_s3_class(err, "openair_invalid_output")
@@ -65,6 +53,7 @@ test_that("write_test puts a package's tests in tests/testthat (HELP-12)", {
   dir.create(file.path(pkg, "R"))
   input <- file.path(pkg, "R", "foo.R")
   writeLines("foo <- function(x) x + 1", input)
+  local_editor_recorder()
   local_mock_completion("test_that('foo', expect_equal(foo(1), 2))")
 
   path <- suppressMessages(write_test(input))
@@ -87,6 +76,7 @@ test_that("write_test writes test-<name>.R next to a file outside a package (HEL
   dir.create(file.path(dir, "R"))
   input <- file.path(dir, "R", "bar.R")
   writeLines("bar <- function(x) x", input)
+  local_editor_recorder()
   local_mock_completion("test_that('bar', expect_equal(bar(1), 1))")
 
   path <- suppressMessages(write_test(input))
@@ -106,4 +96,22 @@ test_that("write_test returns the path invisibly and opens no editor when not in
   expect_false(res$visible)
   expect_equal(res$value, file.path(dir, "test-baz.R"))
   expect_length(ed$opened, 0)
+})
+
+test_that("write_test opens the test file it wrote in an interactive session (HELP-12)", {
+  dir <- new_temp_dir()
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  input <- file.path(dir, "qux.R")
+  writeLines("qux <- function(x) x", input)
+  local_mock_completion("test_that('qux', expect_equal(qux(1), 1))")
+  ed <- local_editor_recorder(interactive = TRUE)
+
+  path <- suppressMessages(write_test(input))
+  expect_equal(path, file.path(dir, "test-qux.R"))
+  expect_equal(ed$opened, path)
+
+  # literal input writes nothing and opens nothing
+  out <- suppressMessages(write_test("qux <- function(x) x"))
+  expect_type(out, "character")
+  expect_equal(ed$opened, path)
 })

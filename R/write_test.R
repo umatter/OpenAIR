@@ -64,7 +64,7 @@ write_test <- function(file, ..., overwrite = FALSE) {
   }
   path <- deliver_output(output, input$file, NULL, output_file = test_file,
     overwrite = overwrite, valid = valid, what = "test code")
-  if (interactive()) {
+  if (is_interactive()) {
     utils::file.edit(path)
   }
   invisible(path)
