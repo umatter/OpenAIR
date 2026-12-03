@@ -1,83 +1,97 @@
-
-# OpenAIR <a href="http://openair-lib.org/"><img src="man/figures/logo.png" align="right" height="138" /></a>
+# TheOpenAIR <a href="https://openair-lib.org"><img src="man/figures/logo.png" align="right" height="138" /></a>
 
   <!-- badges: start -->
+  [![CRAN status](https://www.r-pkg.org/badges/version/TheOpenAIR)](https://CRAN.R-project.org/package=TheOpenAIR)
   [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
   [![R-CMD-check](https://github.com/umatter/OpenAIR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/umatter/OpenAIR/actions/workflows/R-CMD-check.yaml)
   <!-- badges: end -->
 
-Integrate OpenAI's GPT models into your R workflows.
-
-
+Integrate large language models into your R workflows through the chat
+completions API of OpenAI or of any OpenAI-compatible provider.
 
 ## Installation
 
-You can install the development version of TheOpenAIR from [GitHub](https://github.com/) with:
+Install the released version of TheOpenAIR from [CRAN](https://CRAN.R-project.org/package=TheOpenAIR):
 
 ``` r
-# install.packages("devtools")
-devtools::install_github("umatter/OpenAIR")
+install.packages("TheOpenAIR")
 ```
+
+or the development version from [GitHub](https://github.com/umatter/OpenAIR):
+
+``` r
+# install.packages("remotes")
+remotes::install_github("umatter/OpenAIR")
+```
+
+## Configuration
+
+TheOpenAIR is configured through three environment variables:
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `OPENAI_API_KEY` | Your API key, sent with every request. | none (required) |
+| `OPENAI_BASE_URL` | The API to talk to: any OpenAI-compatible provider, e.g. `https://openrouter.ai/api/v1`. | `https://api.openai.com/v1` |
+| `OPENAI_MODEL` | The model used when a call does not name one. | `"gpt-5.4-mini"` |
+
+Set the key for the current session with `openai_api_key()`:
+
+``` r
+library("TheOpenAIR")
+openai_api_key("YOUR-API-KEY")
+```
+
+To keep the settings across sessions, put them in your `~/.Renviron` file
+(for example with `usethis::edit_r_environ()`) and restart R:
+
+```
+OPENAI_API_KEY=YOUR-API-KEY
+OPENAI_MODEL=gpt-5.4-mini
+```
+
+A single call can use another model with its `model` argument, e.g.
+`chat("Hello!", model = "gpt-5.4")`; `chat()`, `regenerate()` and the helper functions
+pass it on to `chat_completion()`. Requests time out after 120 seconds and are
+tried up to three times; see `?chat_completion` for the options that change
+this.
 
 ## Usage
 
-To use the package, you'll need to have an OpenAI API key. You can sign up for an API key [here](https://platform.openai.com/signup/). Once you have your API key, you can start using *TheOpenAIR*:
-
-``` r
-# load the package
-library("TheOpenAIR")
-
-# register your api key
-openai_api_key("YOUR-API-KEY")
-
-```
-
-Then, you can start chatting with the model. The simplest way of interacting with ChatGPT is the `chat()`-function. Using it is essentially the same as interacting with ChatGPT via the web GUI (https://chat.openai.com/chat).
+The simplest way of interacting with a model is `chat()`. It keeps the
+conversation, so a follow-up question can refer to the earlier answers:
 
 ```r
-# use chat() to interact with ChatGPT through the R console
-chat("Write a 100 words essay on why TheOpenAIR, 
-an R package to integrate GPT models into your R workflows is fantastic. 
-Write it in the style of product launches moderated by Steve Jobs.")
+chat("In two sentences, what is the tidyverse?")
+chat("Now say it in ten words.")
 ```
 
-```
-Ladies and gentlemen, let me introduce you to TheOpenAIR, the latest and greatest addition to the R community. Thanks to TheOpenAIR, you can now integrate the cutting-edge GPT models right into your R workflows, unlocking a world of possibilities for predictive modeling and natural language processing. Whether you're an experienced data scientist or a newcomer to the field, TheOpenAIR makes it easier than ever to create powerful models that generate high-quality text. From business applications to academic research, TheOpenAIR has the power to transform the way we work with language data. So what are you waiting for? Join the excitement and embrace the future of data science with TheOpenAIR!
-```
-
-```r
-chat("Now shorten the essay to 30 words.")
-```
-
-```
-TheOpenAIR - unleash the full power of GPT models in R workflows.
-```
- 
-`chat()` is primarily useful for interactive mode. For writing short scripts and developing functions based on TheOpenAIR, the infix function `%c%` provides an alternative syntax to send messages to the model and indicate what output format is required.
+`chat()` is primarily useful in interactive mode. For short scripts and
+functions built on TheOpenAIR, the infix operator `%c%` sends a message in the
+same conversation and says which output you want: `"message_to_console"`,
+`"message"` (the reply as a character string) or `"response_object"` (the full
+response).
 
 ```r
-# output to console
-"Remove all numeric characters from '5XC-2a09ujnap9o2q0MP'" %c% "message_to_console"
-```
-
-```
-The string without numeric characters would be 'XC-aujnapqMP'.
-```
-
-```r
-# return the message as a string
-resp <- 
-"Remove all numeric characters from '5XC-2a09ujnap9o2q0MP'
-In your response, only provide what remains from the string" %c%
-"message" 
+resp <-
+"Remove all numeric characters from '5XC-2a09ujnap9o2q0MP'.
+In your response, only provide what remains from the string." %c%
+"message"
 
 resp
+#> [1] "XC-aujnapqMP"
 ```
 
-```
-[1] "XC-aujnapoqMP"
-```
+(Replies come from the model and vary between calls.)
+
+Beyond chatting, the package has helpers for common tasks, among them
+`python_to_r()`, `r_to_python()`, `java_to_r()`, `refactor()`,
+`add_roxygen()`, `write_test()`, `nested_to_pipe()`, `extract_entities()` and
+`references_to_bibtex()`. Each takes a character string, a file path or a URL;
+given a file, it writes its result to a new file next to the input. See the
+[function reference](https://openair-lib.org/reference/index.html).
 
 ## Code of Conduct
 
-For information about our code of conduct, please see the [Code of Conduct](https://openair-lib.org/CODE_OF_CONDUCT.html) page.
+Please note that this project is released with a
+[Contributor Code of Conduct](https://openair-lib.org/CODE_OF_CONDUCT.html).
+By participating in this project you agree to abide by its terms.
