@@ -17,10 +17,12 @@ are "message_to_console", "message", or "response_object". Default is
 \value{
 Depending on the value of the 'output' argument, this function
 returns one of the following:
-* "message_to_console": a message containing the response text to be
+\itemize{
+\item "message_to_console": a message containing the response text to be
 printed to the console.
-* "message": the response text as a character vector.
-* "response_object": the full response object from the ChatGPT API.
+\item "message": the response text as a character vector.
+\item "response_object": the full response object from the ChatGPT API.
+}
 }
 \description{
 This function sends a message to the ChatGPT API using the 'chat()' function

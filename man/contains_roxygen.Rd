@@ -13,13 +13,13 @@ vector with more than one element is treated as the lines of one text.
 Windows (CRLF) line endings are accepted.}
 }
 \value{
-A single `TRUE` or `FALSE` indicating whether the input contains
-  Roxygen2 documentation. Non-character input, `NA` elements and empty or
-  blank strings return `FALSE`.
+A single \code{TRUE} or \code{FALSE} indicating whether the input contains
+Roxygen2 documentation. Non-character input, \code{NA} elements and empty or
+blank strings return \code{FALSE}.
 }
 \description{
 This function reads a text file or a character string and returns TRUE if it
-contains Roxygen2 documentation, that is, a line starting with `#'`
+contains Roxygen2 documentation, that is, a line starting with \verb{#'}
 (indentation allowed).
 }
 \examples{

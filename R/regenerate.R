@@ -10,7 +10,7 @@
 #' arrived: if the request fails, the old reply is kept.
 #'
 #' @param chatlog_id A character string specifying the ID of the chatlog
-#' (default: '.__CURRENTCHAT__')
+#' (default: `".__CURRENTCHAT__"`)
 #' @param output A character string specifying the output format. Options are
 #' 'message_to_console', 'message', or 'response_object'
 #' (default: 'message_to_console')

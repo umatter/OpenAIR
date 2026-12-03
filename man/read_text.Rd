@@ -12,8 +12,8 @@ a text file, or an http(s) URL.}
 }
 \value{
 A tibble containing the converted text in tidy-text format,
-with columns `text`, `file` (the path or URL, or `"character string"` for
-literal text), `line` and `batch_index` (always 1).
+with columns \code{text}, \code{file} (the path or URL, or \code{"character string"} for
+literal text), \code{line} and \code{batch_index} (always 1).
 }
 \description{
 This function takes a character string, a path to a text file or a URL as
@@ -22,17 +22,19 @@ row for each line of the input text, along with the file name, and line
 number.
 }
 \details{
-`text` is read as follows:
-* text containing a newline is literal text;
-* the path of an existing regular file (not a directory) is read from the
-  file;
-* an `http://` or `https://` URL is downloaded (with the timeout of the
-  `TheOpenAIR.timeout` option, default 120 seconds; an HTTP error status is
-  an error);
-* anything else is literal text. A string that looks like a file path (no
-  spaces and a common file extension such as `.R`, `.py` or `.txt`) but does
-  not exist, or that names a directory, gives a warning, so that a mistyped
-  path is not silently used as the text.
+\code{text} is read as follows:
+\itemize{
+\item text containing a newline is literal text;
+\item the path of an existing regular file (not a directory) is read from the
+file;
+\item an \verb{http://} or \verb{https://} URL is downloaded (with the timeout of the
+\code{TheOpenAIR.timeout} option, default 120 seconds; an HTTP error status is
+an error);
+\item anything else is literal text. A string that looks like a file path (no
+spaces and a common file extension such as \code{.R}, \code{.py} or \code{.txt}) but does
+not exist, or that names a directory, gives a warning, so that a mistyped
+path is not silently used as the text.
+}
 }
 \examples{
 read_text("Hello, how are you?")

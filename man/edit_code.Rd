@@ -11,9 +11,9 @@ edit_code(filename, chatlog_id = NULL, ...)
 containing the code to be edited.}
 
 \item{chatlog_id}{An optional character string, the ID of the chatlog that
-keeps the conversation history. The default, `NULL`, uses one session per
+keeps the conversation history. The default, \code{NULL}, uses one session per
 file, keyed by the file's normalized path, so other files are never sent
-along, and a session started by [write_code()] on the same file continues.}
+along, and a session started by \code{\link[=write_code]{write_code()}} on the same file continues.}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 }
@@ -21,7 +21,7 @@ along, and a session started by [write_code()] on the same file continues.}
 Returns the name of the file containing the modified code.
 }
 \description{
-The `edit_code` function prompts the user to provide a plain English
+The \code{edit_code} function prompts the user to provide a plain English
 description of how the code in a given file should be modified. The function
 then generates the modified code based on the user's input and writes it back
 to the specified file. Only code is written: the code block of the reply, or
@@ -29,9 +29,9 @@ a reply without one that is entirely R code. If neither is returned (e.g. code
 lines mixed with prose), the file is left unchanged.
 }
 \details{
-`edit_code()` is interactive: it reads the instructions from the console, and
-in a non-interactive session (e.g. `Rscript`) it stops at once with an error
-of class `openair_not_interactive`. In RStudio the file is shown in the
+\code{edit_code()} is interactive: it reads the instructions from the console, and
+in a non-interactive session (e.g. \code{Rscript}) it stops at once with an error
+of class \code{openair_not_interactive}. In RStudio the file is shown in the
 editor; elsewhere it is only rewritten. The instructions and the reply are
 stored in the session only once a complete reply has arrived.
 }

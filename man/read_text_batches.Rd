@@ -14,14 +14,14 @@ file, or an http(s) URL.}
 (default is 3500).}
 }
 \value{
-A list of data.frames, one per batch, with columns `text` (one line
-each), `file` (the path or URL, or `"character string"` for literal text),
-`line` (the line number in the whole text) and `batch_index` (the number of
+A list of data.frames, one per batch, with columns \code{text} (one line
+each), \code{file} (the path or URL, or \code{"character string"} for literal text),
+\code{line} (the line number in the whole text) and \code{batch_index} (the number of
 the batch). Empty text gives an empty list.
 }
 \description{
-This function reads a text, a text file or a URL (see [read_text()] for how
-`text` is interpreted) and splits its lines into batches of `batch_size`
+This function reads a text, a text file or a URL (see \code{\link[=read_text]{read_text()}} for how
+\code{text} is interpreted) and splits its lines into batches of \code{batch_size}
 lines.
 }
 \examples{

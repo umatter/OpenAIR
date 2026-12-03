@@ -8,8 +8,8 @@ count_tokens(text)
 }
 \arguments{
 \item{text}{A single character string: a file path, an http(s) URL or the
-text to be tokenized. It is interpreted as in [read_text()]; a URL is
-downloaded with the timeout of the `TheOpenAIR.timeout` option (default
+text to be tokenized. It is interpreted as in \code{\link[=read_text]{read_text()}}; a URL is
+downloaded with the timeout of the \code{TheOpenAIR.timeout} option (default
 120 seconds), and an HTTP error status is an error, so an error page is
 never counted.}
 }

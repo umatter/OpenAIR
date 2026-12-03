@@ -15,7 +15,7 @@ per element.}
 \value{
 A character vector containing R code and comment lines extracted from
 the input string, in their original order. Each element in the vector
-corresponds to one line of code or a comment. `character(0)` if there is no
+corresponds to one line of code or a comment. \code{character(0)} if there is no
 code.
 }
 \description{

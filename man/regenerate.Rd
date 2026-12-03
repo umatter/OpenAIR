@@ -8,7 +8,7 @@ regenerate(chatlog_id = ".__CURRENTCHAT__", output = "message_to_console", ...)
 }
 \arguments{
 \item{chatlog_id}{A character string specifying the ID of the chatlog
-(default: '.__CURRENTCHAT__')}
+(default: \code{".__CURRENTCHAT__"})}
 
 \item{output}{A character string specifying the output format. Options are
 'message_to_console', 'message', or 'response_object'

@@ -11,30 +11,30 @@ write_code(filename, chatlog_id = NULL, ..., overwrite = FALSE)
 the generated code will be saved.}
 
 \item{chatlog_id}{An optional character string, the ID of the chatlog that
-keeps the conversation history. The default, `NULL`, uses one session per
-file, keyed by the file's normalized path, so [edit_code()] on the same file
+keeps the conversation history. The default, \code{NULL}, uses one session per
+file, keyed by the file's normalized path, so \code{\link[=edit_code]{edit_code()}} on the same file
 continues the conversation and other files are never sent along.}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 
-\item{overwrite}{Logical. If `FALSE` (default) and `filename` already exists,
+\item{overwrite}{Logical. If \code{FALSE} (default) and \code{filename} already exists,
 the function stops before doing anything else (no prompt, no API call, and
-the file is left untouched). If `TRUE`, an existing file is replaced, but
+the file is left untouched). If \code{TRUE}, an existing file is replaced, but
 only once the code has been generated.}
 }
 \value{
 Returns the name of the file containing the generated code.
 }
 \description{
-The `write_code` function prompts the user to provide a plain English
+The \code{write_code} function prompts the user to provide a plain English
 description of a program or function and the programming language it should
 be written in. The function then generates the code based on the user's input
 and writes it to a specified file.
 }
 \details{
-`write_code()` is interactive: it reads the instructions from the
-console, and in a non-interactive session (e.g. `Rscript`) it stops at once
-with an error of class `openair_not_interactive`. In RStudio the file is
+\code{write_code()} is interactive: it reads the instructions from the
+console, and in a non-interactive session (e.g. \code{Rscript}) it stops at once
+with an error of class \code{openair_not_interactive}. In RStudio the file is
 shown in the editor; elsewhere it is only written.
 
 The file is created (or replaced) only after the API returned code: a code

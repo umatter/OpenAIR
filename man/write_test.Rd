@@ -8,23 +8,23 @@ write_test(file, ..., overwrite = FALSE)
 }
 \arguments{
 \item{file}{A file path, URL or character string with the R function(s) to
-test (see [read_text()]).}
+test (see \code{\link[=read_text]{read_text()}}).}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 
-\item{overwrite}{Logical. If `FALSE` (default), the function stops before
-calling the API when the test file already exists; if `TRUE`, it replaces
+\item{overwrite}{Logical. If \code{FALSE} (default), the function stops before
+calling the API when the test file already exists; if \code{TRUE}, it replaces
 it. Only used for file input.}
 }
 \value{
 For literal text or a URL: the generated test code as a character
 string, returned visibly; nothing is written. For a file: the path of the
 test file written (see Details), returned invisibly; in an interactive
-session the file is also opened with [utils::file.edit()]. Input that is
-empty (error class `openair_empty_input`) or holds no R function stops
+session the file is also opened with \code{\link[utils:file.edit]{utils::file.edit()}}. Input that is
+empty (error class \code{openair_empty_input}) or holds no R function stops
 before any API call. Test code that does not parse as R is not written: the
-function stops with an error of class `openair_invalid_output` whose
-`output` field holds the code.
+function stops with an error of class \code{openair_invalid_output} whose
+\code{output} field holds the code.
 }
 \description{
 This function reads R code with at least one function definition (a file, a
@@ -32,9 +32,9 @@ URL or a character string) and generates testthat tests for it.
 }
 \details{
 For a file, the tests go where testthat finds them. If the file sits in the
-`R/` directory of a package (a `DESCRIPTION` file one level up), they are
-written to `tests/testthat/test-<name>.R` of that package (the directory is
-created if needed); otherwise to `test-<name>.R` next to the input file.
+\verb{R/} directory of a package (a \code{DESCRIPTION} file one level up), they are
+written to \verb{tests/testthat/test-<name>.R} of that package (the directory is
+created if needed); otherwise to \verb{test-<name>.R} next to the input file.
 }
 \examples{
 \dontrun{

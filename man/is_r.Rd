@@ -12,15 +12,15 @@ character vector with more than one element is treated as the lines of one
 script (one element per line). Windows (CRLF) line endings are accepted.}
 }
 \value{
-A single `TRUE` if `code` parses as R code, `FALSE` otherwise.
-Non-character input, `NA` elements and empty or blank strings return
-`FALSE`.
+A single \code{TRUE} if \code{code} parses as R code, \code{FALSE} otherwise.
+Non-character input, \code{NA} elements and empty or blank strings return
+\code{FALSE}.
 }
 \description{
 This function checks whether a character string is syntactically valid R
-code. It only parses the code with [parse()]; it never evaluates it, so
+code. It only parses the code with \code{\link[base:parse]{base::parse()}}; it never evaluates it, so
 checking code has no side effects. Code that parses but would fail at run
-time (e.g., `x <- 5 + 'a'` or `library(notapkg)`) counts as valid.
+time (e.g., \code{x <- 5 + 'a'} or \code{library(notapkg)}) counts as valid.
 }
 \examples{
 # Valid R code

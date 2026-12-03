@@ -13,14 +13,14 @@ split_text(text, N)
 }
 \value{
 A character vector containing the chunks of text with N tokens each
-  (the last chunk may have fewer). Empty or blank text gives
-  `character(0)`.
+(the last chunk may have fewer). Empty or blank text gives
+\code{character(0)}.
 }
 \description{
 This function splits a text string into a vector of strings with a
- specified number of tokens each. Tokens are separated by whitespace;
- leading and trailing whitespace is ignored, and the tokens of a chunk are
- joined by single spaces.
+specified number of tokens each. Tokens are separated by whitespace;
+leading and trailing whitespace is ignored, and the tokens of a chunk are
+joined by single spaces.
 }
 \examples{
 large_text <- "This is an example of a large text string

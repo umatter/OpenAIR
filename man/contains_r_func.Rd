@@ -13,16 +13,16 @@ vector with more than one element is treated as the lines of one script.
 Windows (CRLF) line endings are accepted.}
 }
 \value{
-A single `TRUE` or `FALSE` indicating whether the input
-  contains a valid R function definition. Non-character input, `NA`
-  elements and empty or blank strings return `FALSE`.
+A single \code{TRUE} or \code{FALSE} indicating whether the input
+contains a valid R function definition. Non-character input, \code{NA}
+elements and empty or blank strings return \code{FALSE}.
 }
 \description{
 This function parses a text file or a character string as R code and returns
 TRUE if it contains a function definition assigned to a name, such as
-`f <- function(x) x`, `f = function(x) x`, `(function(x) x) -> f`,
-`print.foo <- function(x) ...`, `` `my fun` <- function(x) x `` or
-`f <- \(x) x`. Code that does not parse as a whole gives FALSE. The code is
+\code{f <- function(x) x}, \code{f = function(x) x}, \code{(function(x) x) -> f},
+\code{print.foo <- function(x) ...}, \code{`my fun` <- function(x) x} or
+\verb{f <- \\(x) x}. Code that does not parse as a whole gives FALSE. The code is
 only parsed, never evaluated.
 }
 \examples{

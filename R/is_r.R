@@ -1,7 +1,7 @@
 #' Check if a character string contains valid R code
 #'
 #' This function checks whether a character string is syntactically valid R
-#' code. It only parses the code with [parse()]; it never evaluates it, so
+#' code. It only parses the code with [base::parse()]; it never evaluates it, so
 #' checking code has no side effects. Code that parses but would fail at run
 #' time (e.g., `x <- 5 + 'a'` or `library(notapkg)`) counts as valid.
 #'

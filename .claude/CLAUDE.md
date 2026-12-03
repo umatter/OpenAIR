@@ -21,7 +21,9 @@ Rscript -e 'pkgdown::build_site()'                           # local site into d
 ```
 
 `NAMESPACE` and `man/*.Rd` are roxygen output: change the `#'` comments in `R/` and
-regenerate, never edit them by hand.
+regenerate, never edit them by hand. Roxygen markdown is on (`Roxygen: list(markdown = TRUE)` in
+`DESCRIPTION`): backticks are code, `[fun()]` is a link, `*` starts a list item, and `__x__`
+is bold, so put names such as `".__CURRENTCHAT__"` in backticks.
 
 ### Tests and the API key
 

@@ -40,4 +40,5 @@ Imports:
 URL: http://openair-lib.org/
 Depends: 
     R (>= 2.10)
+Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.1

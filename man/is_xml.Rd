@@ -12,9 +12,9 @@ character vector with more than one element is treated as the lines of
 one text. Windows (CRLF) line endings are accepted.}
 }
 \value{
-A single `TRUE` if the input is a well-formed XML document,
-  otherwise `FALSE`. Non-character input, `NA` elements and empty or blank
-  strings return `FALSE`.
+A single \code{TRUE} if the input is a well-formed XML document,
+otherwise \code{FALSE}. Non-character input, \code{NA} elements and empty or blank
+strings return \code{FALSE}.
 }
 \description{
 The string is judged as XML text only: a file path or URL is never read, and

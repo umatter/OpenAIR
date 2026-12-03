@@ -11,19 +11,19 @@ clean_output(text)
 }
 \value{
 A single character string: the content of the code block, or of
-  all code blocks joined by a blank line, without the fence lines. Text
-  without a code block is returned with leading and trailing whitespace
-  removed.
+all code blocks joined by a blank line, without the fence lines. Text
+without a code block is returned with leading and trailing whitespace
+removed.
 }
 \description{
 Extracts the content of the fenced code blocks in a reply, such as the
-lines between a line "```r" and a line "```" that a model wraps its code
+lines between a line \verb{```r} and a line \verb{```} that a model wraps its code
 in. It can be used for any kind of code or text content.
 }
 \details{
 A fence opens with a line of three or more backticks, optionally followed by
-an info string (a language tag such as `r` or `python`, or an R Markdown
-chunk header such as `\{r label, echo=FALSE\}`), and closes with a line of the
+an info string (a language tag such as \code{r} or \code{python}, or an R Markdown
+chunk header such as \verb{\{r label, echo=FALSE\}}), and closes with a line of the
 same number of backticks. The info string is dropped; the lines inside a
 block are returned unchanged. A block that is never closed runs to the end
 of the text. Triple backticks inside a line are not a fence.

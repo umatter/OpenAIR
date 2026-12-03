@@ -12,8 +12,8 @@ converted.}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 
-\item{overwrite}{Logical. If `FALSE` (default), the function stops before
-calling the API when the output file already exists; if `TRUE`, it replaces
+\item{overwrite}{Logical. If \code{FALSE} (default), the function stops before
+calling the API when the output file already exists; if \code{TRUE}, it replaces
 it. Only used for file input.}
 }
 \value{
@@ -21,9 +21,9 @@ For literal text or a URL: the converted R code as a character
 string, returned visibly; nothing is written. For a file: the converted R
 code is written to a new file with the same name and a ".R" extension, and
 its path is returned invisibly. Output that does not parse as R is not
-written: the function stops with an error of class `openair_invalid_output`
-whose `output` field holds the converted code. Empty input stops with an
-error of class `openair_empty_input` before any API call.
+written: the function stops with an error of class \code{openair_invalid_output}
+whose \code{output} field holds the converted code. Empty input stops with an
+error of class \code{openair_empty_input} before any API call.
 }
 \description{
 This function takes a Python code file or character string as input and

@@ -12,21 +12,21 @@ or a character string containing R code to be refactored}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 
-\item{overwrite}{Logical. If `FALSE` (default), the function stops before
-calling the API when the output file (`<name>_refactored.<ext>`) already
-exists; if `TRUE`, it replaces it. Only used for file input. The input file
+\item{overwrite}{Logical. If \code{FALSE} (default), the function stops before
+calling the API when the output file (\verb{<name>_refactored.<ext>}) already
+exists; if \code{TRUE}, it replaces it. Only used for file input. The input file
 itself is never modified.}
 }
 \value{
 For literal text or a URL: the refactored code as a character
 string, returned visibly; nothing is written. For a file name: the path of
 the file it was written to, returned invisibly. File output goes to a new
-file next to the input, `<name>_refactored.<ext>`, which contains only the
+file next to the input, \verb{<name>_refactored.<ext>}, which contains only the
 refactored code; the input file is left untouched. Input that does not parse
 as R stops before any API call, as does empty input (error class
-`openair_empty_input`). Output that does not parse as R is not written: the
-function stops with an error of class `openair_invalid_output` whose
-`output` field holds the code.
+\code{openair_empty_input}). Output that does not parse as R is not written: the
+function stops with an error of class \code{openair_invalid_output} whose
+\code{output} field holds the code.
 }
 \description{
 This function refactors R code with the assistance of an AI chatbot.

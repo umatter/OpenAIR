@@ -8,12 +8,12 @@ r_to_python(r, ..., overwrite = FALSE)
 }
 \arguments{
 \item{r}{A file path, URL or character string containing the R code to be
-converted (see [read_text()]).}
+converted (see \code{\link[=read_text]{read_text()}}).}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 
-\item{overwrite}{Logical. If `FALSE` (default), the function stops before
-calling the API when the output file already exists; if `TRUE`, it replaces
+\item{overwrite}{Logical. If \code{FALSE} (default), the function stops before
+calling the API when the output file already exists; if \code{TRUE}, it replaces
 it. Only used for file input.}
 }
 \value{
@@ -22,10 +22,10 @@ string, returned visibly; nothing is written. For a file: a new Python file
 is created with the same name as the input file but with a ".py" extension,
 and its path is returned invisibly. Output that does not parse as Python is
 not written: the function stops with an error of class
-`openair_invalid_output` whose `output` field holds the code. If no Python
+\code{openair_invalid_output} whose \code{output} field holds the code. If no Python
 interpreter is available to check it, the output is written unchecked (see
-[is_python()]). Empty input stops with an error of class
-`openair_empty_input` before any API call.
+\code{\link[=is_python]{is_python()}}). Empty input stops with an error of class
+\code{openair_empty_input} before any API call.
 }
 \description{
 This function takes R code (a file, a URL or a character string) as input
