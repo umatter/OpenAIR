@@ -16,9 +16,14 @@ openair-lib.org (pkgdown, `_pkgdown.yml`, deployed to `gh-pages` by CI).
 Rscript -e 'roxygen2::roxygenise()'                          # regenerate NAMESPACE and man/ after editing roxygen comments
 Rscript -e 'testthat::test_local()'                          # all tests
 Rscript -e 'testthat::test_local(filter = "read_text")'      # one test file (regex on test-<name>.R)
-Rscript -e 'rcmdcheck::rcmdcheck(args = "--no-manual")'      # what CI (R-CMD-check workflow) runs
+Rscript -e 'rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"))'   # what CI runs
 Rscript -e 'pkgdown::build_site()'                           # local site into docs/ (gitignored)
 ```
+
+CI (`.github/workflows/R-CMD-check.yaml`) is r-lib's check-standard matrix: macOS and Windows
+on R release, Ubuntu on devel, release and oldrel-1; live API tests never run there.
+`pkgdown.yaml` builds the site from `README.md` (there is no `index.md`) and deploys it with
+the `GH_PAGES_TOKEN` secret.
 
 `NAMESPACE` and `man/*.Rd` are roxygen output: change the `#'` comments in `R/` and
 regenerate, never edit them by hand. Roxygen markdown is on (`Roxygen: list(markdown = TRUE)` in
