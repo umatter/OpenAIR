@@ -53,7 +53,7 @@ add_roxygen <- function(file, ...) {
     rfunc_documented <- c(output, rfunc)
     output <- paste0(rfunc_documented, collapse = "\n")
     cat(output, file = filename)
-    cli::cli_alert_success(paste0("Added documentation to ", filename))
+    cli::cli_alert_success("Added documentation to {.file {filename}}")
     return(filename)
   }
 }

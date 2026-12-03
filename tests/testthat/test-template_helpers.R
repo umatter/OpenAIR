@@ -102,3 +102,13 @@ test_that("converters do not run the model's code (SEC-1)", {
   suppressMessages(refactor("x <- 5"))
   expect_false(file.exists(marker))
 })
+
+test_that("file names are not interpreted as cli markup (SEC-3)", {
+  dir <- new_temp_dir()
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  f <- file.path(dir, "fn_{undefined_object_xyz}.R")
+  writeLines("f <- function(x) {\n x + 1\n}", f)
+  local_mock_completion("#' Add one\nf <- function(x) x + 1")
+  expect_no_error(shown <- cli::cli_fmt(add_roxygen(f)))
+  expect_true(any(grepl("{undefined_object_xyz}", shown, fixed = TRUE)))
+})

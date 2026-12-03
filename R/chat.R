@@ -74,12 +74,13 @@ chat <- function(message, chatlog_id = ".__CURRENTCHAT__",
       messages()
 
     # show response message in console
+    # (verbatim: the reply is never interpreted as cli/glue markup)
     resp_parts <-  parse_response(messages$content)
 
-    for (i in 1:length(resp_parts)){
+    for (i in seq_along(resp_parts)) {
       part <- resp_parts[[i]]
       if (part$type == "text") {
-        cli::cli_text(part$content)
+        cli::cli_verbatim(part$content)
         cli::cli_text()
       } else {
         cli::cli_code(part$content)

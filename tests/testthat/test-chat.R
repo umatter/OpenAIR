@@ -49,3 +49,24 @@ test_that("%c% chats on the current chat", {
   local_mock_completion("infix reply")
   expect_equal("Hi" %c% "message", "infix reply")
 })
+
+test_that("chat() prints replies verbatim, never as cli/glue markup (SEC-3)", {
+  id <- "test-chat-verbatim"
+  on.exit(drop_chatlog(id), add = TRUE)
+  local_mock_completion("Your pid is {Sys.getpid()} and {.emph x} {{double}}.")
+  shown <- paste(cli::cli_fmt(chat("Hi", chatlog_id = id)), collapse = "\n")
+  expect_match(shown, "{Sys.getpid()}", fixed = TRUE)
+  expect_false(grepl(as.character(Sys.getpid()), shown, fixed = TRUE))
+  expect_match(shown, "{.emph x} {{double}}.", fixed = TRUE)
+})
+
+test_that("chat() prints replies with glue-like braces without error (SEC-3)", {
+  id <- "test-chat-braces"
+  on.exit(drop_chatlog(id), add = TRUE)
+  local_mock_completion(paste0("Use {col} inside glue.\n\n",
+    "```r\nglue::glue('{col}')\n```"))
+  expect_no_error(shown <- cli::cli_fmt(chat("Hi", chatlog_id = id)))
+  shown <- paste(shown, collapse = "\n")
+  expect_match(shown, "Use {col} inside glue.", fixed = TRUE)
+  expect_match(shown, "glue::glue('{col}')", fixed = TRUE)
+})
