@@ -9,11 +9,12 @@ is_r(code)
 \arguments{
 \item{code}{A character string containing the R code to be checked. A
 character vector with more than one element is treated as the lines of one
-script (one element per line).}
+script (one element per line). Windows (CRLF) line endings are accepted.}
 }
 \value{
-`TRUE` if `code` parses as R code, `FALSE` otherwise. Non-character
-input, `NA` elements and empty or blank strings return `FALSE`.
+A single `TRUE` if `code` parses as R code, `FALSE` otherwise.
+Non-character input, `NA` elements and empty or blank strings return
+`FALSE`.
 }
 \description{
 This function checks whether a character string is syntactically valid R

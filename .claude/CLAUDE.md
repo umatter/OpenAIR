@@ -108,7 +108,12 @@ share one pattern:
    reply without content, so a truncated reply is never written or returned; `chat()` and
    `regenerate()` call it with `action = "warn"`. `write_code()`/`edit_code()` call it too.
 4. Output is sanity-checked (`is_r()`, `is_python()`, `is_json()`, `is_xml()` only parse it;
-   they never run it) and a `cli` warning is raised.
+   they never run it) and a `cli` warning is raised. Every `is_*()`/`contains_*()` predicate
+   shares one input contract, `predicate_text()` (`R/predicates.R`, TEXT-14): non-character,
+   `NA` or blank input is `FALSE` without a warning, a vector is collapsed with `"\n"`, CRLF is
+   accepted, and the result is one `TRUE`/`FALSE` (`is_python()` may be `NA`). `is_json()` and
+   `is_xml()` judge the string as content, never as a path or URL; `contains_r_func()` parses
+   the whole input and looks for assignments of `function`/`\(x)` definitions.
 5. Literal or URL input returns the string. File input is written next to the original
    through the internal `write_output()` (`R/write_output.R`), which derives the sibling path
    (`".R"`-style extension via `replace_file_extension()`, or a suffix such as `"-pipe.R"`),

@@ -19,9 +19,9 @@ test_that("is_json function works correctly", {
     expect_false(is_json(''))
   })
   
-  # Test that function throws a warning for non-character input
-  test_that("is_json throws a warning for non-character input", {
-    # Test function with non-character input
-    expect_warning(is_json(123))
+  # Non-character input is FALSE, without a warning (TEXT-14)
+  test_that("is_json returns FALSE for non-character input", {
+    expect_silent(res <- is_json(123))
+    expect_false(res)
   })
 })

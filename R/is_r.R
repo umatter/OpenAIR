@@ -7,10 +7,11 @@
 #'
 #' @param code A character string containing the R code to be checked. A
 #' character vector with more than one element is treated as the lines of one
-#' script (one element per line).
+#' script (one element per line). Windows (CRLF) line endings are accepted.
 #'
-#' @return `TRUE` if `code` parses as R code, `FALSE` otherwise. Non-character
-#' input, `NA` elements and empty or blank strings return `FALSE`.
+#' @return A single `TRUE` if `code` parses as R code, `FALSE` otherwise.
+#' Non-character input, `NA` elements and empty or blank strings return
+#' `FALSE`.
 #'
 #' @examples
 #' # Valid R code
@@ -26,12 +27,9 @@
 #'
 #' @export
 is_r <- function(code) {
-  # Make sure input is a non-empty character vector without NAs
-  if (!is.character(code) || length(code) == 0 || anyNA(code)) {
-    return(FALSE)
-  }
-  code <- paste0(code, collapse = "\n")
-  if (!nzchar(trimws(code))) {
+  # one string from non-blank text without NAs, else FALSE (TEXT-14)
+  code <- predicate_text(code)
+  if (is.null(code)) {
     return(FALSE)
   }
 

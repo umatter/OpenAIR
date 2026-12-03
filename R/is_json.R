@@ -1,9 +1,14 @@
 #' Check if the provided string is in valid JSON format.
 #'
-#' @param input_string A character string to be checked for JSON format.
+#' The string is judged as JSON text only: a file path or URL is never read.
 #'
-#' @return A logical value. If the input string is in valid JSON format, returns
-#' TRUE, otherwise returns FALSE.
+#' @param input_string A character string to be checked for JSON format. A
+#'   character vector with more than one element is treated as the lines of
+#'   one text. Windows (CRLF) line endings are accepted.
+#'
+#' @return A single `TRUE` if the input is valid JSON, otherwise `FALSE`.
+#'   Non-character input, `NA` elements and empty or blank strings return
+#'   `FALSE`.
 #'
 #' @author Ulrich Matter umatter@protonmail.com
 #'
@@ -18,21 +23,12 @@
 #' # FALSE
 #' @export
 is_json <- function(input_string) {
-
-  if (!is.character(input_string)) {
-    warning("Input is not a character string.")
+  # one string from non-blank text without NAs, else FALSE (TEXT-14)
+  text <- predicate_text(input_string)
+  if (is.null(text)) {
     return(FALSE)
   }
 
-  if (nchar(input_string) == 0) {
-    message("Empty string provided.")
-    return(FALSE)
-  }
-
-  tryCatch({
-    jsonlite::fromJSON(input_string, simplifyVector = FALSE)
-    return(TRUE)
-  }, error = function(e) {
-    return(FALSE)
-  })
+  # validate() parses the string itself; fromJSON() would read a path or URL
+  isTRUE(as.vector(jsonlite::validate(text)))
 }

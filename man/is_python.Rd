@@ -9,7 +9,8 @@ is_python(code)
 \arguments{
 \item{code}{A character string containing code to be checked for Python code
 validity. A character vector with more than one element is treated as the
-lines of one script (one element per line).}
+lines of one script (one element per line). Windows (CRLF) line endings are
+accepted.}
 }
 \value{
 `TRUE` if `code` parses as Python code, `FALSE` if it does not, and

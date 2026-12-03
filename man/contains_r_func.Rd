@@ -7,20 +7,23 @@
 contains_r_func(input)
 }
 \arguments{
-\item{input}{A character string specifying the path to the text file, or a
-character
-  string containing the text to be checked for an R function definition.}
+\item{input}{A character string specifying the path to an existing text
+file, or the text to be checked for an R function definition. A character
+vector with more than one element is treated as the lines of one script.
+Windows (CRLF) line endings are accepted.}
 }
 \value{
-A logical value (TRUE or FALSE) indicating whether the input
-  contains a valid R function definition.
+A single `TRUE` or `FALSE` indicating whether the input
+  contains a valid R function definition. Non-character input, `NA`
+  elements and empty or blank strings return `FALSE`.
 }
 \description{
-This function parses a text file or a character string and returns TRUE if it
-contains
-a valid R function definition. It uses a regex pattern to identify
-possible R function definitions and then attempts to parse the matched
-lines as R code.
+This function parses a text file or a character string as R code and returns
+TRUE if it contains a function definition assigned to a name, such as
+`f <- function(x) x`, `f = function(x) x`, `(function(x) x) -> f`,
+`print.foo <- function(x) ...`, `` `my fun` <- function(x) x `` or
+`f <- \(x) x`. Code that does not parse as a whole gives FALSE. The code is
+only parsed, never evaluated.
 }
 \examples{
 # Create a temporary file with an R function definition
@@ -36,6 +39,9 @@ print(result) # Should print TRUE
 result <- contains_r_func(
  "example_function <- function(x) { return(x * 2) }")
 print(result) # Should print TRUE
+
+# Incomplete code is not a function definition
+contains_r_func("example_function <- function(x {") # FALSE
 
 # Remove the temporary file
 file.remove(temp_file)
