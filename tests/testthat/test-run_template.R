@@ -47,8 +47,8 @@ test_that("run_template checks the input size before any API call (HELP-18)", {
 
 test_that("run_template reports token usage only when the response has it (HELP-17)", {
   local_mock_completion("ok")
-  expect_message(run_template(tpl, "x", what = "R code"),
-    "Total tokens used: 15")
+  msgs <- testthat::capture_messages(run_template(tpl, "x", what = "R code"))
+  expect_true(any(grepl("Total tokens used: 15", msgs, fixed = TRUE)))
   local_mock_completion("ok", usage = FALSE)
   msgs <- testthat::capture_messages(out <- run_template(tpl, "x",
     what = "R code"))
@@ -138,10 +138,10 @@ test_that("python_to_r judges its input before the call, not with a regex (HELP-
   expect_false(any(grepl("does not appear to be valid Python", msgs)))
   # the try/except note comes before the request
   local_no_completion()
-  expect_error(
-    expect_message(python_to_r("try:\n  x = 1\nexcept Exception as e:\n  pass\n"),
-      "direct equivalent in R"),
-    "NETWORK CALL ATTEMPTED")
+  msgs <- testthat::capture_messages(expect_error(
+    python_to_r("try:\n  x = 1\nexcept Exception as e:\n  pass\n"),
+    "NETWORK CALL ATTEMPTED"))
+  expect_true(any(grepl("direct equivalent in R", msgs, fixed = TRUE)))
 })
 
 test_that("nested_to_pipe counts tokens of the text it has, not of a path (HELP-18)", {
@@ -172,9 +172,13 @@ file_cases <- list(
 )
 
 test_that("file input returns the output path invisibly and says so (DESIGN-2)", {
+  # one parent directory, removed once: on.exit() in a loop would only see the
+  # last iteration's directory
+  parent <- new_temp_dir()
+  on.exit(unlink(parent, recursive = TRUE), add = TRUE)
   for (case in file_cases) {
-    dir <- new_temp_dir()
-    on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+    dir <- tempfile("case-", tmpdir = parent)
+    dir.create(dir)
     input <- file.path(dir, case$input)
     writeLines(case$src, input)
     local_mock_completion(case$reply)

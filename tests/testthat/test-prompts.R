@@ -53,10 +53,16 @@ test_that("templates are plain ASCII without HTML entities (HELP-20, PKG-17)", {
 })
 
 test_that("a user object named like a template is never sent (HELP-2)", {
+  # restore the session's own refactor_prompt, if it has one
+  if (exists("refactor_prompt", envir = globalenv(), inherits = FALSE)) {
+    old <- get("refactor_prompt", envir = globalenv(), inherits = FALSE)
+    on.exit(assign("refactor_prompt", old, envir = globalenv()), add = TRUE)
+  } else {
+    on.exit(rm("refactor_prompt", envir = globalenv()), add = TRUE)
+  }
   assign("refactor_prompt",
     data.frame(role = "user", content = "USER GLOBAL OBJECT %s"),
     envir = globalenv())
-  on.exit(rm("refactor_prompt", envir = globalenv()), add = TRUE)
   rec <- local_mock_completion("```r\ny <- 2\n```")
   suppressMessages(refactor("y <- 1+1"))
   expect_false(grepl("USER GLOBAL OBJECT", sent_prompt(rec), fixed = TRUE))

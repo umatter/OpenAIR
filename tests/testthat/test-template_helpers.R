@@ -108,6 +108,6 @@ test_that("file names are not interpreted as cli markup (SEC-3)", {
   f <- file.path(dir, "fn_{undefined_object_xyz}.R")
   writeLines("f <- function(x) {\n x + 1\n}", f)
   local_mock_completion("#' Add one\nf <- function(x) x + 1")
-  expect_no_error(shown <- cli::cli_fmt(add_roxygen(f)))
+  expect_no_error(shown <- testthat::capture_messages(add_roxygen(f)))
   expect_true(any(grepl("{undefined_object_xyz}", shown, fixed = TRUE)))
 })
