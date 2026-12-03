@@ -14,7 +14,8 @@ regenerate(chatlog_id = ".__CURRENTCHAT__", output = "message_to_console", ...)
 'message_to_console', 'message', or 'response_object'
 (default: 'message_to_console')}
 
-\item{...}{Additional arguments to pass to the chat_completion() function.}
+\item{...}{Additional arguments to pass to the chat_completion() function.
+As in \code{\link{chat}}, \code{n} other than 1 stops with an error.}
 }
 \value{
 If output is 'message_to_console', the function returns NULL

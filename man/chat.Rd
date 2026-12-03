@@ -22,7 +22,10 @@ conversation to start or continue. Default is ".__CURRENTCHAT__".}
 response. Default is "message_to_console". Valid options are 
 "message_to_console", "message", or "response_object".}
 
-\item{...}{Additional arguments to pass to the chat_completion() function.}
+\item{...}{Additional arguments to pass to the chat_completion() function.
+\code{chat()} keeps one reply per turn, so \code{n} other than 1 stops
+with an error before any request; use \code{\link{chat_completion}} for
+several completions.}
 }
 \value{
 Depending on the value of the 'output' argument, this function

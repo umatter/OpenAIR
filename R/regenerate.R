@@ -15,6 +15,7 @@
 #' 'message_to_console', 'message', or 'response_object'
 #' (default: 'message_to_console')
 #' @param ... Additional arguments to pass to the chat_completion() function.
+#' As in \code{\link{chat}}, \code{n} other than 1 stops with an error.
 #' @return If output is 'message_to_console', the function returns NULL
 #' andprints the message to the console. If output is 'message', the function
 #' returns a character string containing the message. If output is
@@ -44,6 +45,9 @@ regenerate <- function(chatlog_id = ".__CURRENTCHAT__",
     stop("Argument output needs to be one of 'message_to_console', 'message', ",
       "or 'response_object'")
   }
+  # one reply per turn (CORE-6)
+  check_single_completion("regenerate", list(...)[["n"]])
+
   # check if chat is ongoing
   if (!exists(chatlog_id, envir = OpenAIR_env, inherits = FALSE)) {
     stop("No chatlog found. Please start a new chat with chat() first.")

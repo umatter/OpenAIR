@@ -15,6 +15,9 @@
 #' response. Default is "message_to_console". Valid options are 
 #' "message_to_console", "message", or "response_object".
 #' @param ... Additional arguments to pass to the chat_completion() function.
+#' \code{chat()} keeps one reply per turn, so \code{n} other than 1 stops
+#' with an error before any request; use \code{\link{chat_completion}} for
+#' several completions.
 #' @author Ulrich Matter umatter@protonmail.com
 #'
 #' @details The request is built from a copy of the stored conversation. The
@@ -58,6 +61,9 @@ chat <- function(message, chatlog_id = ".__CURRENTCHAT__",
     stop(paste0("Argument output needs to be one of 'message_to_console', ",
       "'message', or 'response_object"))
   }
+
+  # one reply per turn (CORE-6)
+  check_single_completion("chat", list(...)[["n"]])
 
   # build the request from a local copy of the log; the stored log is only
   # replaced once a valid reply has arrived, so a failed request leaves it

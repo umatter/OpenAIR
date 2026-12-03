@@ -66,3 +66,14 @@ test_that("regenerate() stops without a chatlog", {
   local_no_completion()
   expect_error(regenerate(chatlog_id = "test-regen-none"), "No chatlog found")
 })
+
+test_that("regenerate() with n > 1 stops before any request", {
+  id <- "test-regen-n"
+  on.exit(drop_chatlog(id), add = TRUE)
+  seed_chatlog(id, c("system", "user", "assistant"), c("s", "q", "a"))
+  before <- get_chatlog(id)
+  local_no_completion()
+  expect_error(regenerate(chatlog_id = id, n = 3),
+    "regenerate() supports n = 1", fixed = TRUE)
+  expect_identical(get_chatlog(id), before)
+})

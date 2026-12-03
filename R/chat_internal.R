@@ -74,5 +74,16 @@ chat_reply <- function(resp) {
       "chat_completion() to see the full response.", call. = FALSE)
     msgs$content[empty] <- ""
   }
-  chat_columns(msgs)
+  # one reply per turn (n > 1 is refused before the request, CORE-6)
+  chat_columns(msgs)[1, , drop = FALSE]
+}
+
+# chat() and regenerate() keep one reply per turn (CORE-6): stop before the
+# request if `n` asks for several completions.
+check_single_completion <- function(fun, n) {
+  if (!is.null(n) && !isTRUE(all.equal(as.numeric(n), 1))) {
+    stop(fun, "() supports n = 1; use chat_completion() for several ",
+      "completions.", call. = FALSE)
+  }
+  invisible(TRUE)
 }

@@ -219,3 +219,37 @@ test_that("add_to_chatlog() keeps role and content only", {
   expect_named(log, c("role", "content"))
   expect_equal(log$content, c("You are a helpful assistant.", "a"))
 })
+
+# CORE-6: one reply per turn --------------------------------------------------
+
+test_that("chat() with n > 1 stops before any request", {
+  id <- "test-chat-n"
+  on.exit(drop_chatlog(id), add = TRUE)
+  local_mock_completion("ok")
+  chat("Hi", chatlog_id = id, output = "message")
+  before <- get_chatlog(id)
+  local_no_completion()
+  expect_error(chat("Again", chatlog_id = id, n = 2),
+    "chat() supports n = 1; use chat_completion() for several completions",
+    fixed = TRUE)
+  expect_identical(get_chatlog(id), before)
+})
+
+test_that("chat() with n = 1 is sent as usual", {
+  id <- "test-chat-n1"
+  on.exit(drop_chatlog(id), add = TRUE)
+  rec <- local_mock_completion("one")
+  expect_equal(chat("Hi", chatlog_id = id, output = "message", n = 1), "one")
+  expect_equal(rec$calls[[1]]$args$n, 1)
+})
+
+test_that("chat() stores one reply even if the API sends several", {
+  id <- "test-chat-n-server"
+  on.exit(drop_chatlog(id), add = TRUE)
+  testthat::local_mocked_bindings(chat_completion = function(...) {
+    fake_response(c("A", "B"), n = 2)
+  })
+  expect_equal(chat("Hi", chatlog_id = id, output = "message"), "A")
+  expect_equal(get_chatlog(id)@messages$role, c("system", "user",
+    "assistant"))
+})
