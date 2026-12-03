@@ -23,8 +23,11 @@ chat_completion(
 )
 }
 \arguments{
-\item{msgs}{A data.frame containing the chat history to generate text from or
-a chatlog object}
+\item{msgs}{The chat history to generate text from: a data.frame with the
+columns \code{role} and \code{content} (one row per message, at least one row; other
+columns, such as \code{name}, are sent as they are), a chatlog object, or a
+single character string, which is sent as one user message. Anything else
+stops before the request.}
 
 \item{functions}{An optional list of functions to use for the function call.}
 

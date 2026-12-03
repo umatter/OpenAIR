@@ -9,8 +9,11 @@
 #' `OPENAI_BASE_URL` (e.g., to `https://openrouter.ai/api/v1`) to use another
 #' OpenAI-compatible provider; the API key is then read from `OPENAI_API_KEY`.
 #'
-#' @param msgs A data.frame containing the chat history to generate text from or
-#' a chatlog object
+#' @param msgs The chat history to generate text from: a data.frame with the
+#' columns `role` and `content` (one row per message, at least one row; other
+#' columns, such as `name`, are sent as they are), a chatlog object, or a
+#' single character string, which is sent as one user message. Anything else
+#' stops before the request.
 #' @param functions An optional list of functions to use for the function call.
 #' @param function_call An optional list specifying the function call to use.
 #' @param model A character string specifying the ID of the model to use.
@@ -137,6 +140,9 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
     }
   }
 
+  # the messages to send: a data.frame with role and content (CORE-12)
+  msgs <- request_messages(msgs)
+
   # retry settings (MOD-2), checked here so that a bad option is reported as
   # such and not as a network error
   max_tries <- request_option("TheOpenAIR.max_tries", 3, whole = TRUE)
@@ -155,14 +161,6 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
   if (is.null(api_key) | api_key == "") {
     stop(paste0("API key is missing. Provide it as the 'api_key' argument or ",
       "set it as the environment variable 'OPENAI_API_KEY'."))
-  }
-
-  # Check if part of a chat session
-  if (is_chatlog(msgs)) {
-    chatlog_id <- msgs@chatlog_id
-    msgs <- msgs@messages
-  } else {
-    chatlog_id <- "No chat session id"
   }
 
   # Construct API request payload
@@ -277,4 +275,23 @@ request_option <- function(name, default, whole = FALSE) {
       ").", call. = FALSE)
   }
   value
+}
+
+# The messages of a request as a data.frame with role and content (CORE-12):
+# a chatlog's messages, a single string as one user message, or a data.frame
+# that has the two columns, at least one row and a role in every row.
+request_messages <- function(msgs) {
+  if (is_chatlog(msgs)) {
+    msgs <- msgs@messages
+  } else if (is.character(msgs) && length(msgs) == 1 && !is.na(msgs)) {
+    msgs <- initialize_messages(initial_role = "user", initial_content = msgs)
+  }
+  ok <- is.data.frame(msgs) && all(c("role", "content") %in% names(msgs)) &&
+    nrow(msgs) > 0 && !anyNA(msgs$role)
+  if (!ok) {
+    stop("`msgs` must be a data.frame with the columns 'role' and ",
+      "'content' and at least one row, a chatlog, or a single character ",
+      "string.", call. = FALSE)
+  }
+  msgs
 }

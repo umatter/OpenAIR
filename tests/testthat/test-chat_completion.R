@@ -367,3 +367,36 @@ test_that("numeric parameters are sent at full precision (CORE-11)", {
   expect_equal(payload$presence_penalty, 1e-7)
   expect_equal(payload$logit_bias[["7"]], 0.123456)
 })
+
+test_that("chat_completion() checks msgs before any request (CORE-12)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  testthat::local_mocked_bindings(RETRY = function(...) stop("RETRY CALLED"),
+    .package = "httr")
+  bad <- list(
+    list(role = "user", content = "x"),
+    data.frame(user = "x"),
+    data.frame(role = character(0), content = character(0)),
+    data.frame(role = NA_character_, content = "x"),
+    c("a", "b"),
+    NA_character_,
+    42
+  )
+  for (msgs in bad) {
+    expect_error(chat_completion(msgs), "`msgs` must be", fixed = TRUE)
+  }
+})
+
+test_that("a single string is sent as one user message (CORE-12)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_retry()
+  chat_completion("Hi there")
+  expect_equal(sent_payload(rec)$messages,
+    list(list(role = "user", content = "Hi there")))
+  # extra columns of a data.frame are sent as they are
+  chat_completion(data.frame(role = "user", content = "x", name = "ann"))
+  expect_equal(sent_payload(rec)$messages[[1]]$name, "ann")
+})
