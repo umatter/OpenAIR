@@ -84,7 +84,7 @@ nested_to_pipe <- function(r, n_tokens_limit=3000, ...) {
     return(output)
 
   } else {
-    output_file <- paste0(replace_file_extension(filename, new_extension = ""),
+    output_file <- paste0(file_sans_extension(filename),
       "-pipe.R")
     writeLines(output, output_file)
     return(output_file)

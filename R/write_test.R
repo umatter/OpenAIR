@@ -55,7 +55,7 @@ write_test <- function(file, ...) {
     return(output)
 
   } else {
-    filename <- paste0(replace_file_extension(filename, new_extension = ""),
+    filename <- paste0(file_sans_extension(filename),
       "-test.R")
     writeLines(output, filename)
     file.edit(filename)

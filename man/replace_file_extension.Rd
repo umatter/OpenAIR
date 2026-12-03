@@ -14,20 +14,29 @@ replace_file_extension(filename, new_extension)
 }
 \value{
 A character string representing the filename with the replaced file
-extension.
+extension. It is an error if that is the same path as `filename` (e.g.,
+`replace_file_extension("x.R", ".R")`), so callers never overwrite their
+input, or if `filename` ends in a path separator.
 }
 \description{
 This function replaces the file extension of a given filename with a
-specified new extension. It validates the input to ensure the filename and
-the new extension are single character strings. Then, it replaces the old
-extension with the new one and returns the modified filename.
+specified new extension. Only the last component of the path (the basename)
+is changed; dots in parent directories are left alone.
+}
+\details{
+The extension is the part of the basename from its last dot on. A leading
+dot does not start an extension, so `".Rprofile"` and `"noext"` have none
+and get `new_extension` appended. Only the last extension is replaced:
+`"file.tar.gz"` becomes `"file.tar<new_extension>"`.
 }
 \examples{
-\dontrun{
 # Replace the file extension of a text file with a BibTeX extension
-new_filename <- replace_file_extension("example_document.txt", ".bib")
-print(new_filename) # "example_document.bib"
-}
+replace_file_extension("example_document.txt", ".bib")
+# "example_document.bib"
+
+# Dots in directory names are kept; extensionless files get one appended
+replace_file_extension("project.v2/references", ".bib")
+# "project.v2/references.bib"
 }
 \author{
 Ulrich Matter umatter@protonmail.com
