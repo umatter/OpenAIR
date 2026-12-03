@@ -23,7 +23,9 @@ Returns the name of the file containing the modified code.
 The `edit_code` function prompts the user to provide a plain English
 description of how the code in a given file should be modified. The function
 then generates the modified code based on the user's input and writes it back
-to the specified file.
+to the specified file. Only code is written: the code block of the reply, or
+a reply without one that is entirely R code. If neither is returned, the file
+is left unchanged.
 }
 \examples{
 \dontrun{

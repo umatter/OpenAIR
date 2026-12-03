@@ -16,8 +16,10 @@
 #' only once the code has been generated.
 #' @param ... Additional arguments to pass to the chat_completion() function.
 #'
-#' @details The file is created (or replaced) only after the API returned code;
-#' if the call fails or no code block is returned, nothing is written.
+#' @details The file is created (or replaced) only after the API returned code:
+#' a code block, or a reply without one that is entirely R code. If the call
+#' fails or no code is returned, nothing is written; the explanatory text
+#' around a code block is never written to the file.
 #'
 #' @author Ulrich Matter
 #' @return Returns the name of the file containing the generated code.
@@ -111,15 +113,17 @@ write_code <-
       str_replace(pattern = "\\:$", replacement = ".") %>%
       paste0(collapse = "\n")
 
+    # Use the code block if there is one, else the whole reply if it is R
+    # code (an unfenced answer). The prose is never written as code.
+    reply_is_code <- FALSE
+    if (nchar(code) == 0) {
+      code <- unfenced_r_code(messages$content)
+      reply_is_code <- nchar(code) > 0
+    }
+
     # Write the output to the file (only now that generation succeeded)
     if (nchar(code) == 0) {
-      if (is_r(text)) {
-        write_output(text, NULL, NULL, output_file = filename,
-          overwrite = overwrite)
-      } else {
-        cli::cli_alert_danger(
-          "No clearly defined code block has been returned!")
-      }
+      cli::cli_alert_danger("No clearly defined code block has been returned!")
     } else {
       write_output(code, NULL, NULL, output_file = filename,
         overwrite = overwrite)
@@ -128,7 +132,7 @@ write_code <-
       rstudioapi::navigateToFile(filename)
     }
 
-    if (nchar(text)==0){
+    if (nchar(text) == 0 || reply_is_code) {
       cli::cli_alert_success("Here you go!")
     } else {
       cat(text)

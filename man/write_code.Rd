@@ -36,8 +36,10 @@ be written in. The function then generates the code based on the user's input
 and writes it to a specified file.
 }
 \details{
-The file is created (or replaced) only after the API returned code;
-if the call fails or no code block is returned, nothing is written.
+The file is created (or replaced) only after the API returned code:
+a code block, or a reply without one that is entirely R code. If the call
+fails or no code is returned, nothing is written; the explanatory text
+around a code block is never written to the file.
 }
 \examples{
 \dontrun{

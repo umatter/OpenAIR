@@ -155,3 +155,30 @@ drop_chatlog <- function(chatlog_id) {
     rm(list = chatlog_id, envir = OpenAIR_env)
   }
 }
+
+# Drive an interactive code session (write_code(), edit_code()) offline:
+# read_line() answers with `lines` in turn and rstudioapi::navigateToFile() only
+# records the files it was asked to open (in the returned recorder's $navigated).
+local_write_code_mocks <- function(lines = c("make x", "GO!"),
+  env = parent.frame()) {
+  rec <- new.env(parent = emptyenv())
+  rec$navigated <- character(0)
+  queue <- lines
+  testthat::local_mocked_bindings(
+    read_line = function(prompt = "") {
+      line <- queue[1]
+      queue <<- queue[-1]
+      line
+    },
+    .env = env
+  )
+  testthat::local_mocked_bindings(
+    navigateToFile = function(file, ...) {
+      rec$navigated <- c(rec$navigated, file)
+      invisible(NULL)
+    },
+    .package = "rstudioapi",
+    .env = env
+  )
+  rec
+}

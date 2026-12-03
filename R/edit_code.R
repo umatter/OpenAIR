@@ -3,7 +3,9 @@
 #' The `edit_code` function prompts the user to provide a plain English
 #' description of how the code in a given file should be modified. The function
 #' then generates the modified code based on the user's input and writes it back
-#' to the specified file.
+#' to the specified file. Only code is written: the code block of the reply, or
+#' a reply without one that is entirely R code. If neither is returned, the file
+#' is left unchanged.
 #'
 #' @param filename A character string representing the name of the file
 #' containing the code to be edited.
@@ -56,7 +58,7 @@ edit_code <- function(filename, chatlog_id = ".__CURRENTCODEFILE__", ...) {
     cli::cli_h2(paste0("Explain in plain English how the code should be ",
       "modified. Type 'GO!' to finish.\n"))
     while (TRUE) {
-      input_line <- readline("Instruction:")
+      input_line <- read_line("Instruction:")
       if (tolower(input_line) == "go!") {
         break
       }
@@ -99,20 +101,27 @@ edit_code <- function(filename, chatlog_id = ".__CURRENTCODEFILE__", ...) {
       str_replace(pattern = "\\:$", replacement = ".") %>%
       paste0(collapse = "\n")
 
+    # Use the code block if there is one. Otherwise use the whole reply if it
+    # is R code (an unfenced answer), and only then R-looking lines from it.
+    # The prose around a code block is never written as code.
+    reply_is_code <- FALSE
     if (nchar(code) == 0) {
-      code <- extract_r_code(text)
+      code <- unfenced_r_code(messages$content)
+      reply_is_code <- nchar(code) > 0
+    }
+    if (nchar(code) == 0) {
+      code <- paste0(extract_r_code(text), collapse = "\n")
     }
 
     # Write the output back to the file being edited (in place by design)
-    if (nchar(code) == 0 && !is_r(text)) {
+    if (nchar(code) == 0) {
       cli::cli_alert_danger("No clearly defined code block has been returned!")
     } else {
-      write_output(if (is_r(text)) text else code, NULL, NULL,
-        output_file = filename, overwrite = TRUE)
+      write_output(code, NULL, NULL, output_file = filename, overwrite = TRUE)
     }
     rstudioapi::navigateToFile(filename)
 
-    if (nchar(text) == 0 || is_r(text)) {
+    if (nchar(text) == 0 || reply_is_code) {
       cli::cli_alert_success("Here you go!")
     } else {
       cat(text)
@@ -120,3 +129,17 @@ edit_code <- function(filename, chatlog_id = ".__CURRENTCODEFILE__", ...) {
 
     return(filename)
   }
+
+# A reply without a code block, as code: the whole reply if it parses as R and
+# holds at least one call, else "". A one-word answer such as "Done" parses (as
+# a symbol) but is not code. Used by edit_code() and write_code().
+unfenced_r_code <- function(reply) {
+  reply <- sub("\\s+$", "", paste0(reply, collapse = "\n"))
+  exprs <- tryCatch(parse(text = reply, keep.source = FALSE),
+    error = function(e) NULL)
+  if (length(exprs) > 0 && any(vapply(exprs, is.call, logical(1)))) {
+    reply
+  } else {
+    ""
+  }
+}

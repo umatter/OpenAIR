@@ -163,30 +163,6 @@ test_that("literal input still returns the text after an invalid-output warning"
 
 # write_code() (HELP-4) -------------------------------------------------------
 
-local_write_code_mocks <- function(lines = c("make x", "GO!"),
-  env = parent.frame()) {
-  rec <- new.env(parent = emptyenv())
-  rec$navigated <- character(0)
-  queue <- lines
-  testthat::local_mocked_bindings(
-    read_line = function(prompt = "") {
-      line <- queue[1]
-      queue <<- queue[-1]
-      line
-    },
-    .env = env
-  )
-  testthat::local_mocked_bindings(
-    navigateToFile = function(file, ...) {
-      rec$navigated <- c(rec$navigated, file)
-      invisible(NULL)
-    },
-    .package = "rstudioapi",
-    .env = env
-  )
-  rec
-}
-
 test_that("write_code stops on an existing file before any other work (HELP-4)", {
   id <- "test-write-code-exists"
   on.exit(drop_chatlog(id), add = TRUE)
@@ -254,4 +230,29 @@ test_that("write_code with overwrite = TRUE replaces the file after generation",
 
   suppressMessages(write_code(f, chatlog_id = id, overwrite = TRUE))
   expect_equal(trimws(paste(readLines(f), collapse = "\n")), "x <- 1")
+})
+
+test_that("write_code does not write a prose-only reply as code (SEC-1 follow-up)", {
+  id <- "test-write-code-prose"
+  on.exit(drop_chatlog(id), add = TRUE)
+  f <- tempfile(fileext = ".R")
+  on.exit(unlink(f), add = TRUE)
+  # "Done:" becomes "Done." after the colon rewrite, which parses as a symbol
+  local_mock_completion("Done:")
+  local_write_code_mocks()
+
+  out <- suppressMessages(capture.output(write_code(f, chatlog_id = id)))
+  expect_false(file.exists(f))
+})
+
+test_that("write_code writes an unfenced reply that is R code", {
+  id <- "test-write-code-unfenced"
+  on.exit(drop_chatlog(id), add = TRUE)
+  f <- tempfile(fileext = ".R")
+  on.exit(unlink(f), add = TRUE)
+  local_mock_completion("x <- 1\ny <- x + 1")
+  local_write_code_mocks()
+
+  suppressMessages(capture.output(write_code(f, chatlog_id = id)))
+  expect_equal(readLines(f), c("x <- 1", "y <- x + 1"))
 })
