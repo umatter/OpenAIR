@@ -114,3 +114,25 @@ test_that("add_roxygen returns the documented code for literal input (DESIGN-2)"
   expect_equal(res$value,
     "#' Identity\n#' @param x Anything.\nid <- function(x) x\nhelper <- 1")
 })
+
+test_that("add_roxygen names the functions it skips because they start on another's line (HELP-16)", {
+  # h starts on the line where f ends: a block for it would land inside f's
+  # body. g shares its line only with a non-function and is documented.
+  rec <- local_mock_completion(docs_for(list(f = "#' Doc f",
+    g = "#' Doc g")))
+  expect_warning(
+    out <- suppressMessages(add_roxygen(paste0("f <- function() {\n  1\n}; ",
+      "h <- function() 3\ng0 <- 1; g <- function() 2"))),
+    "h\\(\\).*not documented")
+  expect_length(rec$msgs, 2)
+  expect_equal(strsplit(out, "\n")[[1]], c("#' Doc f",
+    "f <- function() {", "  1", "}; h <- function() 3",
+    "#' Doc g", "g0 <- 1; g <- function() 2"))
+
+  # two definitions on one line: only the first is documented, with a warning
+  local_mock_completion("#' Doc f")
+  expect_warning(
+    out <- suppressMessages(add_roxygen("f <- function() 1; g <- function() 2")),
+    "g\\(\\)")
+  expect_equal(out, "#' Doc f\nf <- function() 1; g <- function() 2")
+})

@@ -6,8 +6,10 @@
 #' its own, one request per function, and the block returned is inserted
 #' directly above that function's definition. Functions that already have
 #' roxygen documentation (a `#'` line directly above them, blank lines aside)
-#' are left as they are and not sent. The code itself is only parsed, never
-#' evaluated.
+#' are left as they are and not sent. A function that starts on a line of an
+#' earlier one (`f <- function() 1; g <- function() 2`) has no line of its own
+#' for a block: it is skipped with a warning naming it. The code itself is only
+#' parsed, never evaluated.
 #'
 #' @param file A file path, URL or character string with the R function(s) to
 #' document (see [read_text()]).
@@ -49,9 +51,16 @@ add_roxygen <- function(file, ..., overwrite = FALSE) {
     stop("The input does not contain a valid R function.", call. = FALSE)
   }
 
-  # the top-level function definitions without docs (HELP-16)
+  # the top-level function definitions without docs (HELP-16); a definition
+  # that starts on a line of an earlier one has no line of its own for a block
   funs <- r_function_defs(input$lines)
-  todo <- funs[!funs$documented, , drop = FALSE]
+  if (any(funs$shared)) {
+    skipped <- funs$name[funs$shared]
+    cli::cli_warn(c(
+      "{.fn {skipped}} start{?s/} on a line of an earlier function and {?is/are} not documented.",
+      "i" = "Put each function on its own line to document it."))
+  }
+  todo <- funs[!funs$documented & !funs$shared, , drop = FALSE]
   if (nrow(todo) == 0) {
     cli::cli_abort(
       "Every function in the input already has roxygen2 documentation; nothing was sent to the API.",
@@ -95,9 +104,11 @@ add_roxygen <- function(file, ..., overwrite = FALSE) {
 
 # The top-level function definitions in `lines` (a character vector, one
 # line per element): a data.frame with the function's name, its first and last
-# line, and whether it already has roxygen docs (the closest non-blank line
-# above it starts with #'). Only the first definition on a line is kept. The
-# code is parsed, never evaluated.
+# line, whether it already has roxygen docs (the closest non-blank line above
+# it starts with #'), and whether it is `shared`: it starts on a line of an
+# earlier definition (e.g. `f <- function() 1; g <- function() 2`), so a block
+# above it would land above or inside that one. The code is parsed, never
+# evaluated.
 r_function_defs <- function(lines) {
   exprs <- parse(text = paste0(lines, collapse = "\n"), keep.source = TRUE)
   srcrefs <- attr(exprs, "srcref")
@@ -112,7 +123,10 @@ r_function_defs <- function(lines) {
     above <- above[nzchar(trimws(above))]
     length(above) > 0 && grepl("^\\s*#'", above[length(above)])
   }, logical(1))
-  defs <- data.frame(name = name, first = first, last = last,
-    documented = documented, stringsAsFactors = FALSE)
-  defs[!duplicated(defs$first), , drop = FALSE]
+  # srcrefs come in source order, so an earlier definition ends at or before
+  # the running maximum of `last`
+  ends_before <- c(0L, cummax(last)[-length(last)])[seq_along(first)]
+  shared <- first <= ends_before
+  data.frame(name = name, first = first, last = last,
+    documented = documented, shared = shared, stringsAsFactors = FALSE)
 }

@@ -38,8 +38,10 @@ file, a URL or a character string. Every function assigned at the top level
 its own, one request per function, and the block returned is inserted
 directly above that function's definition. Functions that already have
 roxygen documentation (a `#'` line directly above them, blank lines aside)
-are left as they are and not sent. The code itself is only parsed, never
-evaluated.
+are left as they are and not sent. A function that starts on a line of an
+earlier one (`f <- function() 1; g <- function() 2`) has no line of its own
+for a block: it is skipped with a warning naming it. The code itself is only
+parsed, never evaluated.
 }
 \examples{
 \dontrun{

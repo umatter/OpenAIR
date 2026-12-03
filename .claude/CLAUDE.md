@@ -158,7 +158,8 @@ validation → `deliver_output()`:
    `<name>_refactored.<ext>`, `add_roxygen()` `<name>_documented.<ext>`. `add_roxygen()`
    (HELP-16) finds the top-level function definitions with `r_function_defs()` (parse +
    srcref), skips those with a `#'` line directly above (stops with
-   `openair_nothing_to_document` if none is left), sends **one request per function**, and
+   `openair_nothing_to_document` if none is left) and, with a warning naming them, those
+   that start on a line of an earlier definition, sends **one request per function**, and
    inserts each reply's `#'` lines above its own function (a reply without any stops with
    `openair_invalid_output`); literal input returns the documented code. `write_test()`
    (HELP-12, `test_file_path()`) writes `tests/testthat/test-<name>.R` when the input sits in a
