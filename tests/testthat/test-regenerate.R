@@ -40,7 +40,9 @@ test_that("a failed regenerate() leaves the stored log exactly as before", {
   seed_chatlog(id, c("system", "user", "assistant"),
     c("You are helpful.", "q", "good answer"))
   before <- get_chatlog(id)
-  testthat::local_mocked_bindings(chat_completion = function(...) {
+  # force msgs as the real chat_completion() does (see test-chat.R)
+  testthat::local_mocked_bindings(chat_completion = function(msgs, ...) {
+    force(msgs)
     openair_abort("Could not resolve host", class = "openair_network_error")
   })
   for (i in 1:3) {
@@ -65,6 +67,8 @@ test_that("regenerate() stops when the last message is not a reply", {
 test_that("regenerate() stops without a chatlog", {
   local_no_completion()
   expect_error(regenerate(chatlog_id = "test-regen-none"), "No chatlog found")
+  # an id naming a base object is not a chatlog either
+  expect_error(regenerate(chatlog_id = "c"), "No chatlog found")
 })
 
 test_that("regenerate() with n > 1 stops before any request", {

@@ -76,6 +76,17 @@ test_that("chat() prints replies with glue-like braces without error (SEC-3)", {
   expect_match(shown, "glue::glue('{col}')", fixed = TRUE)
 })
 
+test_that("chat() never mistakes a base object for a chatlog", {
+  # ids are looked up in OpenAIR_env only: "mean" starts a new log
+  on.exit(drop_chatlog("mean"), add = TRUE)
+  drop_chatlog("mean")
+  rec <- local_mock_completion("fresh")
+  expect_equal(chat("hi", chatlog_id = "mean", output = "message"), "fresh")
+  expect_equal(rec$msgs$role, c("system", "user"))
+  expect_true(is_chatlog(get_chatlog("mean")))
+  expect_equal(get_chatlog("mean")@messages$content[3], "fresh")
+})
+
 # CORE-3: a failed request leaves the stored log unchanged --------------------
 
 test_that("chat() leaves the stored log unchanged when the request fails", {
@@ -85,7 +96,10 @@ test_that("chat() leaves the stored log unchanged when the request fails", {
   chat("Hi", chatlog_id = id, output = "message")
   before <- get_chatlog(id)
 
-  testthat::local_mocked_bindings(chat_completion = function(...) {
+  # force msgs as the real chat_completion() does: under magrittr's lazy
+  # evaluation an unforced argument would hide a log changed before the call
+  testthat::local_mocked_bindings(chat_completion = function(msgs, ...) {
+    force(msgs)
     openair_abort("OpenAI API error 500: boom", class = "openair_api_error")
   })
   expect_error(chat("Again", chatlog_id = id, output = "message"),
@@ -99,7 +113,8 @@ test_that("chat() does not create a log when the first request fails", {
   id <- "test-chat-fail-new"
   drop_chatlog(id)
   on.exit(drop_chatlog(id), add = TRUE)
-  testthat::local_mocked_bindings(chat_completion = function(...) {
+  testthat::local_mocked_bindings(chat_completion = function(msgs, ...) {
+    force(msgs)
     openair_abort("Could not resolve host", class = "openair_network_error")
   })
   expect_error(chat("Hi", chatlog_id = id), class = "openair_network_error")
@@ -185,6 +200,10 @@ test_that("a reply without content warns, is stored as \"\" and renders", {
 
   expect_warning(shown <- cli::cli_fmt(chat("hi", chatlog_id = id)),
     "no text content \\(finish_reason \"function_call\"\\)")
+  # the empty reply renders as blank output, not "NA" or an error
+  expect_type(shown, "character")
+  expect_true(length(shown) > 0)
+  expect_true(all(trimws(shown) == ""))
   log <- get_chatlog(id)@messages
   expect_named(log, c("role", "content"))
   expect_equal(log$role, c("system", "user", "assistant"))
