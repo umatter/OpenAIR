@@ -54,8 +54,9 @@ list_chatlogs <- function() {
 #' environment, so the conversation is gone. To keep the system message and
 #' start over, use [clear_chatlog()] instead.
 #'
-#' @param x A chatlog object, or the id of a stored chatlog. There is no
-#' default: give `".__CURRENTCHAT__"` to delete the conversation of [chat()].
+#' @param chatlog_id The id of a stored chatlog, or a chatlog object. There
+#' is no default: give `".__CURRENTCHAT__"` to delete the conversation of
+#' [chat()].
 #' @return The deleted chatlog, invisibly.
 #' @section Errors:
 #' An id under which no chatlog is stored raises an
@@ -66,8 +67,10 @@ list_chatlogs <- function() {
 #' delete_chatlog("demo")
 #' "demo" %in% list_chatlogs()
 #' @export
-delete_chatlog <- function(x) {
-  chatlog_id <- chatlog_key(x)
+delete_chatlog <- function(chatlog_id) {
+  # the argument is named like those of clear_chatlog(), chat() and
+  # regenerate() (DESIGN-4)
+  chatlog_id <- chatlog_key(chatlog_id)
   cl <- get_chatlog(chatlog_id)
   rm(list = chatlog_id, envir = OpenAIR_env)
   invisible(cl)

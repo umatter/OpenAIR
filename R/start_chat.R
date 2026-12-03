@@ -71,8 +71,8 @@ set_chatlog <- function(initial_role = "system",
   }
 
   # Create a new chatlog object
-  chatlog <- new("chatlog", 
-                 messages = msgs, 
+  chatlog <- new("chatlog",
+                 messages = msgs,
                  chatlog_id = chatlog_id)
 
   # Prepare chat environment, store chatlog object there

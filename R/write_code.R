@@ -44,7 +44,7 @@
 #' }
 #' @export
 
-write_code <- 
+write_code <-
   function(filename, chatlog_id = NULL, ..., overwrite = FALSE) {
 
     # interactive by design (HELP-7); never truncate an existing file unless
@@ -86,12 +86,12 @@ write_code <-
     resp <- code_session_request(message, chatlog_id, ...)
 
     # process response
-    messages <-
+    reply_msgs <-
       resp %>%
       messages()
 
     # process, format output
-    resp_parts <- parse_response(messages$content)
+    resp_parts <- parse_response(reply_msgs$content)
     code <-
       extract_blocks(resp_parts, "code") %>%
       extract_blocks_content() %>%
@@ -109,7 +109,7 @@ write_code <-
     # code (an unfenced answer). The prose is never written as code.
     reply_is_code <- FALSE
     if (nchar(code) == 0) {
-      code <- unfenced_r_code(messages$content)
+      code <- unfenced_r_code(reply_msgs$content)
       reply_is_code <- nchar(code) > 0
     }
 

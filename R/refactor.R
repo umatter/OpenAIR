@@ -1,7 +1,7 @@
 #' Refactor R Code with AI Assistance
-#' 
+#'
 #' This function refactors R code with the assistance of an AI chatbot.
-#' 
+#'
 #' @param file character, file name of a file containing R code to be refactored
 #' or a character string containing R code to be refactored
 #' @param overwrite Logical. If `FALSE` (default), the function stops before
@@ -9,7 +9,7 @@
 #' exists; if `TRUE`, it replaces it. Only used for file input. The input file
 #' itself is never modified.
 #' @param ... Additional arguments to pass to the chat_completion() function.
-#' 
+#'
 #' @return For literal text or a URL: the refactored code as a character
 #' string, returned visibly; nothing is written. For a file name: the path of
 #' the file it was written to, returned invisibly. File output goes to a new
@@ -21,7 +21,7 @@
 #' `openair_invalid_output` whose `output` field holds the code. Literal or URL
 #' input returns such output all the same, with a message that it may be
 #' invalid.
-#' 
+#'
 #' @examples
 #' \dontrun{
 #' # Create a sample R function file

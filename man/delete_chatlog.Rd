@@ -4,11 +4,12 @@
 \alias{delete_chatlog}
 \title{Delete a stored chatlog}
 \usage{
-delete_chatlog(x)
+delete_chatlog(chatlog_id)
 }
 \arguments{
-\item{x}{A chatlog object, or the id of a stored chatlog. There is no
-default: give \code{".__CURRENTCHAT__"} to delete the conversation of \code{\link[=chat]{chat()}}.}
+\item{chatlog_id}{The id of a stored chatlog, or a chatlog object. There
+is no default: give \code{".__CURRENTCHAT__"} to delete the conversation of
+\code{\link[=chat]{chat()}}.}
 }
 \value{
 The deleted chatlog, invisibly.

@@ -147,3 +147,13 @@ test_that("add_to_chatlog() refuses what it cannot add (CORE-7)", {
   # neither a data.frame nor a chatlog
   expect_error(add_to_chatlog("hello", a), "data.frame")
 })
+
+test_that("delete_chatlog() names its argument chatlog_id (DESIGN-4)", {
+  expect_named(formals(delete_chatlog), "chatlog_id")
+  expect_named(formals(clear_chatlog), "chatlog_id")
+  id <- "test-delete-named"
+  on.exit(drop_chatlog(id), add = TRUE)
+  start_chat(chatlog_id = id)
+  delete_chatlog(chatlog_id = id)
+  expect_false(id %in% list_chatlogs())
+})
