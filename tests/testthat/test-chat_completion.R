@@ -149,7 +149,8 @@ test_that("a 200 response holding an error object is an openair_api_error", {
   expect_equal(err$api_message, "upstream")
 
   # the helpers see the same classed error, not a usage() failure
-  expect_error(python_to_r("x = 1"), "upstream", class = "openair_api_error")
+  expect_error(suppressMessages(python_to_r("x = 1")), "upstream",
+    class = "openair_api_error")
 })
 
 test_that("a 2xx body that is not JSON is an openair_invalid_response", {
