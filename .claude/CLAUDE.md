@@ -83,8 +83,9 @@ share one pattern:
    refuses to replace an existing file unless the helper's `overwrite = TRUE`, and refuses to
    write output that failed validation (error class `openair_invalid_output`, text in its
    `output` field). Each helper also calls `check_overwrite()` before the API call so a
-   refused write costs nothing. The input file is never modified: `add_roxygen()` writes
-   `<name>_documented.<ext>`. `edit_code()` is the one in-place writer, by design.
+   refused write costs nothing. The input file is never modified: `refactor()` writes
+   `<name>_refactored.<ext>`, `add_roxygen()` `<name>_documented.<ext>`. `edit_code()` is the
+   one in-place writer, by design.
 
 The prompt templates exist **only as `.rda` binaries** (there is no `data-raw/` script). To change
 one, load it, edit the data.frame, `save()` it back to `data/` under the same object name, and keep

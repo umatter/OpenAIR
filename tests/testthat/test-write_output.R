@@ -60,6 +60,9 @@ helper_cases <- list(
     input = "f.R", src = "f <- function(x) {\n x + 1\n}",
     reply = "test_that('f', expect_equal(f(1), 2))", out = "f-test.R",
     invalid = NULL),
+  list(name = "refactor", fun = function(f, ...) refactor(f, ...),
+    input = "script.R", src = "y <- 1+1", reply = "y <- 1 + 1",
+    out = "script_refactored.R", invalid = "y <- ("),
   list(name = "add_roxygen", fun = function(f, ...) add_roxygen(f, ...),
     input = "f.R", src = "f <- function(x) {\n x + 1\n}",
     reply = "#' Add one\n#' @param x A number.", out = "f_documented.R",
@@ -133,6 +136,25 @@ for (case in helper_cases) {
     })
   }
 }
+
+test_that("refactor never touches the source and writes only the new code (HELP-3)", {
+  dir <- new_temp_dir()
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  input <- file.path(dir, "counter.R")
+  writeLines(c("counter <- 0", "counter <- counter + 1"), input)
+  # unfenced reply: a ```r fence currently leaves a stray "r" line (TEXT-1)
+  local_mock_completion("counter <- 100")
+
+  path <- suppressMessages(refactor(input))
+  expect_equal(path, file.path(dir, "counter_refactored.R"))
+  expect_equal(readLines(input), c("counter <- 0", "counter <- counter + 1"))
+  out <- readLines(path)
+  expect_false(any(grepl("OLD VERSION", out)))
+  expect_false(any(grepl("counter <- 0", out, fixed = TRUE)))
+  env <- new.env()
+  sys.source(path, envir = env)
+  expect_equal(env$counter, 100)
+})
 
 test_that("literal input still returns the text after an invalid-output warning", {
   local_mock_completion("x <- (")
