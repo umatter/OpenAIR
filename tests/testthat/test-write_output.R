@@ -61,8 +61,9 @@ helper_cases <- list(
     expect_out = "@article{doe, title={T}}", invalid = NULL),
   list(name = "write_test", fun = function(f, ...) write_test(f, ...),
     input = "f.R", src = "f <- function(x) {\n x + 1\n}",
-    reply = "test_that('f', expect_equal(f(1), 2))", out = "f-test.R",
-    expect_out = "test_that('f', expect_equal(f(1), 2))", invalid = NULL),
+    reply = "test_that('f', expect_equal(f(1), 2))", out = "test-f.R",
+    expect_out = "test_that('f', expect_equal(f(1), 2))",
+    invalid = "test_that('f', {"),
   list(name = "refactor", fun = function(f, ...) refactor(f, ...),
     input = "script.R", src = "y <- 1+1", reply = "y <- 1 + 1",
     out = "script_refactored.R",
@@ -75,7 +76,8 @@ helper_cases <- list(
     invalid = NULL)
 )
 
-# write_test() opens the test file with file.edit(); keep that off screen.
+# write_test() opens the test file with file.edit() in interactive sessions;
+# keep that off screen.
 local_no_editor <- function(env = parent.frame()) {
   old <- options(editor = function(...) invisible(NULL))
   do.call(on.exit, list(substitute(options(old), list(old = old)), add = TRUE),

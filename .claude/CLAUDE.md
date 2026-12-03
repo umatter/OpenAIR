@@ -144,8 +144,11 @@ validation → `deliver_output()`:
    write output that failed validation (error class `openair_invalid_output`, text in its
    `output` field). Each helper also calls `check_overwrite()` before the API call so a
    refused write costs nothing. The input file is never modified: `refactor()` writes
-   `<name>_refactored.<ext>`, `add_roxygen()` `<name>_documented.<ext>`. `edit_code()` is the
-   one in-place writer, by design.
+   `<name>_refactored.<ext>`, `add_roxygen()` `<name>_documented.<ext>`. `write_test()`
+   (HELP-12, `test_file_path()`) writes `tests/testthat/test-<name>.R` when the input sits in a
+   package's `R/` (a `DESCRIPTION` one level up; the directory is created), else a sibling
+   `test-<name>.R`, and opens it with `file.edit()` only if `interactive()`; its output is
+   cleaned and must parse (HELP-5). `edit_code()` is the one in-place writer, by design.
 
 The prompt templates are **internal objects** (HELP-2): their only source is
 `data-raw/prompts.R` (build-ignored), which also states the `%s` contract (last row is a `user`
