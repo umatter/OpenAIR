@@ -8,6 +8,10 @@ An R package that wraps the OpenAI chat-completions API. The repo is `OpenAIR`, 
 **package name is `TheOpenAIR`** (`library(TheOpenAIR)`, `test_check("TheOpenAIR")`). Site:
 openair-lib.org (pkgdown, `_pkgdown.yml`, deployed to `gh-pages` by CI).
 
+Version 0.2.0 (CRAN has 0.1.0) is one breaking release. `NEWS.md` lists every user-visible change
+under "Breaking changes", "Security", "New features" and "Bug fixes", written for users; a
+user-visible change gets an entry there in the same commit. pkgdown renders it as the changelog.
+
 ## Commands
 
 `devtools` is not installed on this machine; use the underlying packages directly.

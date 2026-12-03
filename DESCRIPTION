@@ -1,7 +1,7 @@
 Package: TheOpenAIR
 Type: Package
 Title: Integrate 'OpenAI' Large Language Models into Your 'R' Workflows
-Version: 0.1.1
+Version: 0.2.0
 Authors@R: c(person("Ulrich", "Matter", email = "umatter@protonmail.com", role = c("aut", "cre", "cph")), person("Jonathan", "Chassot", email = "jonathan.chassot@unisg.ch", role = "aut"))
 Maintainer: Ulrich Matter <umatter@protonmail.com>
 Description: Utilizing the 'OpenAI' API as the back end
