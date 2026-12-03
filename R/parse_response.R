@@ -11,7 +11,7 @@
 #' string, or the engine of an R Markdown chunk header (`{r label}` is `"r"`),
 #' and `"plaintext"` without one. The lines inside a code block are kept
 #' unchanged; text blocks are trimmed, and blank text between blocks is
-#' dropped. [clean_output()] uses the same parser.
+#' dropped.
 #'
 #' @param input_string The response from the API, a single character string.
 #' @return A list of blocks with type, content, and language (for code blocks).

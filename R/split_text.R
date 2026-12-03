@@ -11,7 +11,8 @@
 #' @return A character vector containing the chunks of text with N tokens each
 #'   (the last chunk may have fewer). Empty or blank text gives
 #'   `character(0)`.
-#' @export
+#' @keywords internal
+#' @noRd
 #'
 #' @examples
 #' large_text <- "This is an example of a large text string

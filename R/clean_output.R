@@ -18,7 +18,8 @@
 #'   without a code block is returned with leading and trailing whitespace
 #'   removed.
 #' @author Ulrich Matter umatter@protonmail.com
-#' @export
+#' @keywords internal
+#' @noRd
 #' @examples
 #' code_text <- "```r
 #' example_code <- function(x) {

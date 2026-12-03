@@ -1,4 +1,3 @@
-
 #' Start a new chat session
 #'
 #' This function starts a new chat session: it creates a chatlog with one
@@ -30,13 +29,17 @@
 #'   chatlog_id = "demo")
 #' cl@messages
 #'
-#'@export
-start_chat <- function(initial_role="system",
+#' # set_chatlog() does the same
+#' cl <- set_chatlog(initial_content = "Welcome to our chat!")
+#' is_chatlog(cl)
+#'
+#' @export
+start_chat <- function(initial_role = "system",
   initial_content = "You are a helpful assistant.", show = FALSE,
   chatlog_id = NULL){
 
- cl <- set_chatlog(initial_role = initial_role,
-  initial_content = initial_content, chatlog_id)
+  cl <- set_chatlog(initial_role = initial_role,
+    initial_content = initial_content, chatlog_id = chatlog_id)
 
   if (show == TRUE) {
     # Open current chatlog
@@ -47,4 +50,47 @@ start_chat <- function(initial_role="system",
   }
 
   return(cl)
+}
+
+#' @description
+#' `set_chatlog()` is the same without the `show` argument (its third
+#' argument is `chatlog_id`); both remain for compatibility.
+#' @rdname start_chat
+#' @export
+set_chatlog <- function(initial_role = "system",
+  initial_content = "You are a helpful assistant.", chatlog_id = NULL) {
+
+  # Create a new data frame with the initial system message
+  msgs <- data.frame(role = initial_role,
+                     content = initial_content)
+
+  # Create the id of the current chat: unique, even for logs created in the
+  # same second (CORE-8)
+  if (is.null(chatlog_id)) {
+    chatlog_id <- new_chatlog_id()
+  }
+
+  # Create a new chatlog object
+  chatlog <- new("chatlog", 
+                 messages = msgs, 
+                 chatlog_id = chatlog_id)
+
+  # Prepare chat environment, store chatlog object there
+  assign(chatlog_id, chatlog, envir=OpenAIR_env)
+
+  return(chatlog)
+}
+
+# A chatlog id that no stored chatlog uses: the time to the second plus a
+# per-session counter, checked against OpenAIR_env (CORE-8).
+new_chatlog_id <- function() {
+  repeat {
+    count <- (if (is.null(OpenAIR_state$chatlog_counter)) 0L else
+      OpenAIR_state$chatlog_counter) + 1L
+    OpenAIR_state$chatlog_counter <- count
+    id <- paste0(".chatlog_", format(Sys.time(), "%Y%m%d%H%M%S"), "_", count)
+    if (!exists(id, envir = OpenAIR_env, inherits = FALSE)) {
+      return(id)
+    }
+  }
 }

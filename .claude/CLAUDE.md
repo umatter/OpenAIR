@@ -91,6 +91,14 @@ checked by `request_messages()` (CORE-12; a single string is one user message) a
 `toJSON(digits = NA)` (CORE-11). The `functions` argument is only accepted for a hard-coded list of
 `-0613` models.
 
+**Export surface (DESIGN-3).** Since 0.2.0 the text and message plumbing (`clean_output()`,
+`replace_file_extension()`, `extract_blocks()`, `extract_blocks_content()`, `extract_r_code()`,
+`contains_r_func()`, `contains_roxygen()`, `df_to_csv()`, `split_text()`, `read_text_batches()`,
+`initialize_messages()`) is internal: `@keywords internal` + `@noRd`, so no man page, and no
+exported help page may link to it. `tests/testthat/test-packaging.R` pins the exported set; export
+or un-export a function and update that list. `set_chatlog()` is `start_chat()` without `show`,
+documented on its page (both in `R/start_chat.R`).
+
 **Response accessors.** `messages()`, `messages_content()`, `usage()`, `id()`, `model()`,
 `created()`, `object()` each pull one field out of that response list; the rest of the package
 composes them with `%>%` rather than indexing the list directly.

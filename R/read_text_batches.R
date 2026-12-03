@@ -20,7 +20,8 @@
 #' length(batches)
 #' batches[[2]]
 #' unlink(path)
-#' @export
+#' @keywords internal
+#' @noRd
 read_text_batches <- function(text, batch_size = 3500) {
   check_string(text)
   if (!is.numeric(batch_size) || length(batch_size) != 1 ||

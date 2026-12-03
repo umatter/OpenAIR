@@ -9,7 +9,7 @@
 #' @param entity_types A character vector containing names of entity types to
 #' be extracted. Defaults to c("locations", "persons", "organizations").
 #' @param batch_size An integer: the number of lines sent per request (one API
-#' call per batch, see [read_text_batches()]). Set this to NULL to process all
+#' call per batch). Set this to NULL to process all
 #' at once.
 #' @param ... Additional arguments to pass to the chat_completion() function.
 #'

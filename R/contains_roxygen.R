@@ -11,7 +11,8 @@
 #' @return A single `TRUE` or `FALSE` indicating whether the input contains
 #'   Roxygen2 documentation. Non-character input, `NA` elements and empty or
 #'   blank strings return `FALSE`.
-#' @export
+#' @keywords internal
+#' @noRd
 #' @examples
 #' contains_roxygen("#' Add one\nadd_one <- function(x) x + 1")
 #' contains_roxygen("add_one <- function(x) x + 1")

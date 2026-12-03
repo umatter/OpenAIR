@@ -25,7 +25,8 @@
 #'
 #' # The blocks of a parsed reply
 #' extract_blocks(parse_response("Try:\n```r\nx <- 1\n```"), "code")
-#' @export
+#' @keywords internal
+#' @noRd
 extract_blocks <- function(block_list, block_type) {
   # skip anything without a type instead of failing on it (TEXT-15)
   blocks <- Filter(function(x) {

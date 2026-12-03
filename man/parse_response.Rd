@@ -26,7 +26,7 @@ number of backticks closes it. The language is the first word of the info
 string, or the engine of an R Markdown chunk header (\verb{\{r label\}} is \code{"r"}),
 and \code{"plaintext"} without one. The lines inside a code block are kept
 unchanged; text blocks are trimmed, and blank text between blocks is
-dropped. \code{\link[=clean_output]{clean_output()}} uses the same parser.
+dropped.
 }
 \examples{
 parse_response("Hello world!")

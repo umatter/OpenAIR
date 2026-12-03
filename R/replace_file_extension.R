@@ -17,7 +17,8 @@
 #' `replace_file_extension("x.R", ".R")`), so callers never overwrite their
 #' input, or if `filename` ends in a path separator.
 #' @author Ulrich Matter umatter@protonmail.com
-#' @export
+#' @keywords internal
+#' @noRd
 #' @examples
 #' # Replace the file extension of a text file with a BibTeX extension
 #' replace_file_extension("example_document.txt", ".bib")

@@ -17,7 +17,8 @@
 #' the input string, in their original order. Each element in the vector
 #' corresponds to one line of code or a comment. `character(0)` if there is no
 #' code.
-#' @export
+#' @keywords internal
+#' @noRd
 #'
 #' @examples
 #' example_string <-
