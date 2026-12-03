@@ -64,3 +64,8 @@ test_that("no heavy dependency for a one-liner (PKG-1, PKG-15)", {
   declared <- c(description_field("Imports"), description_field("Suggests"))
   expect_equal(intersect(heavy, declared), character())
 })
+
+test_that("the package ships no datasets (PKG-21)", {
+  lazydata <- getNamespaceInfo(asNamespace("TheOpenAIR"), "lazydata")
+  expect_equal(ls(lazydata, all.names = TRUE), character())
+})

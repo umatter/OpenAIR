@@ -179,7 +179,8 @@ The prompt templates are **internal objects** (HELP-2): their only source is
 message with one `%s` per input, two for `extract_entities_prompt`, and no other `%`; plain
 ASCII). To change one, edit that script, run `Rscript data-raw/prompts.R` from the package root
 and commit the regenerated `R/sysdata.rda` with it; `tests/testthat/test-prompts.R` checks the
-contract. They are not package data any more (`data/` holds only `trump`), so `TheOpenAIR::`
+contract. They are not package data any more (the package ships no datasets since `trump` was removed,
+PKG-21), so `TheOpenAIR::`
 calls find them unattached and a user object with the same name cannot shadow them. Prompt
 wording is unchanged from the old `.rda` files apart from fixes (`%&gt;%`, non-ASCII quotes, lost
 line breaks, a missing article). Each helper fills the template matching its name
