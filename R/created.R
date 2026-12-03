@@ -1,4 +1,4 @@
-#' Extract Created DateTime from OpenAI API response 
+#' Extract Created DateTime from OpenAI API response
 #'
 #' This function extracts the date-time string of when the response was created
 #' from the parsed HTTP response of an API call to the
@@ -16,15 +16,13 @@ created <- function(response) {
     stop("Invalid response format. Expected list object.")
   }
 
-  # Extract the created date-time integer from the response
+  # Seconds since the epoch: an integer, or a double after 2038 or when a
+  # provider sends a float (CORE-13)
   datetime <- response$created
-  # Check if the ID is a character integer
-  if (!is.integer(datetime)) {
-    stop("Invalid response format. created must be an integer.")
+  if (!is.numeric(datetime) || length(datetime) != 1 || is.na(datetime)) {
+    stop("Invalid response format. created must be a number (seconds since ",
+      "1970-01-01).", call. = FALSE)
   }
-  # Seconds since the epoch as a UTC date-time, in base R (PKG-1)
-  datetime <- as.POSIXct(datetime, origin = "1970-01-01", tz = "UTC")
-
-  # Return the ID
-  return(datetime)
+  # a UTC date-time, in base R (PKG-1)
+  as.POSIXct(datetime, origin = "1970-01-01", tz = "UTC")
 }
