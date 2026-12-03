@@ -28,12 +28,15 @@
 #' penalty to use when generating the text. The default value is NULL.
 #' @param frequency_penalty An optional numeric scalar specifying the frequency
 #' penalty to use when generating the text. The default value is NULL.
-#' @param best_of An optional integer scalar specifying the number of
-#' completions to generate and return the best one. The default value is NULL.
-#' @param logit_bias An optional named numeric vector specifying the logit bias
-#' to use for each token in the generated text.
-#' @param stream An optional logical scalar specifying whether to use the
-#' streaming API. The default value is \code{FALSE}.
+#' @param best_of Deprecated and ignored: `best_of` belongs to the legacy
+#' completions endpoint, which chat completions does not accept. Supplying it
+#' gives a deprecation warning and it is not sent; use `n` for several
+#' completions. The argument will be removed in a future version.
+#' @param logit_bias An optional named numeric vector (or named list of
+#' numbers) mapping token ids to a bias between -100 and 100, e.g.
+#' `c("50256" = -100)` to ban token 50256. It is sent as a JSON object.
+#' @param stream Streaming is not supported yet: `stream = TRUE` stops with an
+#' error. The default is \code{FALSE}.
 #' @param top_p An optional numeric scalar specifying the top p sampling ratio.
 #' The default value is NULL.
 #' @param user A unique identifier representing your end-user, which can help
@@ -93,6 +96,31 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
   stop = NULL, presence_penalty = NULL, frequency_penalty = NULL,
   best_of = NULL, logit_bias = NULL, stream = FALSE, top_p = NULL,
   user = NULL) {
+  # arguments chat completions does not support (MOD-3, CORE-5)
+  if (isTRUE(stream)) {
+    stop("Streaming is not supported yet: call chat_completion() with ",
+      "stream = FALSE.", call. = FALSE)
+  }
+  if (!is.null(best_of)) {
+    warning(structure(
+      class = c("openair_deprecated", "deprecatedWarning", "warning",
+        "condition"),
+      list(message = paste0("`best_of` is deprecated and ignored: the chat ",
+        "completions endpoint does not accept it. Use `n` for several ",
+        "completions."), call = NULL)
+    ))
+  }
+  if (!is.null(logit_bias)) {
+    if (is.list(logit_bias)) {
+      logit_bias <- unlist(logit_bias)
+    }
+    if (!is.numeric(logit_bias) || is.null(names(logit_bias)) ||
+        !all(grepl("^[0-9]+$", names(logit_bias)))) {
+      stop("`logit_bias` must be a numeric vector named by token ids, ",
+        "e.g. c(\"50256\" = -100).", call. = FALSE)
+    }
+  }
+
   # the relevant API endpoint
   # (defaults to OpenAI; set the environment variable OPENAI_BASE_URL to use any
   # OpenAI-compatible provider, e.g., "https://openrouter.ai/api/v1")
@@ -158,8 +186,9 @@ chat_completion <- function(msgs, functions = NULL, function_call = NULL,
   if (!is.null(frequency_penalty)) {
     payload$frequency_penalty <- frequency_penalty
   }
-  if (!is.null(best_of)) {
-    payload$best_of <- best_of
+  if (!is.null(logit_bias)) {
+    # a named list serialises as a JSON object: {"50256": -100}
+    payload$logit_bias <- as.list(logit_bias)
   }
   if (!is.null(user)) {
     payload$user <- user

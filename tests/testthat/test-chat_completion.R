@@ -190,3 +190,71 @@ test_that("TheOpenAIR.max_tries and TheOpenAIR.timeout are honoured", {
     !is.null(x$options$timeout_ms), rec$dots)
   expect_equal(timeouts[[1]]$options$timeout_ms, 7000)
 })
+
+# CORE-5, MOD-3: arguments ----------------------------------------------------
+
+test_that("logit_bias is sent as a JSON object keyed by token id", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_retry()
+  chat_completion(one_msg(), logit_bias = c("50256" = -100, "1234" = 5.5))
+  expect_match(rec$body, '"logit_bias":{"50256":-100,"1234":5.5}',
+    fixed = TRUE)
+  expect_equal(sent_payload(rec)$logit_bias,
+    list(`50256` = -100, `1234` = 5.5))
+
+  chat_completion(one_msg(), logit_bias = list(`42` = 1))
+  expect_equal(sent_payload(rec)$logit_bias, list(`42` = 1))
+})
+
+test_that("logit_bias must be numeric and named by token ids", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_retry()
+  expect_error(chat_completion(one_msg(), logit_bias = c(-100)),
+    "named by token ids")
+  expect_error(chat_completion(one_msg(), logit_bias = c(hello = -100)),
+    "named by token ids")
+  expect_error(chat_completion(one_msg(), logit_bias = c("1" = "a")),
+    "named by token ids")
+  expect_equal(rec$calls, 0L)
+})
+
+test_that("stream = TRUE stops before any request", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_retry()
+  expect_error(chat_completion(one_msg(), stream = TRUE),
+    "Streaming is not supported yet")
+  expect_equal(rec$calls, 0L)
+})
+
+test_that("best_of gives a deprecation warning and is not sent", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_retry()
+  expect_warning(chat_completion(one_msg(), best_of = 2, n = 2),
+    "`best_of` is deprecated and ignored", class = "deprecatedWarning")
+  payload <- sent_payload(rec)
+  expect_false("best_of" %in% names(payload))
+  expect_equal(payload$n, 2)
+})
+
+test_that("every supported argument is sent", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  rec <- local_mock_retry()
+  chat_completion(one_msg(), model = "m", temperature = 0.5, max_tokens = 9,
+    n = 1, stop = c("a", "b"), presence_penalty = 0.1,
+    frequency_penalty = 0.2, logit_bias = c("7" = 1), stream = FALSE,
+    top_p = 0.9, user = "u-1")
+  payload <- sent_payload(rec)
+  expect_setequal(names(payload), c("model", "messages", "temperature",
+    "max_tokens", "n", "stop", "presence_penalty", "frequency_penalty",
+    "logit_bias", "top_p", "user"))
+  expect_equal(payload$stop, list("a", "b"))
+  expect_equal(payload$user, "u-1")
+})

@@ -52,14 +52,17 @@ penalty to use when generating the text. The default value is NULL.}
 \item{frequency_penalty}{An optional numeric scalar specifying the frequency
 penalty to use when generating the text. The default value is NULL.}
 
-\item{best_of}{An optional integer scalar specifying the number of
-completions to generate and return the best one. The default value is NULL.}
+\item{best_of}{Deprecated and ignored: \code{best_of} belongs to the legacy
+completions endpoint, which chat completions does not accept. Supplying it
+gives a deprecation warning and it is not sent; use \code{n} for several
+completions. The argument will be removed in a future version.}
 
-\item{logit_bias}{An optional named numeric vector specifying the logit bias
-to use for each token in the generated text.}
+\item{logit_bias}{An optional named numeric vector (or named list of
+numbers) mapping token ids to a bias between -100 and 100, e.g.
+\code{c("50256" = -100)} to ban token 50256. It is sent as a JSON object.}
 
-\item{stream}{An optional logical scalar specifying whether to use the
-streaming API. The default value is \code{FALSE}.}
+\item{stream}{Streaming is not supported yet: \code{stream = TRUE} stops with an
+error. The default is \code{FALSE}.}
 
 \item{top_p}{An optional numeric scalar specifying the top p sampling ratio.
 The default value is NULL.}
