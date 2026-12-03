@@ -18,14 +18,7 @@ Suggests:
     knitr,
     rmarkdown
 Config/testthat/edition: 3
-Config/reticulate:
-  list(
-    packages = list(
-      list(package = "tiktoken")
-    )
-  )
 Imports:
-    reticulate,
     magrittr,
     tibble,
     methods,

@@ -186,10 +186,10 @@ line breaks, a missing article). Each helper fills the template matching its nam
 (`python_to_r()` used to fill `r_to_python_prompt`, HELP-1); the offline tests in
 `tests/testthat/test-template_helpers.R` assert which template text each helper sends.
 
-**Two token counters, unrelated.** `count_tokens()` is an offline regex word/punctuation count
-(stringi). `num_tokens()`/`num_tokens_file()` use OpenAI's `tiktoken` through
-`reticulate`, which needs Python (`install_tiktoken()`; `Config/reticulate` in DESCRIPTION) and
-can trigger a Miniconda install on first use.
+**One token counter.** `count_tokens()` is an offline regex word/punctuation count, an
+approximation and not a model's tokenization. The tiktoken counters (`num_tokens()`,
+`num_tokens_file()`, `install_tiktoken()`) and the `reticulate` dependency were removed in
+0.2.0 (PKG-6).
 
 ## Dependency gotcha
 
