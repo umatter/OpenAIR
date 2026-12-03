@@ -38,7 +38,11 @@ response parsed with `jsonlite::fromJSON(simplifyVector = TRUE)` exactly as
 `chat_completion()` does, so `choices$message` is the nested data.frame real code sees),
 `local_mock_completion(content)` (mocks `chat_completion()` and returns a recorder whose
 `$msgs` holds the messages sent; `sent_prompt(rec)` is the last one's content) and
-`local_no_completion()` (makes any API call fail, for input-validation tests). Test the HTTP
+`local_no_completion()` (makes any API call fail, for input-validation tests),
+`local_write_code_mocks(lines)` (feeds `read_line()` and stubs `rstudioapi::navigateToFile()`
+for `write_code()`/`edit_code()`) and `skip_if_no_python()` (skips unless an interpreter is
+found and parses code). It also marks `is_python()`'s missing-interpreter warning as given,
+so offline results do not depend on Python being installed. Test the HTTP
 layer by mocking `httr::POST` (`local_mocked_bindings(POST = ..., .package = "httr")`).
 `withr` is not a dependency: clean up temp files with `on.exit()` inside `test_that()`.
 
