@@ -7,21 +7,40 @@
 read_text(text)
 }
 \arguments{
-\item{text}{A character string containing the text to be converted, or a
-path to a text file.}
+\item{text}{A single character string: the text to be converted, a path to
+a text file, or an http(s) URL.}
 }
 \value{
 A tibble containing the converted text in tidy-text format,
-with columns for the text,
-file name, line number, and batch index (if applicable).
+with columns \code{text}, \code{file} (the path or URL, or \code{"character string"} for
+literal text), \code{line} and \code{batch_index} (always 1).
 }
 \description{
-This function takes a character string or a path to a text file as input and
-converts it to tidy-text format. The resulting tibble contains one row for
-each line of the input text, along with the file name, and line number.
+This function takes a character string, a path to a text file or a URL as
+input and converts it to tidy-text format. The resulting tibble contains one
+row for each line of the input text, along with the file name, and line
+number.
+}
+\details{
+\code{text} is read as follows:
+\itemize{
+\item text containing a newline is literal text;
+\item the path of an existing regular file (not a directory) is read from the
+file;
+\item an \verb{http://} or \verb{https://} URL is downloaded (with the timeout of the
+\code{TheOpenAIR.timeout} option, default 120 seconds; an HTTP error status is
+an error);
+\item anything else is literal text. A string that looks like a file path (no
+spaces and a common file extension such as \code{.R}, \code{.py} or \code{.txt}) but does
+not exist, or that names a directory, gives a warning, so that a mistyped
+path is not silently used as the text.
+}
 }
 \examples{
 read_text("Hello, how are you?")
+read_text("Hello!\nHow are you?")
+\dontrun{
 read_text("path/to/text/file.txt")
+}
 
 }

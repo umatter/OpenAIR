@@ -61,8 +61,9 @@ helper_cases <- list(
     expect_out = "@article{doe, title={T}}", invalid = NULL),
   list(name = "write_test", fun = function(f, ...) write_test(f, ...),
     input = "f.R", src = "f <- function(x) {\n x + 1\n}",
-    reply = "test_that('f', expect_equal(f(1), 2))", out = "f-test.R",
-    expect_out = "test_that('f', expect_equal(f(1), 2))", invalid = NULL),
+    reply = "test_that('f', expect_equal(f(1), 2))", out = "test-f.R",
+    expect_out = "test_that('f', expect_equal(f(1), 2))",
+    invalid = "test_that('f', {"),
   list(name = "refactor", fun = function(f, ...) refactor(f, ...),
     input = "script.R", src = "y <- 1+1", reply = "y <- 1 + 1",
     out = "script_refactored.R",
@@ -75,16 +76,9 @@ helper_cases <- list(
     invalid = NULL)
 )
 
-# write_test() opens the test file with file.edit(); keep that off screen.
-local_no_editor <- function(env = parent.frame()) {
-  old <- options(editor = function(...) invisible(NULL))
-  do.call(on.exit, list(substitute(options(old), list(old = old)), add = TRUE),
-    envir = env)
-}
-
 for (case in helper_cases) {
   test_that(paste0(case$name, " writes a sibling file and returns its path (HELP-8)"), {
-    local_no_editor()
+    local_editor_recorder()
     dir <- new_temp_dir()
     on.exit(unlink(dir, recursive = TRUE), add = TRUE)
     input <- file.path(dir, case$input)
@@ -100,7 +94,7 @@ for (case in helper_cases) {
   })
 
   test_that(paste0(case$name, " refuses to overwrite before any API call (HELP-8)"), {
-    local_no_editor()
+    local_editor_recorder()
     dir <- new_temp_dir()
     on.exit(unlink(dir, recursive = TRUE), add = TRUE)
     input <- file.path(dir, case$input)
@@ -115,7 +109,7 @@ for (case in helper_cases) {
   })
 
   test_that(paste0(case$name, " overwrites with overwrite = TRUE (HELP-8)"), {
-    local_no_editor()
+    local_editor_recorder()
     dir <- new_temp_dir()
     on.exit(unlink(dir, recursive = TRUE), add = TRUE)
     input <- file.path(dir, case$input)
@@ -142,6 +136,14 @@ for (case in helper_cases) {
       expect_match(err$output, case$invalid, fixed = TRUE)
       expect_false(file.exists(file.path(dir, case$out)))
     })
+
+    test_that(paste0(case$name, " returns literal input's invalid output with a warning (HELP-8)"), {
+      local_mock_completion(case$invalid)
+      msgs <- testthat::capture_messages(res <- withVisible(case$fun(case$src)))
+      expect_true(res$visible)
+      expect_match(res$value, case$invalid, fixed = TRUE)
+      expect_true(any(grepl("invalid", msgs)))
+    })
   }
 }
 
@@ -150,8 +152,8 @@ test_that("refactor never touches the source and writes only the new code (HELP-
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   input <- file.path(dir, "counter.R")
   writeLines(c("counter <- 0", "counter <- counter + 1"), input)
-  # unfenced reply: a ```r fence currently leaves a stray "r" line (TEXT-1)
-  local_mock_completion("counter <- 100")
+  # a fenced reply: the ```r tag is not written to the file (TEXT-1)
+  local_mock_completion("```r\ncounter <- 100\n```")
 
   path <- suppressMessages(refactor(input))
   expect_equal(path, file.path(dir, "counter_refactored.R"))
@@ -280,7 +282,7 @@ for (case in helper_cases) {
   for (reason in c("length", "content_filter")) {
     test_that(paste0(case$name, " never writes a reply with finish_reason ",
       reason, " (HELP-9)"), {
-      local_no_editor()
+      local_editor_recorder()
       dir <- new_temp_dir()
       on.exit(unlink(dir, recursive = TRUE), add = TRUE)
       input <- file.path(dir, case$input)
@@ -298,7 +300,7 @@ for (case in helper_cases) {
 
   test_that(paste0(case$name, " does not return a truncated conversion of ",
     "literal input (HELP-9)"), {
-    local_no_editor()
+    local_editor_recorder()
     local_mock_completion(case$reply, finish_reason = "length")
     expect_error(suppressMessages(case$fun(case$src)),
       "finish_reason \"length\"", class = "openair_incomplete_response")

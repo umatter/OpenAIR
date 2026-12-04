@@ -20,7 +20,7 @@ test_that("nested_to_pipe errors if the input exceeds the token limit, before an
     "result <- mean(sqrt(abs(rnorm(10, 0, 1))), na.rm = TRUE)", 200),
     collapse = "\n")
   expect_error(nested_to_pipe(long_input, n_tokens_limit = 3000),
-    "Text input contains too many tokens!")
+    "more than the limit of 3000", class = "openair_input_too_long")
 })
 
 test_that("nested_to_pipe returns a character string for valid input (live)", {

@@ -12,23 +12,28 @@ converted.}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 
-\item{overwrite}{Logical. If `FALSE` (default), the function stops before
-calling the API when the output file already exists; if `TRUE`, it replaces
+\item{overwrite}{Logical. If \code{FALSE} (default), the function stops before
+calling the API when the output file already exists; if \code{TRUE}, it replaces
 it. Only used for file input.}
 }
 \value{
-If the input is a character string or URL, the function returns the
-converted R code as a character string. If the input is a file, the function
-writes the converted R code to a new file with the same name and a ".R"
-extension, and returns the output file path. Output that does not parse as R
-is not written: the function stops with an error of class
-`openair_invalid_output` whose `output` field holds the converted code.
+For literal text or a URL: the converted R code as a character
+string, returned visibly; nothing is written. For a file: the converted R
+code is written to a new file with the same name and a ".R" extension, and
+its path is returned invisibly. For file input, output that does not parse as
+R is not written: the function stops with an error of class
+\code{openair_invalid_output} whose \code{output} field holds the converted code.
+Literal or URL input returns such output all the same, with a message that
+it may be invalid. Empty input stops with an
+error of class \code{openair_empty_input} before any API call.
 }
 \description{
 This function takes a Python code file or character string as input and
-attempts to convert the code to R using the OpenAI API. The function provides
-feedback on the total tokens used during the conversion and warns if the
-output might not be valid R code.
+attempts to convert the code to R using the OpenAI API. Before the request
+it stops on empty input and warns if the input does not parse as Python (when
+a Python interpreter is available to check it). It reports the total tokens
+used, when the API returns that number, and warns if the output might not be
+valid R code.
 }
 \examples{
 \dontrun{
@@ -37,7 +42,7 @@ python_code <- "x = 5"
 r_code <- python_to_r(python_code)
 print(r_code)
 
-# Convert a Python code file to an R code file
+# Convert a Python code file to an R code file (path returned invisibly)
 python_file <- "path/to/your/python_file.py"
 r_file <- python_to_r(python_file)
 cat(readLines(r_file), sep = "\n")

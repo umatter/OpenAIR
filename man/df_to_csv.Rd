@@ -12,10 +12,10 @@ df_to_csv(df)
 \value{
 A character string representing the data values in the input
 data.frame
-  formatted as a CSV file.
+formatted as a CSV file.
 }
 \description{
-The `df_to_csv` function takes a data.frame as input and returns a character
+The \code{df_to_csv} function takes a data.frame as input and returns a character
 string representing the content of the original data.frame formatted as a CSV
 file.
 The resulting CSV-formatted string can be written to a file or further

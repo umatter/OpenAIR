@@ -5,8 +5,10 @@
 \alias{trump}
 \title{Essay on How Donald Trump Became President of the United States}
 \format{
-## `trump`
+\subsection{\code{trump}}{
+
 A character string.
+}
 }
 \source{
 This essay was written by a language model trained by OpenAI.

@@ -14,9 +14,9 @@ replace_file_extension(filename, new_extension)
 }
 \value{
 A character string representing the filename with the replaced file
-extension. It is an error if that is the same path as `filename` (e.g.,
-`replace_file_extension("x.R", ".R")`), so callers never overwrite their
-input, or if `filename` ends in a path separator.
+extension. It is an error if that is the same path as \code{filename} (e.g.,
+\code{replace_file_extension("x.R", ".R")}), so callers never overwrite their
+input, or if \code{filename} ends in a path separator.
 }
 \description{
 This function replaces the file extension of a given filename with a
@@ -25,9 +25,9 @@ is changed; dots in parent directories are left alone.
 }
 \details{
 The extension is the part of the basename from its last dot on. A leading
-dot does not start an extension, so `".Rprofile"` and `"noext"` have none
-and get `new_extension` appended. Only the last extension is replaced:
-`"file.tar.gz"` becomes `"file.tar<new_extension>"`.
+dot does not start an extension, so \code{".Rprofile"} and \code{"noext"} have none
+and get \code{new_extension} appended. Only the last extension is replaced:
+\code{"file.tar.gz"} becomes \code{"file.tar<new_extension>"}.
 }
 \examples{
 # Replace the file extension of a text file with a BibTeX extension

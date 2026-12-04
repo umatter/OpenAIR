@@ -1,12 +1,16 @@
 #' Split Text into Chunks
 #'
 #' This function splits a text string into a vector of strings with a
-#'  specified number of tokens each.
+#'  specified number of tokens each. Tokens are separated by whitespace;
+#'  leading and trailing whitespace is ignored, and the tokens of a chunk are
+#'  joined by single spaces.
 #'
-#' @param text A character vector containing the text to be split.
-#' @param N An integer specifying the number of tokens per chunk.
+#' @param text A single character string containing the text to be split.
+#' @param N A positive whole number, the number of tokens per chunk.
 #'
-#' @return A character vector containing the chunks of text with N tokens each.
+#' @return A character vector containing the chunks of text with N tokens each
+#'   (the last chunk may have fewer). Empty or blank text gives
+#'   `character(0)`.
 #' @export
 #' @import stringr
 #'
@@ -16,31 +20,18 @@
 #' num_tokens_per_chunk <- 5
 #' split_text(large_text, num_tokens_per_chunk)
 split_text <- function(text, N) {
+  check_string(text)
   # Check if the input N is a positive integer
-  if (!is.numeric(N) || N <= 0 || round(N) != N) {
-    stop("Error: N must be a positive integer.")
+  if (!is.numeric(N) || length(N) != 1 || is.na(N) || N <= 0 ||
+      round(N) != N) {
+    cli::cli_abort("{.arg N} must be a positive integer.")
   }
 
-  # Tokenize the input text using stringr package
-  tokens <- stringr::str_split(text, "\\s+")[[1]]
+  # Tokenize the input text; no empty tokens from surrounding whitespace
+  tokens <- strsplit(trimws(text), "\\s+")[[1]]
+  tokens <- tokens[nzchar(tokens)]
 
-  # Count the number of tokens
-  num_tokens <- length(tokens)
-
-  # Calculate the number of chunks
-  num_chunks <- ceiling(num_tokens / N)
-
-  # Initialize an empty vector to store the chunks
-  chunks <- vector("list", num_chunks)
-
-  # Iterate through the tokens and split them into chunks
-  for (i in seq_along(chunks)) {
-    start_index <- (i - 1) * N + 1
-    end_index <- min(i * N, num_tokens)
-    chunk_tokens <- tokens[start_index:end_index]
-    chunks[[i]] <- stringr::str_c(chunk_tokens, collapse = " ")
-  }
-
-  # Return the vector of chunks
-  return(chunks)
+  # Chunk k holds tokens (k - 1) * N + 1 to k * N
+  chunk <- (seq_along(tokens) - 1) %/% N
+  unname(vapply(split(tokens, chunk), paste, character(1), collapse = " "))
 }

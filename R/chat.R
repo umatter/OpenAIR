@@ -10,7 +10,7 @@
 #' @param message A character string representing the message to be added to the
 #' chat conversation.
 #' @param chatlog_id A character string representing the ID of the chat
-#' conversation to start or continue. Default is ".__CURRENTCHAT__".
+#' conversation to start or continue. Default is `".__CURRENTCHAT__"`.
 #' @param output A character string indicating the output format of the
 #' response. Default is "message_to_console". Valid options are 
 #' "message_to_console", "message", or "response_object".

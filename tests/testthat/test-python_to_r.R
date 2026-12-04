@@ -14,7 +14,7 @@ test_that("python_to_r converts Python code to R code (live)", {
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   python_file_path <- file.path(dir, "test_python_code.py")
   write(python_code_string, file = python_file_path)
-  r_file_path <- python_to_r(python_file_path)
+  r_file_path <- python_to_r(python_file_path)  # returned invisibly
   expect_equal(r_file_path, file.path(dir, "test_python_code.R"))
   expect_true(is_r(readLines(r_file_path)))
 
@@ -23,8 +23,8 @@ test_that("python_to_r converts Python code to R code (live)", {
   expect_message(python_to_r(test_python_code),
     "The Python code contains syntax that doesn't have a direct equivalent in R.")
 
-  # Empty string
-  expect_equal(python_to_r(""), "")
+  # Empty string: refused before the request (HELP-15)
+  expect_error(python_to_r(""), class = "openair_empty_input")
 
   # Non-Python code string
   expect_message(python_to_r("This is not Python code."),

@@ -12,21 +12,25 @@ or a filename with the Java code.}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 
-\item{overwrite}{Logical. If `FALSE` (default), the function stops before
-calling the API when the output file already exists; if `TRUE`, it replaces
+\item{overwrite}{Logical. If \code{FALSE} (default), the function stops before
+calling the API when the output file already exists; if \code{TRUE}, it replaces
 it. Only used for file input.}
 }
 \value{
-If the input is a character string or URL, the resulting R code will
-be printed and returned as a character string. If the input is a filename,
-the resulting R code will be saved as a file with the same name as the input
-file, but with the extension `.R`, and the filename will be returned. Output
-that does not parse as R is not written: the function stops with an error of
-class `openair_invalid_output` whose `output` field holds the code.
+For literal text or a URL: the resulting R code as a character
+string, returned visibly; nothing is written or printed. For a file: the
+resulting R code is saved as a file with the same name as the input file, but
+with the extension \code{.R}, and its path is returned invisibly. For file input,
+output that does not parse as R is not written: the function stops with an
+error of class \code{openair_invalid_output} whose \code{output} field holds the code.
+Literal or URL input returns such output all the same, with a message that
+it may be invalid. Empty input
+stops with an error of class \code{openair_empty_input} before any API call.
 }
 \description{
 This function takes Java code as input and returns the corresponding R code.
-It uses GPT-4 powered chat to perform the code conversion.
+The conversion is done by the chat model set with the \code{OPENAI_MODEL}
+environment variable (see \code{\link[=chat_completion]{chat_completion()}}).
 }
 \details{
 This function is not guaranteed to provide perfect conversions and

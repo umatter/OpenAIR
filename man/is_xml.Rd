@@ -7,20 +7,27 @@
 is_xml(input_string)
 }
 \arguments{
-\item{input_string}{A character string to be checked for XML format.}
+\item{input_string}{A character string to be checked for XML format. A
+character vector with more than one element is treated as the lines of
+one text. Windows (CRLF) line endings are accepted.}
 }
 \value{
-A logical value. If the input string is in valid XML format, returns
-TRUE, otherwise returns FALSE.
+A single \code{TRUE} if the input is a well-formed XML document,
+otherwise \code{FALSE}. Non-character input, \code{NA} elements and empty or blank
+strings return \code{FALSE}.
 }
 \description{
-Check if the provided string is in valid XML format.
+The string is judged as XML text only: a file path or URL is never read, and
+nothing is fetched from the network while parsing.
 }
 \examples{
 is_xml('<?xml version="1.0"?><root><element>value</element></root>')
 # TRUE
 
 is_xml('<root><element>value</element></root>')
+# TRUE (the XML declaration is optional)
+
+is_xml('<root><element>value</element></root')
 # FALSE
 
 is_xml('')

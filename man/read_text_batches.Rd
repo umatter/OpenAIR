@@ -7,25 +7,27 @@
 read_text_batches(text, batch_size = 3500)
 }
 \arguments{
-\item{text}{character string, either containing a path to a text file to read
-in or containing the text.}
+\item{text}{A single character string: the text itself, a path to a text
+file, or an http(s) URL.}
 
-\item{batch_size}{integer indicating the number of lines to read in per batch
-(default is 3500)}
+\item{batch_size}{A positive whole number, the number of lines per batch
+(default is 3500).}
 }
 \value{
-a numeric value indicating the total number of tokens in the text
-file
+A list of data.frames, one per batch, with columns \code{text} (one line
+each), \code{file} (the path or URL, or \code{"character string"} for literal text),
+\code{line} (the line number in the whole text) and \code{batch_index} (the number of
+the batch). Empty text gives an empty list.
 }
 \description{
-This function reads in data from text files in batches using
-the read_lines_chunked function from the readr package.
+This function reads a text, a text file or a URL (see \code{\link[=read_text]{read_text()}} for how
+\code{text} is interpreted) and splits its lines into batches of \code{batch_size}
+lines.
 }
 \examples{
-\dontrun{
-data_path <- system.file("text", "lorem.txt", package = "OpenAIR")
-text_data <- read_text_batches(data_path)
-}
+data_path <- system.file("text", "lorem.txt", package = "TheOpenAIR")
+text_data <- read_text_batches(data_path, batch_size = 2)
+length(text_data)
 }
 \author{
 Ulrich Matter umatter@protonmail.com

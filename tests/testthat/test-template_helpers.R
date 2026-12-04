@@ -29,14 +29,15 @@ test_that("refactor sends the refactor template", {
   expect_match(out, "y <- 1 + 1", fixed = TRUE)
 })
 
-test_that("add_roxygen sends the roxygen template and returns the docs", {
+test_that("add_roxygen sends the roxygen template and returns the documented code", {
   rec <- local_mock_completion(
     "#' Add one\n#' @param x A number.\nf <- function(x) x + 1")
   out <- suppressMessages(add_roxygen("f <- function(x) {\n x + 1\n}"))
   expect_match(sent_prompt(rec),
     "Please add a detailed roxygen2 documentation", fixed = TRUE)
   expect_match(sent_prompt(rec), "f <- function(x)", fixed = TRUE)
-  expect_equal(out, "#' Add one\n#' @param x A number.")
+  expect_equal(out,
+    "#' Add one\n#' @param x A number.\nf <- function(x) {\n x + 1\n}")
 })
 
 test_that("write_test sends the testthat template", {
@@ -52,7 +53,7 @@ test_that("nested_to_pipe sends the pipe template", {
   rec <- local_mock_completion("```r\nres <- c(1, 4) %>% sqrt() %>% sum()\n```")
   out <- suppressMessages(nested_to_pipe("res <- sum(sqrt(c(1, 4)))"))
   expect_match(sent_prompt(rec),
-    "written in traditional R-style programming:res <- sum(sqrt(c(1, 4)))",
+    "written in traditional R-style programming:\nres <- sum(sqrt(c(1, 4)))\n",
     fixed = TRUE)
   expect_match(sent_prompt(rec), "Rewrite this code in the tidyverse-style",
     fixed = TRUE)
@@ -73,10 +74,8 @@ test_that("extract_entities sends the entity template and parses the CSV", {
   rec <- local_mock_completion(paste0(
     "\"name\",\"entity_type\",\"description\"\n",
     "\"Bern\",\"locations\",\"A city\""))
-  # suppressWarnings: extract_entities() passes literal CSV to
-  # readr::read_csv() without I(), which readr >= 2.2 deprecates.
-  out <- suppressWarnings(suppressMessages(extract_entities("I live in Bern.",
-    entity_types = c("locations", "persons"))))
+  out <- suppressMessages(extract_entities("I live in Bern.",
+    entity_types = c("locations", "persons")))
   expect_match(sent_prompt(rec),
     "Please extract the following entities from the text below: locations, persons",
     fixed = TRUE)
@@ -109,6 +108,6 @@ test_that("file names are not interpreted as cli markup (SEC-3)", {
   f <- file.path(dir, "fn_{undefined_object_xyz}.R")
   writeLines("f <- function(x) {\n x + 1\n}", f)
   local_mock_completion("#' Add one\nf <- function(x) x + 1")
-  expect_no_error(shown <- cli::cli_fmt(add_roxygen(f)))
+  expect_no_error(shown <- testthat::capture_messages(add_roxygen(f)))
   expect_true(any(grepl("{undefined_object_xyz}", shown, fixed = TRUE)))
 })

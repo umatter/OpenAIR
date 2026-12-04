@@ -7,16 +7,20 @@
 split_text(text, N)
 }
 \arguments{
-\item{text}{A character vector containing the text to be split.}
+\item{text}{A single character string containing the text to be split.}
 
-\item{N}{An integer specifying the number of tokens per chunk.}
+\item{N}{A positive whole number, the number of tokens per chunk.}
 }
 \value{
-A character vector containing the chunks of text with N tokens each.
+A character vector containing the chunks of text with N tokens each
+(the last chunk may have fewer). Empty or blank text gives
+\code{character(0)}.
 }
 \description{
 This function splits a text string into a vector of strings with a
- specified number of tokens each.
+specified number of tokens each. Tokens are separated by whitespace;
+leading and trailing whitespace is ignored, and the tokens of a chunk are
+joined by single spaces.
 }
 \examples{
 large_text <- "This is an example of a large text string

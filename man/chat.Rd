@@ -16,10 +16,10 @@ chat(
 chat conversation.}
 
 \item{chatlog_id}{A character string representing the ID of the chat
-conversation to start or continue. Default is ".__CURRENTCHAT__".}
+conversation to start or continue. Default is \code{".__CURRENTCHAT__"}.}
 
 \item{output}{A character string indicating the output format of the
-response. Default is "message_to_console". Valid options are 
+response. Default is "message_to_console". Valid options are
 "message_to_console", "message", or "response_object".}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.
@@ -30,10 +30,12 @@ several completions.}
 \value{
 Depending on the value of the 'output' argument, this function
 returns one of the following:
-* "message_to_console": a message containing the response text is printed to
+\itemize{
+\item "message_to_console": a message containing the response text is printed to
 the console (default).
-* "message": the response text as a character vector.
-* "response_object": the full response object from the ChatGPT API.
+\item "message": the response text as a character vector.
+\item "response_object": the full response object from the ChatGPT API.
+}
 }
 \description{
 This function starts or continues a chat conversation by adding the user's

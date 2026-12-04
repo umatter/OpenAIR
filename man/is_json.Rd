@@ -7,14 +7,17 @@
 is_json(input_string)
 }
 \arguments{
-\item{input_string}{A character string to be checked for JSON format.}
+\item{input_string}{A character string to be checked for JSON format. A
+character vector with more than one element is treated as the lines of
+one text. Windows (CRLF) line endings are accepted.}
 }
 \value{
-A logical value. If the input string is in valid JSON format, returns
-TRUE, otherwise returns FALSE.
+A single \code{TRUE} if the input is valid JSON, otherwise \code{FALSE}.
+Non-character input, \code{NA} elements and empty or blank strings return
+\code{FALSE}.
 }
 \description{
-Check if the provided string is in valid JSON format.
+The string is judged as JSON text only: a file path or URL is never read.
 }
 \examples{
 is_json('{"name": "John", "age": 30}')

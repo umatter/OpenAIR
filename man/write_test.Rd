@@ -7,27 +7,41 @@
 write_test(file, ..., overwrite = FALSE)
 }
 \arguments{
-\item{file}{The file path of the R function.}
+\item{file}{A file path, URL or character string with the R function(s) to
+test (see \code{\link[=read_text]{read_text()}}).}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
 
-\item{overwrite}{Logical. If `FALSE` (default), the function stops before
-calling the API when the test file (`<name>-test.R`) already exists; if
-`TRUE`, it replaces it. Only used for file input.}
+\item{overwrite}{Logical. If \code{FALSE} (default), the function stops before
+calling the API when the test file already exists; if \code{TRUE}, it replaces
+it. Only used for file input.}
 }
 \value{
-If the input is a character string or URL, the function returns the
-generated output without creating a test file. Otherwise, it creates a test
-file `<name>-test.R` next to the input, opens it with [utils::file.edit()]
-and returns the file name.
+For literal text or a URL: the generated test code as a character
+string, returned visibly; nothing is written. For a file: the path of the
+test file written (see Details), returned invisibly; in an interactive
+session the file is also opened with \code{\link[utils:file.edit]{utils::file.edit()}}. Input that is
+empty (error class \code{openair_empty_input}) or holds no R function stops
+before any API call. For file input, test code that does not parse as R is
+not written: the function stops with an error of class
+\code{openair_invalid_output} whose \code{output} field holds the code. Literal or URL
+input returns such code all the same, with a message that it may be
+invalid.
 }
 \description{
-This function reads an R function from a file and generates a test file with
-documentation.
+This function reads R code with at least one function definition (a file, a
+URL or a character string) and generates testthat tests for it.
+}
+\details{
+For a file, the tests go where testthat finds them. If the file sits in the
+\verb{R/} directory of a package (a \code{DESCRIPTION} file one level up), they are
+written to \verb{tests/testthat/test-<name>.R} of that package (the directory is
+created if needed); otherwise to \verb{test-<name>.R} next to the input file.
 }
 \examples{
 \dontrun{
-# Write test for an R function
-write_test("path/to/file.R")
+# Write tests for a function of a package: creates
+# path/to/pkg/tests/testthat/test-file.R
+write_test("path/to/pkg/R/file.R")
 }
 }

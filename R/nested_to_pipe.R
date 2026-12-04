@@ -7,18 +7,23 @@
 #' @param r A file path or character string containing the R code to be
 #' converted.
 #' @param n_tokens_limit The maximum number of tokens allowed in the input text
-#' (default: 3000).
+#' (default: 3000), checked before the API call. Tokens are words and
+#' punctuation as counted by [count_tokens()], an approximation of the model's
+#' tokens; longer input stops with an error of class `openair_input_too_long`.
 #' @param overwrite Logical. If `FALSE` (default), the function stops before
 #' calling the API when the output file already exists; if `TRUE`, it replaces
 #' it. Only used for file input.
 #' @param ... Additional arguments to pass to the chat_completion() function.
 #'
-#' @return If r is a character string or URL, the function returns the converted
-#' R code as a character string. If r is a file path, the function writes the
-#' converted code to a new file with the same name and a "-pipe.R" suffix, and
-#' returns the path to the output file. Output that does not parse as R is not
-#' written: the function stops with an error of class `openair_invalid_output`
-#' whose `output` field holds the code.
+#' @return For literal text or a URL: the converted R code as a character
+#' string, returned visibly; nothing is written. For a file path: the converted
+#' code is written to a new file with the same name and a "-pipe.R" suffix, and
+#' its path is returned invisibly. Input that is empty or does not parse as R
+#' stops before any API call. For file input, output that does not parse as R
+#' is not written: the function stops with an error of class
+#' `openair_invalid_output` whose `output` field holds the code. Literal or URL
+#' input returns such output all the same, with a message that it may be
+#' invalid.
 #'
 #' @examples
 #' \dontrun{
@@ -42,47 +47,20 @@
 
 nested_to_pipe <- function(r, n_tokens_limit = 3000, ..., overwrite = FALSE) {
 
-  # import, process text
-  r <- read_text(r)
-  text <-
-    r$text %>%
-    paste0(collapse = "\n")
+  # the code as one string; empty input stops before the call (HELP-15)
+  input <- helper_input(r)
 
-  # Make sure intput is an R function
-  if (!is_r(text) | nchar(text) == 0) {
-    stop("The input does not contain valid R code.")
-  }
-
-  # Make sure the text input is not too long
-  n_tokens <- count_tokens(text)
-  if (n_tokens_limit < n_tokens) {
-    stop("Text input contains too many tokens!")
+  # make sure the input is R code (only parsed, never run)
+  if (!is_r(input$text)) {
+    stop("The input does not contain valid R code.", call. = FALSE)
   }
 
   # never overwrite an existing file unless asked to (checked before the call)
-  filename <- unique(r$file)
-  check_overwrite(output_path(filename, "-pipe.R"), overwrite)
+  check_overwrite(output_path(input$file, "-pipe.R"), overwrite)
 
-  # initial user input
-  n_msgs <- nrow(nested_to_pipe_prompt)
-  nested_to_pipe_prompt$content[n_msgs] <-
-    sprintf(fmt = nested_to_pipe_prompt$content[n_msgs], text)
-
-  # chat
-  cli::cli_alert_info("Code writing in progress. Hold on tight!")
-  resp <- chat_completion(nested_to_pipe_prompt, ...)
-  total_tokens_used <- usage(resp)$total_tokens
-  info_token <- paste0("Total tokens used: ", total_tokens_used)
-  cli::cli_inform(info_token)
-
-  # a truncated or filtered reply is never written or returned (HELP-9)
-  check_finish_reason(resp, action = "error")
-
-  # extract output
-  output <-
-    resp %>%
-    messages_content() %>%
-    clean_output()
+  # the size limit is checked before the call, too (HELP-18)
+  output <- run_template(nested_to_pipe_prompt, input$text, ...,
+    max_input_words = n_tokens_limit, what = "R code")
 
   # validate output
   valid <- is_r(output)
@@ -91,11 +69,7 @@ nested_to_pipe <- function(r, n_tokens_limit = 3000, ..., overwrite = FALSE) {
       "invalid R code. Please verify the output code carefully!"))
   }
 
-  # Return the R code (literal or URL input) or the file written
-  output_file <- write_output(output, filename, "-pipe.R",
-    overwrite = overwrite, valid = valid, what = "R code")
-  if (is.null(output_file)) {
-    return(output)
-  }
-  return(output_file)
+  # literal or URL input: the code; file input: the path written (DESIGN-2)
+  deliver_output(output, input$file, "-pipe.R", overwrite = overwrite,
+    valid = valid, what = "R code")
 }

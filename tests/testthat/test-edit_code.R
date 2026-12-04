@@ -64,3 +64,17 @@ test_that("edit_code leaves the file alone when the reply is truncated (HELP-9)"
     chatlog_id = s$id))), class = "openair_incomplete_response")
   expect_equal(readLines(s$file), c("x <- 1", "y <- 2"))
 })
+
+test_that("edit_code stops on a directory or a missing file before any call", {
+  dir <- new_temp_dir()
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  id <- paste0("test-edit-code-dir-", basename(dir))
+  on.exit(drop_chatlog(id), add = TRUE)
+  local_no_completion()
+  rec <- local_write_code_mocks(c("make x", "GO!"))
+  expect_error(edit_code(dir, chatlog_id = id), "Did not find")
+  expect_error(edit_code(file.path(dir, "nope.R"), chatlog_id = id),
+    "Did not find")
+  expect_equal(rec$prompts, 0L)
+  expect_false(exists(id, envir = OpenAIR_env))
+})

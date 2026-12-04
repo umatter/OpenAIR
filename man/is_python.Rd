@@ -9,26 +9,27 @@ is_python(code)
 \arguments{
 \item{code}{A character string containing code to be checked for Python code
 validity. A character vector with more than one element is treated as the
-lines of one script (one element per line).}
+lines of one script (one element per line). Windows (CRLF) line endings are
+accepted.}
 }
 \value{
-`TRUE` if `code` parses as Python code, `FALSE` if it does not, and
-`NA` if it could not be checked (no Python interpreter found, the
+\code{TRUE} if \code{code} parses as Python code, \code{FALSE} if it does not, and
+\code{NA} if it could not be checked (no Python interpreter found, the
 interpreter could not be started, or the check timed out). Non-character
-input, `NA` elements and empty or blank strings return `FALSE`.
+input, \code{NA} elements and empty or blank strings return \code{FALSE}.
 }
 \description{
 This function checks whether a character string is syntactically valid
 Python code. It never runs the code: it asks a Python interpreter to parse
-it with the `ast` module, with a 10-second timeout and with the
-`OPENAI_API_KEY` environment variable removed from the child process. Code
+it with the \code{ast} module, with a 10-second timeout and with the
+\code{OPENAI_API_KEY} environment variable removed from the child process. Code
 that parses but would fail at run time (e.g., a misspelled function name or
 a missing import) counts as valid.
 }
 \details{
-The interpreter is `python3` if it is on the `PATH`, otherwise
-`python`. Without either, `is_python()` warns (once per session) and
-returns `NA`.
+The interpreter is \code{python3} if it is on the \code{PATH}, otherwise
+\code{python}. Without either, \code{is_python()} warns (once per session) and
+returns \code{NA}.
 }
 \examples{
 \dontrun{

@@ -7,12 +7,15 @@
 extract_blocks(block_list, block_type)
 }
 \arguments{
-\item{block_list}{A list of blocks}
+\item{block_list}{A list of blocks, such as the output of
+\code{\link[=parse_response]{parse_response()}}.}
 
-\item{block_type}{The type of blocks to be extracted}
+\item{block_type}{The type of blocks to be extracted, e.g. "code" or
+"text"; a character vector extracts blocks of any of the given types.}
 }
 \value{
-A list of blocks of the specified type
+A list of the blocks of the specified type, in their original
+order. Elements that are not lists or have no type are skipped.
 }
 \description{
 Extract blocks of a specified type from a list of blocks

@@ -42,10 +42,11 @@ fake_response <- function(content = "Hello!", finish_reason = "stop", n = 1,
 # Replace chat_completion() for the calling test. `content` is the reply text,
 # or a function of the messages data.frame returning the reply text;
 # `finish_reason` is the reply's finish_reason ("length" for a truncated
-# reply). Returns a recorder environment: `rec$msgs` holds the messages of the
-# last call, `rec$calls` every call (msgs and the extra arguments).
+# reply); `usage = FALSE` leaves out the usage block, as some OpenAI-compatible
+# servers do. Returns a recorder environment: `rec$msgs` holds the messages of
+# the last call, `rec$calls` every call (msgs and the extra arguments).
 local_mock_completion <- function(content = "Hello!", finish_reason = "stop",
-  env = parent.frame()) {
+  usage = TRUE, env = parent.frame()) {
   rec <- new.env(parent = emptyenv())
   rec$calls <- list()
   rec$msgs <- NULL
@@ -57,7 +58,7 @@ local_mock_completion <- function(content = "Hello!", finish_reason = "stop",
       rec$msgs <- msgs
       rec$calls[[length(rec$calls) + 1]] <- list(msgs = msgs, args = list(...))
       reply <- if (is.function(content)) content(msgs) else content
-      fake_response(reply, finish_reason = finish_reason)
+      fake_response(reply, finish_reason = finish_reason, usage = usage)
     },
     .env = env
   )
@@ -157,6 +158,33 @@ local_mock_retry <- function(json = fake_response_json(), status = 200L,
   rec
 }
 
+# Replace httr::GET (how read_text(), read_text_batches() and count_tokens()
+# fetch a URL) for the calling test. It answers with `status` and the text
+# `body`, or, if `error` is a message, fails as a transport error would. The
+# returned recorder holds the url and the other arguments (the timeout) in
+# $dots; $calls counts the calls.
+local_mock_get <- function(body = "", status = 200L, error = NULL,
+  env = parent.frame()) {
+  rec <- new.env(parent = emptyenv())
+  rec$calls <- 0L
+  testthat::local_mocked_bindings(
+    GET = function(url = NULL, ...) {
+      rec$calls <- rec$calls + 1L
+      rec$url <- url
+      rec$dots <- list(...)
+      if (!is.null(error)) {
+        stop(error)
+      }
+      resp <- fake_http_response(body, status, url)
+      resp$headers <- list(`content-type` = "text/plain; charset=utf-8")
+      resp
+    },
+    .package = "httr",
+    .env = env
+  )
+  rec
+}
+
 # The JSON payload a mocked RETRY received, as a list.
 sent_payload <- function(rec) {
   jsonlite::fromJSON(rec$body, simplifyVector = FALSE)
@@ -183,23 +211,30 @@ drop_chatlog <- function(chatlog_id) {
   }
 }
 
-# Drive an interactive code session (write_code(), edit_code()) offline:
-# read_line() answers with `lines` in turn and rstudioapi::navigateToFile() only
-# records the files it was asked to open (in the returned recorder's $navigated).
+# Drive an interactive code session (write_code(), edit_code()) offline: the
+# session counts as interactive (is_interactive(), unless `interactive =
+# FALSE`), read_line() answers with `lines` in turn (and counts its calls in
+# the recorder's $prompts), rstudioapi::isAvailable() returns `rstudio`, and
+# rstudioapi::navigateToFile() only records the files it was asked to open (in
+# $navigated).
 local_write_code_mocks <- function(lines = c("make x", "GO!"),
-  env = parent.frame()) {
+  interactive = TRUE, rstudio = TRUE, env = parent.frame()) {
   rec <- new.env(parent = emptyenv())
   rec$navigated <- character(0)
+  rec$prompts <- 0L
   queue <- lines
   testthat::local_mocked_bindings(
     read_line = function(prompt = "") {
+      rec$prompts <- rec$prompts + 1L
       line <- queue[1]
       queue <<- queue[-1]
       line
     },
+    is_interactive = function() interactive,
     .env = env
   )
   testthat::local_mocked_bindings(
+    isAvailable = function(...) rstudio,
     navigateToFile = function(file, ...) {
       rec$navigated <- c(rec$navigated, file)
       invisible(NULL)
@@ -207,5 +242,23 @@ local_write_code_mocks <- function(lines = c("make x", "GO!"),
     .package = "rstudioapi",
     .env = env
   )
+  rec
+}
+
+# Pin whether the session counts as interactive (the internal
+# is_interactive(), FALSE by default) and record utils::file.edit() calls: the
+# editor option stores the file in the recorder's $opened instead of opening an
+# editor. For write_test(), which opens its test file in interactive sessions.
+local_editor_recorder <- function(interactive = FALSE, env = parent.frame()) {
+  rec <- new.env(parent = emptyenv())
+  rec$opened <- character(0)
+  testthat::local_mocked_bindings(is_interactive = function() interactive,
+    .env = env)
+  old <- options(editor = function(file, ...) {
+    rec$opened <- c(rec$opened, file)
+    invisible(NULL)
+  })
+  do.call(on.exit, list(substitute(options(old), list(old = old)), add = TRUE),
+    envir = env)
   rec
 }

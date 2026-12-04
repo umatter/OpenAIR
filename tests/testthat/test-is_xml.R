@@ -19,9 +19,9 @@ test_that("is_xml function works correctly", {
     expect_false(is_xml(''))
   })
   
-  # Test that function throws a warning for non-character input
-  test_that("is_xml throws a warning for non-character input", {
-    # Test function with non-character input
-    expect_warning(is_xml(123))
+  # Non-character input is FALSE, without a warning (TEXT-14)
+  test_that("is_xml returns FALSE for non-character input", {
+    expect_silent(res <- is_xml(123))
+    expect_false(res)
   })
 })

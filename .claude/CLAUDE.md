@@ -21,7 +21,9 @@ Rscript -e 'pkgdown::build_site()'                           # local site into d
 ```
 
 `NAMESPACE` and `man/*.Rd` are roxygen output: change the `#'` comments in `R/` and
-regenerate, never edit them by hand.
+regenerate, never edit them by hand. Roxygen markdown is on (`Roxygen: list(markdown = TRUE)` in
+`DESCRIPTION`): backticks are code, `[fun()]` is a link, `*` starts a list item, and `__x__`
+is bold, so put names such as `".__CURRENTCHAT__"` in backticks.
 
 ### Tests and the API key
 
@@ -36,19 +38,25 @@ with Python, only check it parses (`is_r()`, `is_python()`) or its structure. St
 Prefer offline tests. `helper-mock.R` provides `fake_response()` (a canned chat-completions
 response parsed with `jsonlite::fromJSON(simplifyVector = TRUE)` exactly as
 `chat_completion()` does, so `choices$message` is the nested data.frame real code sees),
-`local_mock_completion(content, finish_reason)` (mocks `chat_completion()`; `finish_reason =
-"length"` fakes a truncated reply; returns a recorder whose
+`local_mock_completion(content, finish_reason, usage)` (mocks `chat_completion()`; `finish_reason =
+"length"` fakes a truncated reply, `usage = FALSE` a response without a usage block; returns a recorder whose
 `$msgs` holds the messages sent; `sent_prompt(rec)` is the last one's content) and
 `local_no_completion()` (makes any API call fail, for input-validation tests),
-`local_write_code_mocks(lines)` (feeds `read_line()` and stubs `rstudioapi::navigateToFile()`
-for `write_code()`/`edit_code()`) and `skip_if_no_python()` (skips unless an interpreter is
+`local_write_code_mocks(lines, interactive, rstudio)` (for `write_code()`/`edit_code()`: makes
+the internal `is_interactive()` return `interactive` (default `TRUE`), feeds `read_line()`,
+stubs `rstudioapi::isAvailable()` (returns `rstudio`) and records `navigateToFile()`),
+`local_editor_recorder(interactive = FALSE)` (for `write_test()`: pins `is_interactive()` and
+records `file.edit()` calls in `$opened` instead of opening an editor) and `skip_if_no_python()` (skips unless an interpreter is
 found and parses code). It also marks `is_python()`'s missing-interpreter warning as given,
 so offline results do not depend on Python being installed. Test the HTTP
 layer by mocking `httr::RETRY`, the one HTTP verb `chat_completion()` calls:
 `local_mock_retry(json, status, error)` answers with a canned status and body (or fails as a
 transport error with message `error`) and records the verb, url, body, retry settings and
 other arguments; `sent_payload(rec)` is the JSON body as a list, `fake_http_response()` the
-httr response it returns.
+httr response it returns. URL input to `read_text()`, `read_text_batches()` and
+`count_tokens()` is fetched with `httr::GET` (internal `fetch_url_text()`); mock it with
+`local_mock_get(body, status, error)`, which records the url and the other arguments (the
+timeout).
 `withr` is not a dependency: clean up temp files with `on.exit()` inside `test_that()`.
 
 ## Architecture
@@ -86,49 +94,107 @@ messages hold only `role` and `content`, as character (CORE-4: `chat_columns()`,
 `add_to_chatlog()` and `append_messages()`), so provider extras such as `refusal` or
 `annotations` are never replayed; `chat_reply()` turns a reply without text content into `""`
 with a warning.
+`write_code()`/`edit_code()` (`R/code_session.R`) are interactive by design: they stop at once
+with `openair_not_interactive` unless `is_interactive()` (HELP-7), touch RStudio only through
+`open_in_rstudio()` (guarded by `rstudioapi::isAvailable()`), default to one session per file
+(`chatlog_id = NULL` → `code_session_id(filename)`, keyed by the normalized directory plus file
+name, HELP-10), and talk to the API through `code_session_request()`, transactional like `chat()`:
+user message and assistant reply are committed together (HELP-14). They write only a fenced code
+block or a reply that is entirely R code (`unfenced_r_code()`); no lines are fished out of prose
+(HELP-11).
 `%c%` is `chat()` with an `output` mode (`"message_to_console"`, `"message"`,
 `"response_object"`).
 
 **High-level task helpers** (`python_to_r`, `r_to_python`, `java_to_r`, `refactor`,
 `add_roxygen`, `write_test`, `nested_to_pipe`, `extract_entities`, `references_to_bibtex`)
-share one pattern:
+share one pattern, implemented once in `R/run_template.R` (DESIGN-1); a helper is only
+`helper_input()` → its own input checks → `check_overwrite()` → `run_template()` → output
+validation → `deliver_output()`:
+
+- `helper_input(x)`: `read_text()`, lines joined with `"\n"`, and empty or blank input stops
+  with `openair_empty_input` before any other check (HELP-15).
+- `run_template(template, inputs, ..., max_input_words = NULL, what)`: checks every input is
+  non-blank and, with `max_input_words`, not longer than that many `count_tokens()`-style
+  tokens (`openair_input_too_long`; `nested_to_pipe()` passes `n_tokens_limit`, HELP-18), both
+  before the paid call; `sprintf`s the inputs into the last row; `chat_completion(...)`; reports
+  `Total tokens used` only when the response has a usage block (HELP-17);
+  `check_finish_reason(action = "error")`; `messages_content()` → `clean_output()`.
+- `deliver_output()`: the return convention (DESIGN-2), see step 5.
 
 1. `read_text()` accepts a file path, URL or literal string and returns a tibble
    (`text`, `file`, `line`, `batch_index`); `file == "character string"` marks literal input.
-2. A **prompt template** — a messages data.frame shipped as package data `data/<name>_prompt.rda`
-   — has the input `sprintf`-ed into the `%s` of its last row's `content`.
+   One rule decides which (`text_source()` in `R/text_source.R`, TEXT-8, shared with
+   `read_text_batches()` and `count_tokens()`): text with a newline is literal, an existing
+   regular file (not a directory) is read, an http(s) URL is fetched (timeout option, HTTP
+   error status is an error), anything else is literal, with a warning if it looks like a path
+   (no spaces, common extension) or names a directory. Input must be a single string
+   (`check_string()`, `R/fences.R`).
+2. A **prompt template** — a messages data.frame, the internal object `<name>_prompt` in
+   `R/sysdata.rda` — has the input `sprintf`-ed into the `%s` of its last row's `content`.
 3. `chat_completion(template, ...)` → `messages_content()` → `clean_output()` strips the
-   ```` ``` ```` fences. Before that, `check_finish_reason(resp, action = "error")` (`R/errors.R`, HELP-9) raises
+   ```` ``` ```` fences and returns one string (several blocks joined by a blank line; the
+   info string such as `r` or `{r label}` dropped; the text inside a block never altered;
+   unfenced text trimmed). The one fence parser is the internal `fence_segments()`
+   (`R/fences.R`, TEXT-1/TEXT-13), shared with `parse_response()`: line-anchored fences of 3+
+   backticks closed by the same count. Helpers must not patch its output (no
+   `gsub("^python", ...)`). Before that, `check_finish_reason(resp, action = "error")` (`R/errors.R`, HELP-9) raises
    `openair_incomplete_response` on `finish_reason` `"length"` or `"content_filter"` or on a
    reply without content, so a truncated reply is never written or returned; `chat()` and
    `regenerate()` call it with `action = "warn"`. `write_code()`/`edit_code()` call it too.
 4. Output is sanity-checked (`is_r()`, `is_python()`, `is_json()`, `is_xml()` only parse it;
-   they never run it) and a `cli` warning is raised.
-5. Literal or URL input returns the string. File input is written next to the original
+   they never run it) and a `cli` warning is raised. Every `is_*()`/`contains_*()` predicate
+   shares one input contract, `predicate_text()` (`R/predicates.R`, TEXT-14): non-character,
+   `NA` or blank input is `FALSE` without a warning, a vector is collapsed with `"\n"`, CRLF is
+   accepted, and the result is one `TRUE`/`FALSE` (`is_python()` may be `NA`). `is_json()` and
+   `is_xml()` judge the string as content, never as a path or URL; `contains_r_func()` parses
+   the whole input and looks for assignments of `function`/`\(x)` definitions.
+5. Literal or URL input returns the text visibly and writes nothing (`java_to_r()` no longer
+   prints it). File input returns the output path **invisibly**, with a `cli` "Wrote ... to"
+   line. File input is written next to the original
    through the internal `write_output()` (`R/write_output.R`), which derives the sibling path
    (`".R"`-style extension via `replace_file_extension()`, or a suffix such as `"-pipe.R"`),
    refuses to replace an existing file unless the helper's `overwrite = TRUE`, and refuses to
    write output that failed validation (error class `openair_invalid_output`, text in its
    `output` field). Each helper also calls `check_overwrite()` before the API call so a
    refused write costs nothing. The input file is never modified: `refactor()` writes
-   `<name>_refactored.<ext>`, `add_roxygen()` `<name>_documented.<ext>`. `edit_code()` is the
-   one in-place writer, by design.
+   `<name>_refactored.<ext>`, `add_roxygen()` `<name>_documented.<ext>`. `add_roxygen()`
+   (HELP-16) finds the top-level function definitions with `r_function_defs()` (parse +
+   srcref), skips those with a `#'` line directly above (stops with
+   `openair_nothing_to_document` if none is left) and, with a warning naming them, those
+   that start on a line of an earlier definition, sends **one request per function**, and
+   inserts each reply's `#'` lines above its own function (a reply without any stops with
+   `openair_invalid_output`); literal input returns the documented code. `write_test()`
+   (HELP-12, `test_file_path()`) writes `tests/testthat/test-<name>.R` when the input sits in a
+   package's `R/` (a `DESCRIPTION` one level up; the directory is created), else a sibling
+   `test-<name>.R`, and opens it with `file.edit()` only if `is_interactive()`; its output is
+   cleaned and must parse (HELP-5). `extract_entities()` (HELP-6, HELP-13) sends each batch
+   (its own lines joined with `"\n"`) through `run_template()` and reads every cleaned reply
+   with `utils::read.csv(text = )` in `parse_entities()`, never as a path; a reply without
+   the `name`/`entity_type`/`description` columns is `openair_invalid_output`; it writes
+   nothing and returns a tibble of character columns. `edit_code()` is the one in-place
+   writer, by design.
 
-The prompt templates exist **only as `.rda` binaries** (there is no `data-raw/` script). To change
-one, load it, edit the data.frame, `save()` it back to `data/` under the same object name, and keep
-its `R/data.R` documentation entry in sync. Each helper fills the template matching its name
+The prompt templates are **internal objects** (HELP-2): their only source is
+`data-raw/prompts.R` (build-ignored), which also states the `%s` contract (last row is a `user`
+message with one `%s` per input, two for `extract_entities_prompt`, and no other `%`; plain
+ASCII). To change one, edit that script, run `Rscript data-raw/prompts.R` from the package root
+and commit the regenerated `R/sysdata.rda` with it; `tests/testthat/test-prompts.R` checks the
+contract. They are not package data any more (`data/` holds only `trump`), so `TheOpenAIR::`
+calls find them unattached and a user object with the same name cannot shadow them. Prompt
+wording is unchanged from the old `.rda` files apart from fixes (`%&gt;%`, non-ASCII quotes, lost
+line breaks, a missing article). Each helper fills the template matching its name
 (`python_to_r()` used to fill `r_to_python_prompt`, HELP-1); the offline tests in
 `tests/testthat/test-template_helpers.R` assert which template text each helper sends.
 
 **Two token counters, unrelated.** `count_tokens()` is an offline regex word/punctuation count
-(stringi + data.table). `num_tokens()`/`num_tokens_file()` use OpenAI's `tiktoken` through
+(stringi). `num_tokens()`/`num_tokens_file()` use OpenAI's `tiktoken` through
 `reticulate`, which needs Python (`install_tiktoken()`; `Config/reticulate` in DESCRIPTION) and
 can trigger a Miniconda install on first use.
 
 ## Dependency gotcha
 
 `dplyr`, `jsonlite` and `readr` are called with `::` from core code (`chat_completion`,
-`add_to_chatlog`, `read_text`, …) but are listed under `Suggests`, not `Imports`, in
+`add_to_chatlog`, `num_tokens_file`, …) but are listed under `Suggests`, not `Imports`, in
 `DESCRIPTION`, so `R CMD check` passes but a user install without them fails at run time.
 A `pkg::` call to a package not declared at all is flagged by `R CMD check`; put new runtime
 dependencies under `Imports`.

@@ -1,46 +1,44 @@
 #' Load data from text files in batches
 #'
-#' This function reads in data from text files in batches using
-#' the read_lines_chunked function from the readr package.
+#' This function reads a text, a text file or a URL (see [read_text()] for how
+#' `text` is interpreted) and splits its lines into batches of `batch_size`
+#' lines.
 #'
-#' @param text character string, either containing a path to a text file to read
-#' in or containing the text.
-#' @param batch_size integer indicating the number of lines to read in per batch
-#' (default is 3500)
-#' @return a numeric value indicating the total number of tokens in the text
-#' file
+#' @param text A single character string: the text itself, a path to a text
+#' file, or an http(s) URL.
+#' @param batch_size A positive whole number, the number of lines per batch
+#' (default is 3500).
+#' @return A list of data.frames, one per batch, with columns `text` (one line
+#' each), `file` (the path or URL, or `"character string"` for literal text),
+#' `line` (the line number in the whole text) and `batch_index` (the number of
+#' the batch). Empty text gives an empty list.
 #' @author Ulrich Matter umatter@protonmail.com
 #' @examples
-#' \dontrun{
-#' data_path <- system.file("text", "lorem.txt", package = "OpenAIR")
-#' text_data <- read_text_batches(data_path)
-#' }
+#' data_path <- system.file("text", "lorem.txt", package = "TheOpenAIR")
+#' text_data <- read_text_batches(data_path, batch_size = 2)
+#' length(text_data)
 #' @export
 read_text_batches <- function(text, batch_size = 3500) {
-
-  # dependencies
-  requireNamespace("readr", quietly = TRUE)
-
-  # Define callback function to compute number of tokens per batch
-  text_batch <- function(lines, index) {
-    if(file.exists(text)) {
-      fn <- text
-    } else {
-      fn <- "character string"
-    }
-    # convert to tidy-text format
-    text <-
-      data.frame(text = lines,
-             file = fn,
-             line = seq_along(lines),
-             batch_index = index)
-    return(text)
+  check_string(text)
+  if (!is.numeric(batch_size) || length(batch_size) != 1 ||
+      is.na(batch_size) || batch_size < 1 || batch_size != round(batch_size)) {
+    cli::cli_abort("{.arg batch_size} must be a single positive whole number.")
   }
 
-  # Read in the text file in batches and compute the number of tokens per batch
-  all_batches <- readr::read_lines_chunked(text,
-  callback = readr::ListCallback$new(text_batch), chunk_size = batch_size)
+  # literal text, a file or a URL, decided once (TEXT-5, TEXT-8)
+  source <- text_source(text)
+  lines <- read_source_lines(text, source)
+  fn <- if (source == "literal") "character string" else text
 
-  # Return the total number of tokens
-  return(all_batches)
+  # batch k holds lines (k - 1) * batch_size + 1 to k * batch_size
+  index <- seq_along(lines)
+  batch <- (index - 1) %/% batch_size + 1
+  batches <- lapply(split(index, batch), function(i) {
+    data.frame(text = lines[i],
+               file = fn,
+               line = i,
+               batch_index = batch[i],
+               stringsAsFactors = FALSE)
+  })
+  unname(batches)
 }

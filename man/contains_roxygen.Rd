@@ -7,17 +7,22 @@
 contains_roxygen(input)
 }
 \arguments{
-\item{input}{A character string specifying the path to the text file, or a
-character
-  string containing the text to be checked for Roxygen2 documentation.}
+\item{input}{A character string specifying the path to an existing text
+file, or the text to be checked for Roxygen2 documentation. A character
+vector with more than one element is treated as the lines of one text.
+Windows (CRLF) line endings are accepted.}
 }
 \value{
-A logical value (TRUE or FALSE) indicating whether the input
-  contains Roxygen2 documentation.
+A single \code{TRUE} or \code{FALSE} indicating whether the input contains
+Roxygen2 documentation. Non-character input, \code{NA} elements and empty or
+blank strings return \code{FALSE}.
 }
 \description{
-This function parses a text file or a character string and returns TRUE if it
-contains
-Roxygen2 documentation. It uses a regex pattern to identify
-possible Roxygen2 documentation lines.
+This function reads a text file or a character string and returns TRUE if it
+contains Roxygen2 documentation, that is, a line starting with \verb{#'}
+(indentation allowed).
+}
+\examples{
+contains_roxygen("#' Add one\nadd_one <- function(x) x + 1")
+contains_roxygen("add_one <- function(x) x + 1")
 }

@@ -2,66 +2,51 @@
 #'
 #' This function takes a file path, URL or character string as input and
 #' returns the number of tokens in the text. Tokens are defined as words and/or
-#' special characters.
+#' special characters. This is an offline approximation; it is not the
+#' tokenization an OpenAI model uses.
 #'
-#' @param text A file path, URL or character string representing the text to be
-#'   tokenized.
+#' @param text A single character string: a file path, an http(s) URL or the
+#'   text to be tokenized. It is interpreted as in [read_text()]; a URL is
+#'   downloaded with the timeout of the `TheOpenAIR.timeout` option (default
+#'   120 seconds), and an HTTP error status is an error, so an error page is
+#'   never counted.
 #'
 #' @return An integer representing the number of tokens in the text.
 #'
 #' @examples
-#' \dontrun{
-#' # Example 1: File path
+#' # A character string
+#' count_tokens("This is a test string.")
+#'
+#' # A file path
 #' test_file_path <- tempfile()
 #' writeLines("This is a test.", test_file_path)
-#' expect_equal(count_tokens(test_file_path), 5)
+#' count_tokens(test_file_path)
 #' file.remove(test_file_path)
 #'
-#' # Example 2: URL
-#' url <- "https://www.gutenberg.org/files/2701/2701-0.txt"
-#' count_tokens(url)
-#'
-#' # Example 3: Character string
-#' text <- "This is a test string."
-#' count_tokens(text)
+#' \dontrun{
+#' # A URL
+#' count_tokens("https://www.gutenberg.org/files/2701/2701-0.txt")
 #' }
 #'
 #' @importFrom stringi stri_split_regex
-#' @importFrom httr GET content
-#' @importFrom R.utils isUrl
-#' @importFrom data.table data.table .N
 #'
 #' @export
 count_tokens <- function(text) {
+  check_string(text)
 
-  # Check if input is a file path
-  if (is.character(text) && file.exists(text)) {
-    text_string <- readLines(text, warn = FALSE)
+  # literal text, a file or a URL (TEXT-8, TEXT-12)
+  count_text_tokens(read_source_lines(text))
+}
 
-    # Check if input is a URL
-  } else if (isUrl(text)) {
-    response <- GET(text)
-    text_string <- content(response, "text")
-
-    # Check if input is a character string
-  } else if (is.character(text)) {
-    text_string <- text
-
-    # If input is not valid, return an error message
-  } else {
-    stop("Input must be a file path, a valid URL, or a character string.")
-  }
-
+# Internal: the count_tokens() count of text that is already read (a
+# character vector), without interpreting it as a path or URL. Used by
+# run_template()'s size check (HELP-18).
+count_text_tokens <- function(text) {
   # Tokenize the text
-  tokens <- stri_split_regex(text_string, "\\s+|(?=\\W)|(?<=\\W)")
-  tokens <- unlist(tokens)
+  tokens <- unlist(stri_split_regex(text, "\\s+|(?=\\W)|(?<=\\W)"))
 
   # Remove empty and whitespace-only tokens
   tokens <- tokens[tokens != "" & !grepl("^\\s+$", tokens)]
 
-  # Count the number of non-empty tokens using data.table package
-  tokens_dt <- data.table(tokens)
-  num_tokens <- tokens_dt[, .N, by = NULL][[1]]
-
-  return(num_tokens)
+  length(tokens)
 }

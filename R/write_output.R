@@ -68,6 +68,11 @@ read_line <- function(prompt = "") {
   readline(prompt)
 }
 
+# interactive(), as a wrapper so tests can mock it.
+is_interactive <- function() {
+  interactive()
+}
+
 # The extension of a path's basename, including the dot ("" if none). A
 # leading dot does not start an extension (see replace_file_extension()).
 file_extension <- function(filename) {

@@ -7,19 +7,26 @@
 #'
 #' @param filename A character string representing the name of the file where
 #' the generated code will be saved.
-#' @param chatlog_id An optional character string representing the chatlog ID.
-#' Defaults to ".__CURRENTCODEFILE__". This ID is used to maintain the
-#' conversation history with the chatbot API.
+#' @param chatlog_id An optional character string, the ID of the chatlog that
+#' keeps the conversation history. The default, `NULL`, uses one session per
+#' file, keyed by the file's normalized path, so [edit_code()] on the same file
+#' continues the conversation and other files are never sent along.
 #' @param overwrite Logical. If `FALSE` (default) and `filename` already exists,
 #' the function stops before doing anything else (no prompt, no API call, and
 #' the file is left untouched). If `TRUE`, an existing file is replaced, but
 #' only once the code has been generated.
 #' @param ... Additional arguments to pass to the chat_completion() function.
 #'
-#' @details The file is created (or replaced) only after the API returned code:
-#' a code block, or a reply without one that is entirely R code. If the call
-#' fails or no code is returned, nothing is written; the explanatory text
-#' around a code block is never written to the file.
+#' @details `write_code()` is interactive: it reads the instructions from the
+#' console, and in a non-interactive session (e.g. `Rscript`) it stops at once
+#' with an error of class `openair_not_interactive`. In RStudio the file is
+#' shown in the editor; elsewhere it is only written.
+#'
+#' The file is created (or replaced) only after the API returned code: a code
+#' block, or a reply without one that is entirely R code. If the call fails or
+#' no code is returned, nothing is written; the explanatory text around a code
+#' block is never written to the file. The instructions and the reply are
+#' stored in the session only once a complete reply has arrived.
 #'
 #' @author Ulrich Matter
 #' @return Returns the name of the file containing the generated code.
@@ -38,27 +45,16 @@
 #' @export
 
 write_code <- 
-  function(filename, chatlog_id = ".__CURRENTCODEFILE__", ...,
-    overwrite = FALSE) {
+  function(filename, chatlog_id = NULL, ..., overwrite = FALSE) {
 
-    # never truncate an existing file unless asked to; check before anything
+    # interactive by design (HELP-7); never truncate an existing file unless
+    # asked to; both checked before anything else
+    check_interactive("write_code")
     check_overwrite(filename, overwrite)
 
-    # check if code writing session was already initialized
-    # if not, initialize new session
-    if (!exists(chatlog_id, envir = OpenAIR_env)) {
-      # initialize chatlog
-      cl <- start_chat(chatlog_id = chatlog_id)
-
-    } else {
-      # fetch current chat status
-      cl <- get_chatlog(chatlog_id)
-
-    }
-
-    # open the file if it exists (it is only created once code was generated)
-    if (file.exists(filename)) {
-      rstudioapi::navigateToFile(filename)
+    # one session per file unless the caller names one (HELP-10)
+    if (is.null(chatlog_id)) {
+      chatlog_id <- code_session_id(filename)
     }
 
     # Initialize an empty character vector to store input text
@@ -85,21 +81,14 @@ write_code <-
     # add new message to conversation, send
     cli::cli_alert_info("Code writing in progress. Hold on tight!")
 
-    resp <-
-      initialize_messages(initial_role = "user", initial_content = message) %>%
-      add_to_chatlog(chatlog_id) %>%
-      chat_completion(...)
-
-    # a truncated or filtered reply is never written to the file (HELP-9)
-    check_finish_reason(resp, action = "error")
+    # the session stores the instructions and the reply together, only
+    # once a complete reply has arrived (HELP-14, HELP-9)
+    resp <- code_session_request(message, chatlog_id, ...)
 
     # process response
     messages <-
       resp %>%
       messages()
-
-    # update chatlog
-    add_to_chatlog(messages)
 
     # process, format output
     resp_parts <- parse_response(messages$content)
@@ -131,9 +120,7 @@ write_code <-
       write_output(code, NULL, NULL, output_file = filename,
         overwrite = overwrite)
     }
-    if (file.exists(filename)) {
-      rstudioapi::navigateToFile(filename)
-    }
+    open_in_rstudio(filename)
 
     if (nchar(text) == 0 || reply_is_code) {
       cli::cli_alert_success("Here you go!")
