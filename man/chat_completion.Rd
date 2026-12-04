@@ -54,21 +54,27 @@ environment variable \code{OPENAI_MODEL} if it is set and not blank, otherwise
 "gpt-5.4-mini".}
 
 \item{temperature}{An optional numeric scalar specifying the sampling
-temperature to use. It is sent only when given. Reasoning models (such as
-OpenAI's GPT-5 family, including the default "gpt-5.4-mini", and the
-o-series) may reject a value other than their default, so leave it unset
-for them.}
+temperature to use. It is sent only when given. Support differs by model:
+the default "gpt-5.4-mini" accepts it (with or without
+\code{reasoning_effort}), while some reasoning models (e.g. OpenAI's o-series)
+reject a value other than their default. If the API answers 400 (raised as
+\code{openair_api_error}), leave it unset for that model.}
 
 \item{max_tokens}{An optional integer scalar specifying the maximum number of
-tokens to generate, sent as \code{max_tokens}. Many OpenAI-compatible providers
-expect this one; OpenAI's reasoning models reject it and need
+tokens to generate, sent as \code{max_tokens} (it is not translated into
+\code{max_completion_tokens}). Many OpenAI-compatible providers, and older
+OpenAI models such as "gpt-4.1-mini", expect this one; OpenAI's GPT-5
+family, including the default "gpt-5.4-mini", and the o-series reject it
+(the API answers 400, raised as \code{openair_api_error}) and need
 \code{max_completion_tokens} instead.}
 
 \item{n}{An optional integer scalar specifying the number of text completions
 to generate.}
 
 \item{stop}{An optional character string or character vector specifying one
-or more stop sequences to use when generating the text.}
+or more stop sequences to use when generating the text. OpenAI's GPT-5
+family, including the default "gpt-5.4-mini", rejects it (the API answers
+400, raised as \code{openair_api_error}); other models and providers accept it.}
 
 \item{presence_penalty}{An optional numeric scalar specifying the presence
 penalty to use when generating the text. The default value is NULL.}
@@ -83,7 +89,10 @@ completions. The argument will be removed in a future version.}
 
 \item{logit_bias}{An optional named numeric vector (or named list of
 numbers) mapping token ids to a bias between -100 and 100, e.g.
-\code{c("50256" = -100)} to ban token 50256. It is sent as a JSON object.}
+\code{c("50256" = -100)} to ban token 50256. It is sent as a JSON object.
+OpenAI's GPT-5 family, including the default "gpt-5.4-mini", rejects it
+(the API answers 400, raised as \code{openair_api_error}); other models and
+providers accept it.}
 
 \item{stream}{Streaming is not supported yet: \code{stream = TRUE} stops with an
 error. The default is \code{FALSE}.}
@@ -96,10 +105,11 @@ OpenAI to monitor and detect abuse.}
 
 \item{tools}{An optional list of tools the model may call, each a list
 such as \verb{list(type = "function", function = list(name = "get_weather", description = "...", parameters = <JSON schema as a list>))}. A single
-tool may be given on its own; the names of a named list are dropped. When the model calls a tool, the reply has
-no text content and \code{finish_reason} \code{"tool_calls"}; read the calls with
-\code{\link[=tool_calls]{tool_calls()}}. Running the tools and sending their results back is up to
-you.}
+tool may be given on its own; the names of a named list are dropped. When
+the model calls a tool, the reply has no text content and \code{finish_reason}
+\code{"tool_calls"}; read the calls with \code{\link[=tool_calls]{tool_calls()}}. Running the tools is up
+to you; how to send their results back in a follow-up request is shown in
+the section "Sending tool results back" of \code{\link[=tool_calls]{tool_calls()}}.}
 
 \item{tool_choice}{An optional \code{"auto"}, \code{"none"}, \code{"required"}, or a
 list naming one tool, e.g. \verb{list(type = "function", function = list(name = "get_weather"))}. A \code{tool_choice} without \code{tools} gives a warning (the
@@ -116,12 +126,15 @@ same reply for the same seed and request (best effort).}
 
 \item{max_completion_tokens}{An optional positive whole number, the upper
 bound on the tokens generated, reasoning tokens included. OpenAI's
-reasoning models (the GPT-5 family and the o-series) need this instead of
-\code{max_tokens}.}
+reasoning models (the GPT-5 family, including the default "gpt-5.4-mini",
+and the o-series) need this instead of \code{max_tokens}. A reply cut off by it
+has \code{finish_reason} \code{"length"}.}
 
 \item{reasoning_effort}{An optional string such as \code{"none"}, \code{"low"},
-\code{"medium"} or \code{"high"}, for reasoning models; the values a model accepts
-are listed in its documentation.}
+\code{"medium"} or \code{"high"}, for reasoning models. The values differ by model
+and are listed in its documentation: the default "gpt-5.4-mini" accepts
+\code{"none"}, \code{"low"}, \code{"medium"}, \code{"high"} and \code{"xhigh"} but rejects
+\code{"minimal"} (the API answers 400, raised as \code{openair_api_error}).}
 
 \item{extra_body}{A named list of further request fields, applied to the
 request body last: it can add any field the provider accepts (e.g.
