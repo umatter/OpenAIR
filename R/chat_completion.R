@@ -44,23 +44,25 @@
 #' "gpt-5.4-mini".
 #' @param temperature An optional numeric scalar specifying the sampling
 #' temperature to use. It is sent only when given. Support differs by model:
-#' the default "gpt-5.4-mini" accepts it (with or without
-#' `reasoning_effort`), while some reasoning models (e.g. OpenAI's o-series)
-#' reject a value other than their default. If the API answers 400 (raised as
+#' the default "gpt-5.4-mini" accepts it when `reasoning_effort` is unset or
+#' `"none"` (other `reasoning_effort` values were not checked), while some
+#' reasoning models (e.g. OpenAI's o-series) reject a value other than their
+#' default. If the API answers 400 (raised as
 #' `openair_api_error`), leave it unset for that model.
 #' @param max_tokens An optional integer scalar specifying the maximum number of
 #' tokens to generate, sent as `max_tokens` (it is not translated into
 #' `max_completion_tokens`). Many OpenAI-compatible providers, and older
-#' OpenAI models such as "gpt-4.1-mini", expect this one; OpenAI's GPT-5
-#' family, including the default "gpt-5.4-mini", and the o-series reject it
-#' (the API answers 400, raised as `openair_api_error`) and need
-#' `max_completion_tokens` instead.
+#' OpenAI models such as "gpt-4.1-mini", expect this one; the default
+#' "gpt-5.4-mini" rejects it (the API answers 400, raised as
+#' `openair_api_error`) and needs `max_completion_tokens` instead, as do
+#' other OpenAI reasoning models. Support differs by model and provider.
 #' @param n An optional integer scalar specifying the number of text completions
 #' to generate.
 #' @param stop An optional character string or character vector specifying one
-#' or more stop sequences to use when generating the text. OpenAI's GPT-5
-#' family, including the default "gpt-5.4-mini", rejects it (the API answers
-#' 400, raised as `openair_api_error`); other models and providers accept it.
+#' or more stop sequences to use when generating the text. The default
+#' "gpt-5.4-mini" rejects it (the API answers 400, raised as
+#' `openair_api_error`), and so may other OpenAI reasoning models; support
+#' differs by model and provider.
 #' @param presence_penalty An optional numeric scalar specifying the presence
 #' penalty to use when generating the text. The default value is NULL.
 #' @param frequency_penalty An optional numeric scalar specifying the frequency
@@ -72,9 +74,9 @@
 #' @param logit_bias An optional named numeric vector (or named list of
 #' numbers) mapping token ids to a bias between -100 and 100, e.g.
 #' `c("50256" = -100)` to ban token 50256. It is sent as a JSON object.
-#' OpenAI's GPT-5 family, including the default "gpt-5.4-mini", rejects it
-#' (the API answers 400, raised as `openair_api_error`); other models and
-#' providers accept it.
+#' The default "gpt-5.4-mini" rejects it (the API answers 400, raised as
+#' `openair_api_error`), and so may other OpenAI reasoning models; support
+#' differs by model and provider.
 #' @param stream Streaming is not supported yet: `stream = TRUE` stops with an
 #' error. The default is \code{FALSE}.
 #' @param top_p An optional numeric scalar specifying the top p sampling ratio.
@@ -102,9 +104,9 @@
 #' @param seed An optional whole number; the provider tries to return the
 #' same reply for the same seed and request (best effort).
 #' @param max_completion_tokens An optional positive whole number, the upper
-#' bound on the tokens generated, reasoning tokens included. OpenAI's
-#' reasoning models (the GPT-5 family, including the default "gpt-5.4-mini",
-#' and the o-series) need this instead of `max_tokens`. A reply cut off by it
+#' bound on the tokens generated, reasoning tokens included. The default
+#' "gpt-5.4-mini" needs this instead of `max_tokens`, as do other OpenAI
+#' reasoning models. A reply cut off by it
 #' has `finish_reason` `"length"`.
 #' @param reasoning_effort An optional string such as `"none"`, `"low"`,
 #' `"medium"` or `"high"`, for reasoning models. The values differ by model
