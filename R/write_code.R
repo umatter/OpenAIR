@@ -34,10 +34,10 @@
 #' @examples
 #' \dontrun{
 #' # Generate code based on user input and save it to a file
-#' generated_code_file <- write_code("example_code.R")
+#' generated_code_file <- write_code(tempfile(fileext = ".R"))
 #'
 #' # Check the content of the generated code file
-#' cat(readLines(generated_code_file))
+#' cat(readLines(generated_code_file), sep = "\n")
 #'
 #' # Clean up
 #' unlink(generated_code_file)

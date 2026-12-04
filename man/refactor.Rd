@@ -35,14 +35,16 @@ This function refactors R code with the assistance of an AI chatbot.
 }
 \examples{
 \dontrun{
-# Create a sample R function file
+# Create a sample R function file in the temporary directory
+f <- tempfile(fileext = ".R")
 cat("my_sum <- function(a, b) {", "return(a + b)", "}",
- file = "sample_function.R")
+ file = f, sep = "\n")
 
-# A file: the refactored code is written to sample_function_refactored.R,
-# whose path is returned invisibly
-out_file <- refactor(file = "sample_function.R")
+# A file: the refactored code is written to <name>_refactored.R next to
+# it, whose path is returned invisibly
+out_file <- refactor(file = f)
 cat(readLines(out_file), sep = "\n")
+unlink(c(f, out_file))
 
 # A character string: the refactored code is returned
 refactored_function <- refactor("my_sum <- function(a, b) { return(a + b) }")
