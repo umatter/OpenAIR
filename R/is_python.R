@@ -20,9 +20,10 @@
 #' Windows Python launcher) that is on the `PATH` and can run Python: each
 #' candidate is tried once with `-c "import ast"`, and one that cannot run it,
 #' such as the Microsoft Store alias that Windows puts on the `PATH` in place
-#' of Python, is skipped. The choice is made once per session. Without a
-#' working interpreter, `is_python()` warns (once per session) and returns
-#' `NA`.
+#' of Python, is skipped. The choice is made once per session, except that a
+#' candidate that did not answer within 10 seconds (a slow first start) is
+#' tried again on the next call. Without a working interpreter, `is_python()`
+#' warns (once per session) and returns `NA`.
 #' @examples
 #' \dontrun{
 #' # Valid Python code
@@ -45,9 +46,9 @@ is_python <- function(code) {
     if (!isTRUE(OpenAIR_state$python_warned)) {
       OpenAIR_state$python_warned <- TRUE
       warning("No working Python interpreter found: python3, python or py ",
-        "is not on the PATH or cannot run Python (such as the Windows Store ",
-        "alias, which is skipped); cannot check Python code. is_python() ",
-        "returns NA.", call. = FALSE)
+        "is not on the PATH, cannot run Python (such as the Windows Store ",
+        "alias, which is skipped) or did not answer within 10 seconds; ",
+        "cannot check Python code. is_python() returns NA.", call. = FALSE)
     }
     return(NA)
   }
@@ -90,31 +91,46 @@ run_python <- function(path, args) {
   as.integer(status)
 }
 
-# TRUE if the interpreter at `path` can run Python. The Windows Store alias
-# for python3/python is on the PATH but opens the Store or exits non-zero.
+# Whether the interpreter at `path` can run Python: TRUE if the probe exits 0,
+# FALSE if it exits with any other status (the Windows Store alias for
+# python3/python exits non-zero when given arguments), NA if that is unknown
+# because the probe timed out (124) or could not be started.
 python_works_at <- function(path) {
-  identical(run_python(path, c("-c", shQuote("import ast"))), 0L)
+  status <- run_python(path, c("-c", shQuote("import ast")))
+  if (is.na(status) || identical(status, 124L)) {
+    NA
+  } else {
+    identical(status, 0L)
+  }
 }
 
 # The Python interpreter used by is_python(): the first of python3, python and
 # py that is on the PATH and can run Python, else "". Chosen once per session
-# (a failed search is cached too) because is_python() runs after every
-# conversion; reset_python_interpreter() forgets the choice.
+# because is_python() runs after every conversion; reset_python_interpreter()
+# forgets the choice. A failed search is cached only if every candidate failed
+# for certain: if one timed out or could not be started (a slow first start),
+# this call returns "" and the next one searches again.
 python_interpreter <- function() {
   cached <- OpenAIR_state$python_interpreter
   if (!is.null(cached)) {
     return(cached)
   }
   found <- find_executables(c("python3", "python", "py"))
-  py <- ""
+  unknown <- FALSE
   for (path in unname(found[nzchar(found)])) {
-    if (isTRUE(python_works_at(path))) {
-      py <- path
-      break
+    works <- python_works_at(path)
+    if (isTRUE(works)) {
+      OpenAIR_state$python_interpreter <- path
+      return(path)
+    }
+    if (is.na(works)) {
+      unknown <- TRUE
     }
   }
-  OpenAIR_state$python_interpreter <- py
-  py
+  if (!unknown) {
+    OpenAIR_state$python_interpreter <- ""
+  }
+  ""
 }
 
 # Sys.which(), wrapped so tests can mock the PATH lookup.

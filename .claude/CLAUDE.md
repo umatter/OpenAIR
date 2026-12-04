@@ -240,8 +240,11 @@ validation → `deliver_output()`:
    accepted, and the result is one `TRUE`/`FALSE` (`is_python()` may be `NA`). `is_python()`'s
    interpreter is `python_interpreter()`: the first of `python3`, `python`, `py` that
    `find_executables()` (`Sys.which()`) finds and `python_works_at()` can run `-c "import ast"`
-   with (the Windows Store alias cannot), cached for the session in `OpenAIR_state` (a failed
-   search too; `reset_python_interpreter()` clears it). Both run the child through
+   with (the Windows Store alias cannot), cached for the session in `OpenAIR_state`
+   (`reset_python_interpreter()` clears it). `python_works_at()` is `TRUE`/`FALSE`/`NA`: a probe
+   that timed out (124) or could not start is `NA`, unknown, and a failed search is cached only
+   when every candidate was `FALSE`, so a slow first start is probed again on the next call.
+   Both run the child through
    `run_python()`, which hides `OPENAI_API_KEY` from it. `is_json()` and
    `is_xml()` judge the string as content, never as a path or URL; `contains_r_func()` parses
    the whole input and looks for assignments of `function`/`\(x)` definitions.

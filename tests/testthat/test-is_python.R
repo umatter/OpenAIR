@@ -264,6 +264,78 @@ test_that("the interpreter probe does not see OPENAI_API_KEY (SEC-2)", {
   expect_equal(Sys.getenv("OPENAI_API_KEY"), "sk-secret-probe")
 })
 
+test_that("python_works_at: 0 works, a timeout or failed start is unknown", {
+  status <- 0L
+  local_mocked_bindings(run_python = function(path, args) status)
+  expect_true(python_works_at("p"))
+  status <- 1L
+  expect_false(python_works_at("p"))
+  status <- 9009L # the Store alias run with arguments
+  expect_false(python_works_at("p"))
+  status <- 124L # what system2() reports on a timeout
+  expect_true(is.na(python_works_at("p")))
+  status <- NA_integer_ # could not be started
+  expect_true(is.na(python_works_at("p")))
+})
+
+test_that("a probe that times out is not cached; the next call probes again", {
+  old <- save_python_state()
+  on.exit(restore_python_state(old), add = TRUE)
+  clear_python_state()
+  probes <- 0
+  local_mocked_bindings(
+    find_executables = function(x) fake_path(python3 = "c/python3")[x],
+    python_works_at = function(path) {
+      probes <<- probes + 1
+      if (probes == 1) NA else TRUE # slow first start, then fine
+    })
+  expect_equal(python_interpreter(), "")
+  expect_null(OpenAIR_state$python_interpreter)
+  expect_equal(python_interpreter(), "c/python3")
+  expect_equal(python_interpreter(), "c/python3")
+  expect_equal(probes, 2)
+})
+
+test_that("a timed-out candidate does not hide a later one that works", {
+  old <- save_python_state()
+  on.exit(restore_python_state(old), add = TRUE)
+  clear_python_state()
+  local_mocked_bindings(
+    find_executables = function(x) fake_path(python3 = "d/python3",
+      python = "d/python")[x],
+    python_works_at = function(path) if (path == "d/python3") NA else TRUE)
+  expect_equal(python_interpreter(), "d/python")
+  expect_equal(OpenAIR_state$python_interpreter, "d/python")
+})
+
+test_that("is_python is NA after a timed-out probe and TRUE once it answers", {
+  old <- save_python_state()
+  on.exit(restore_python_state(old), add = TRUE)
+  clear_python_state()
+  OpenAIR_state$python_warned <- TRUE
+  probes <- 0
+  local_mocked_bindings(
+    find_executables = function(x) fake_path(python3 = "e/python3")[x],
+    python_works_at = function(path) {
+      probes <<- probes + 1
+      if (probes == 1) NA else TRUE
+    },
+    run_python = function(path, args) 0L)
+  expect_true(is.na(is_python("x = 1")))
+  expect_true(is_python("x = 1"))
+})
+
+test_that("the warning names a timeout as a possible reason", {
+  old <- save_python_state()
+  on.exit(restore_python_state(old), add = TRUE)
+  clear_python_state()
+  local_mocked_bindings(
+    find_executables = function(x) fake_path(python3 = "f/python3")[x],
+    python_works_at = function(path) NA)
+  expect_warning(res <- is_python("x = 1"), "did not answer within")
+  expect_true(is.na(res))
+})
+
 # A fake interpreter that runs only the probe: it exits 0 if its arguments are
 # exactly `-c` and `import ast`, else 1, so a probe that mangles its command
 # line fails here even though every real-Python test would just skip.

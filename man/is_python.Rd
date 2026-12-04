@@ -31,9 +31,10 @@ The interpreter is the first of \code{python3}, \code{python} and \code{py} (the
 Windows Python launcher) that is on the \code{PATH} and can run Python: each
 candidate is tried once with \verb{-c "import ast"}, and one that cannot run it,
 such as the Microsoft Store alias that Windows puts on the \code{PATH} in place
-of Python, is skipped. The choice is made once per session. Without a
-working interpreter, \code{is_python()} warns (once per session) and returns
-\code{NA}.
+of Python, is skipped. The choice is made once per session, except that a
+candidate that did not answer within 10 seconds (a slow first start) is
+tried again on the next call. Without a working interpreter, \code{is_python()}
+warns (once per session) and returns \code{NA}.
 }
 \examples{
 \dontrun{
