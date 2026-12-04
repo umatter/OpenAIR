@@ -22,7 +22,10 @@ conversation to start or continue. Default is ".__CURRENTCHAT__".}
 response. Default is "message_to_console". Valid options are 
 "message_to_console", "message", or "response_object".}
 
-\item{...}{Additional arguments to pass to the chat_completion() function.}
+\item{...}{Additional arguments to pass to the chat_completion() function.
+\code{chat()} keeps one reply per turn, so \code{n} other than 1 stops
+with an error before any request; use \code{\link{chat_completion}} for
+several completions.}
 }
 \value{
 Depending on the value of the 'output' argument, this function
@@ -39,6 +42,22 @@ If the conversation does not exist, a new one will be initiated. The response
 can be displayed in the
 console, returned as a character vector, or returned as a full response
 object from the ChatGPT API.
+}
+\details{
+The request is built from a copy of the stored conversation. The
+user message and the reply are stored together, and only once a valid reply
+has arrived: if the request fails (an \code{openair_error} from
+\code{\link{chat_completion}}), the stored conversation is left exactly as
+it was, and a new conversation is not created.
+
+Only the \code{role} and \code{content} of each message are stored, so
+extra fields of a response (\code{refusal}, \code{annotations}, ...) are
+never sent back to the API. A reply without text content (e.g. a function
+call or a refusal) gives a warning and is stored as an empty string
+\code{""}, so user and assistant messages keep alternating;
+\code{output = "message"} then returns \code{""}. Use
+\code{output = "response_object"} or \code{\link{chat_completion}} to see
+the full response.
 }
 \examples{
 \dontrun{

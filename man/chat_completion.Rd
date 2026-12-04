@@ -31,7 +31,7 @@ a chatlog object}
 \item{function_call}{An optional list specifying the function call to use.}
 
 \item{model}{A character string specifying the ID of the model to use.
-The default value is the environment variable `OPENAI_MODEL` if set,
+The default value is the environment variable \code{OPENAI_MODEL} if set,
 otherwise "gpt-3.5-turbo".}
 
 \item{temperature}{An optional numeric scalar specifying the sampling
@@ -52,14 +52,17 @@ penalty to use when generating the text. The default value is NULL.}
 \item{frequency_penalty}{An optional numeric scalar specifying the frequency
 penalty to use when generating the text. The default value is NULL.}
 
-\item{best_of}{An optional integer scalar specifying the number of
-completions to generate and return the best one. The default value is NULL.}
+\item{best_of}{Deprecated and ignored: \code{best_of} belongs to the legacy
+completions endpoint, which chat completions does not accept. Supplying it
+gives a deprecation warning and it is not sent; use \code{n} for several
+completions. The argument will be removed in a future version.}
 
-\item{logit_bias}{An optional named numeric vector specifying the logit bias
-to use for each token in the generated text.}
+\item{logit_bias}{An optional named numeric vector (or named list of
+numbers) mapping token ids to a bias between -100 and 100, e.g.
+\code{c("50256" = -100)} to ban token 50256. It is sent as a JSON object.}
 
-\item{stream}{An optional logical scalar specifying whether to use the
-streaming API. The default value is \code{FALSE}.}
+\item{stream}{Streaming is not supported yet: \code{stream = TRUE} stops with an
+error. The default is \code{FALSE}.}
 
 \item{top_p}{An optional numeric scalar specifying the top p sampling ratio.
 The default value is NULL.}
@@ -68,7 +71,9 @@ The default value is NULL.}
 OpenAI to monitor and detect abuse.}
 }
 \value{
-A character vector containing the generated text(s).
+The parsed response, a list with the elements \code{id}, \code{object},
+\code{created}, \code{model}, \code{choices} (a data.frame whose \code{message} column holds the
+replies) and \code{usage}; see \code{\link[=messages]{messages()}}, \code{\link[=messages_content]{messages_content()}} and \code{\link[=usage]{usage()}}.
 }
 \description{
 This function generates natural language text in a conversational style using
@@ -78,9 +83,43 @@ based on the conversation history and the specified model parameters.
 }
 \details{
 By default, requests go to the OpenAI API. Set the environment variable
-`OPENAI_BASE_URL` (e.g., to `https://openrouter.ai/api/v1`) to use another
-OpenAI-compatible provider; the API key is then read from `OPENAI_API_KEY`.
+\code{OPENAI_BASE_URL} (e.g., to \verb{https://openrouter.ai/api/v1}) to use another
+OpenAI-compatible provider; the API key is then read from \code{OPENAI_API_KEY}.
 }
+\section{Errors}{
+
+\code{chat_completion()} never returns \code{NULL}. An HTTP error raises a condition
+of class \code{c("openair_api_error", "openair_error", "error", "condition")}
+with the fields \code{status} (integer), \code{type}, \code{code} and \code{api_message}, taken
+from the error object of the JSON body when there is one, and a message
+such as \verb{OpenAI API error 401 (invalid_api_key): Incorrect API key provided}. A transport failure (no connection, DNS, timeout) raises
+\code{c("openair_network_error", "openair_error", "error", "condition")} with
+the original message (the original condition is in its \code{parent} field).
+A response with status 200 that holds an error object instead of
+\code{choices} (sent by some OpenAI-compatible providers) is an
+\code{openair_api_error} too. A 2xx body that is not JSON raises
+\code{c("openair_invalid_response", "openair_error", "error", "condition")},
+with the body in its \code{body} field.
+Catch all of them with \code{tryCatch(..., openair_error = function(e) ...)}.
+}
+
+\section{Timeout and retries}{
+
+The request is sent with \code{\link[httr:RETRY]{httr::RETRY()}}. A response with status 429 (rate
+limit) or 5xx, or a transport failure, is retried with exponential backoff
+(1 s base, at most 30 s between tries; a 429's \code{Retry-After} header given
+in seconds, the form OpenAI sends, is honoured); 400, 401, 403, 404 and 422
+are not retried. Two options control this:
+\itemize{
+\item \code{options(TheOpenAIR.max_tries = 3)}: the number of tries in total
+(1 disables retrying), a positive whole number.
+\item \code{options(TheOpenAIR.timeout = 120)}: the time limit in seconds for each
+try, a positive number.
+}
+
+Any other value stops before the request.
+}
+
 \examples{
 \dontrun{
 openai_api_key("your_api_key_here")

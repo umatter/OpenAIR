@@ -10,6 +10,11 @@
 #' @param chatlog_id The id of the chatlog object. Required when the provided
 #' msgs is a data.frame.
 #'
+#' @details
+#' Only the \code{role} and \code{content} columns are kept, as character:
+#' any other column (e.g. \code{refusal} or \code{annotations} from an API
+#' response) is dropped, so it is never sent back to the API.
+#'
 #' @return The updated chatlog object with the newly added messages.
 #' @author Ulrich Matter umatter@protonmail.com
 #' @examples
@@ -36,8 +41,8 @@ add_to_chatlog <- function(msgs, chatlog_id = NULL) {
     # make sure latest state of log is used
     current <- get_chatlog(chatlog_id)
     # update the chatlog
-    current@messages <- dplyr::bind_rows(current@messages,
-                                              msgs)
+    current@messages <- chat_columns(dplyr::bind_rows(
+      chat_columns(current@messages), chat_columns(msgs)))
     assign(chatlog_id, current, envir = OpenAIR_env)
 
     return(current)
@@ -48,8 +53,8 @@ add_to_chatlog <- function(msgs, chatlog_id = NULL) {
     # make sure latest state of log is used
     current <- get_chatlog(msgs@chatlog_id)
     # update the chatlog
-    current@messages <- dplyr::bind_rows(current@messages,
-                                              msgs@messages)
+    current@messages <- chat_columns(dplyr::bind_rows(
+      chat_columns(current@messages), chat_columns(msgs@messages)))
     assign(chatlog_id, current, envir = OpenAIR_env)
 
     return(current)

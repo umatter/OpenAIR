@@ -53,6 +53,9 @@ extract_entities <- function(text, entity_types=c("locations", "persons",
       info_token <- paste0("Total tokens used: ", total_tokens_used)
       cli::cli_inform(info_token)
 
+      # a truncated or filtered reply is never parsed into entities (HELP-9)
+      check_finish_reason(resp, action = "error")
+
       # process response
       msg_resp <- messages(resp)
       entities <- readr::read_csv(msg_resp$content)

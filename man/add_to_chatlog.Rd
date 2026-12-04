@@ -22,6 +22,11 @@ environment. The data can be any R object, such as a vector, list, or data
 frame. The function supports adding data to the chat log by providing either
 a data.frame or a chatlog object.
 }
+\details{
+Only the \code{role} and \code{content} columns are kept, as character:
+any other column (e.g. \code{refusal} or \code{annotations} from an API
+response) is dropped, so it is never sent back to the API.
+}
 \examples{
 \dontrun{
 # Add a data frame of messages to an existing chat log

@@ -36,21 +36,33 @@ with Python, only check it parses (`is_r()`, `is_python()`) or its structure. St
 Prefer offline tests. `helper-mock.R` provides `fake_response()` (a canned chat-completions
 response parsed with `jsonlite::fromJSON(simplifyVector = TRUE)` exactly as
 `chat_completion()` does, so `choices$message` is the nested data.frame real code sees),
-`local_mock_completion(content)` (mocks `chat_completion()` and returns a recorder whose
+`local_mock_completion(content, finish_reason)` (mocks `chat_completion()`; `finish_reason =
+"length"` fakes a truncated reply; returns a recorder whose
 `$msgs` holds the messages sent; `sent_prompt(rec)` is the last one's content) and
 `local_no_completion()` (makes any API call fail, for input-validation tests),
 `local_write_code_mocks(lines)` (feeds `read_line()` and stubs `rstudioapi::navigateToFile()`
 for `write_code()`/`edit_code()`) and `skip_if_no_python()` (skips unless an interpreter is
 found and parses code). It also marks `is_python()`'s missing-interpreter warning as given,
 so offline results do not depend on Python being installed. Test the HTTP
-layer by mocking `httr::POST` (`local_mocked_bindings(POST = ..., .package = "httr")`).
+layer by mocking `httr::RETRY`, the one HTTP verb `chat_completion()` calls:
+`local_mock_retry(json, status, error)` answers with a canned status and body (or fails as a
+transport error with message `error`) and records the verb, url, body, retry settings and
+other arguments; `sent_payload(rec)` is the JSON body as a list, `fake_http_response()` the
+httr response it returns.
 `withr` is not a dependency: clean up temp files with `on.exit()` inside `test_that()`.
 
 ## Architecture
 
 **One HTTP call site.** `chat_completion()` (`R/chat_completion.R`) is the only function that
-talks to the network for chat: it builds the payload, POSTs with `httr`, and returns the parsed
-JSON as a list (or prints an HTTP error message and returns `NULL`). Configuration is entirely
+talks to the network for chat: it builds the payload, POSTs with `httr::RETRY()` (429, 5xx and
+transport failures retried with backoff; `options(TheOpenAIR.max_tries = 3, TheOpenAIR.timeout =
+120)`), and returns the parsed JSON as a list. It never returns `NULL`: an HTTP error raises
+`openair_api_error` (fields `status`, `type`, `code`, `api_message` from the body's error
+object; also for a 200 whose body holds an error object instead of `choices`), a transport
+failure or timeout `openair_network_error`, a 2xx body that is not JSON
+`openair_invalid_response`; all inherit `openair_error` (constructors in `R/errors.R`). The
+payload and both options (single positive numbers, checked by `request_option()`) are evaluated
+before the `tryCatch()` around `httr::RETRY()`, so only a failed request is a network error. Configuration is entirely
 through environment variables: `OPENAI_API_KEY` (set by `openai_api_key()`), `OPENAI_BASE_URL`
 (any OpenAI-compatible provider, default `https://api.openai.com/v1`) and `OPENAI_MODEL`
 (default `gpt-3.5-turbo`). The `functions` argument is only accepted for a hard-coded list of
@@ -63,9 +75,17 @@ composes them with `%>%` rather than indexing the list directly.
 **Stateful chat.** Conversations are S4 `chatlog` objects (`R/class.R`: slots `messages`
 data.frame of `role`/`content`, and `chatlog_id`) stored by id in the package-private
 environment `OpenAIR_env` (created in `R/zzz.R`; removing that file breaks every chat
-function). `chat()` uses the id `".__CURRENTCHAT__"`: it creates the log via
-`start_chat()`/`set_chatlog()` if absent, appends the user message with `add_to_chatlog()`,
-calls `chat_completion()`, appends the reply, and renders it with `parse_response()` + `cli`.
+function). `chat()` uses the id `".__CURRENTCHAT__"`. It is transactional (CORE-3): it builds
+the request from a local copy of the log (a fresh one from `new_chatlog()` if absent, not yet
+stored), appends the user message, calls `chat_completion()`, and only after a valid reply
+stores user message and reply together with `commit_chatlog()` (`R/chat_internal.R`); a failed
+request leaves `OpenAIR_env` exactly as before. It then renders the reply with
+`parse_response()` + `cli`. `regenerate()` likewise (CORE-2): it stops unless the last message
+is an assistant reply, drops it only in the local copy, and commits the new reply on success. Stored
+messages hold only `role` and `content`, as character (CORE-4: `chat_columns()`, applied by
+`add_to_chatlog()` and `append_messages()`), so provider extras such as `refusal` or
+`annotations` are never replayed; `chat_reply()` turns a reply without text content into `""`
+with a warning.
 `%c%` is `chat()` with an `output` mode (`"message_to_console"`, `"message"`,
 `"response_object"`).
 
@@ -78,7 +98,10 @@ share one pattern:
 2. A **prompt template** — a messages data.frame shipped as package data `data/<name>_prompt.rda`
    — has the input `sprintf`-ed into the `%s` of its last row's `content`.
 3. `chat_completion(template, ...)` → `messages_content()` → `clean_output()` strips the
-   ```` ``` ```` fences.
+   ```` ``` ```` fences. Before that, `check_finish_reason(resp, action = "error")` (`R/errors.R`, HELP-9) raises
+   `openair_incomplete_response` on `finish_reason` `"length"` or `"content_filter"` or on a
+   reply without content, so a truncated reply is never written or returned; `chat()` and
+   `regenerate()` call it with `action = "warn"`. `write_code()`/`edit_code()` call it too.
 4. Output is sanity-checked (`is_r()`, `is_python()`, `is_json()`, `is_xml()` only parse it;
    they never run it) and a `cli` warning is raised.
 5. Literal or URL input returns the string. File input is written next to the original

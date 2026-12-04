@@ -15,7 +15,25 @@
 #' response. Default is "message_to_console". Valid options are 
 #' "message_to_console", "message", or "response_object".
 #' @param ... Additional arguments to pass to the chat_completion() function.
+#' \code{chat()} keeps one reply per turn, so \code{n} other than 1 stops
+#' with an error before any request; use \code{\link{chat_completion}} for
+#' several completions.
 #' @author Ulrich Matter umatter@protonmail.com
+#'
+#' @details The request is built from a copy of the stored conversation. The
+#' user message and the reply are stored together, and only once a valid reply
+#' has arrived: if the request fails (an \code{openair_error} from
+#' \code{\link{chat_completion}}), the stored conversation is left exactly as
+#' it was, and a new conversation is not created.
+#'
+#' Only the \code{role} and \code{content} of each message are stored, so
+#' extra fields of a response (\code{refusal}, \code{annotations}, ...) are
+#' never sent back to the API. A reply without text content (e.g. a function
+#' call or a refusal) gives a warning and is stored as an empty string
+#' \code{""}, so user and assistant messages keep alternating;
+#' \code{output = "message"} then returns \code{""}. Use
+#' \code{output = "response_object"} or \code{\link{chat_completion}} to see
+#' the full response.
 #'
 #' @return Depending on the value of the 'output' argument, this function
 #' returns one of the following:
@@ -44,38 +62,30 @@ chat <- function(message, chatlog_id = ".__CURRENTCHAT__",
       "'message', or 'response_object"))
   }
 
-  # check if chat is ongoing
-  # if not, initiate new chat
-    if (!exists(chatlog_id, envir = OpenAIR_env)) {
-      # initialize chatlog
-      cl <- start_chat(chatlog_id = chatlog_id)
+  # one reply per turn (CORE-6)
+  check_single_completion("chat", list(...)[["n"]])
 
-    } else {
-      # fetch current chat status
-      cl <- get_chatlog(chatlog_id)
+  # build the request from a local copy of the log; the stored log is only
+  # replaced once a valid reply has arrived, so a failed request leaves it
+  # exactly as it was (CORE-3)
+  if (!exists(chatlog_id, envir = OpenAIR_env, inherits = FALSE)) {
+    cl <- new_chatlog(chatlog_id)
+  } else {
+    cl <- get_chatlog(chatlog_id)
+  }
+  cl <- append_messages(cl,
+    initialize_messages(initial_role = "user", initial_content = message))
 
-    }
+  resp <- chat_completion(cl, ...)
+  reply <- chat_reply(resp)
 
-  # add new message to conversation, send
-  resp <-
-  initialize_messages(initial_role = "user", initial_content = message) %>%
-    add_to_chatlog(chatlog_id) %>%
-    chat_completion(...)
-
-  # update chatlog
-  resp %>%
-    messages() %>%
-    add_to_chatlog(chatlog_id)
+  # commit user message and reply together
+  commit_chatlog(append_messages(cl, reply), chatlog_id)
 
   if (output == "message_to_console") {
-    # process response
-    messages <-
-      resp %>%
-      messages()
-
     # show response message in console
     # (verbatim: the reply is never interpreted as cli/glue markup)
-    resp_parts <-  parse_response(messages$content)
+    resp_parts <-  parse_response(reply$content)
 
     for (i in seq_along(resp_parts)) {
       part <- resp_parts[[i]]
@@ -90,13 +100,7 @@ chat <- function(message, chatlog_id = ".__CURRENTCHAT__",
   }
 
   if (output == "message") {
-    # process response
-    messages <-
-      resp %>%
-      messages()
-
-    return(messages$content)
-
+    return(reply$content)
   }
 
   if (output == "response_object") {
