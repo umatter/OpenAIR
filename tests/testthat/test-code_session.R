@@ -73,7 +73,8 @@ test_that("the session id is the file's normalized path (HELP-10)", {
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   f <- file.path(dir, "new.R")
   old <- setwd(dir)
-  on.exit(setwd(old), add = TRUE)
+  # leave dir before it is removed: Windows cannot delete the working directory
+  on.exit(setwd(old), add = TRUE, after = FALSE)
   # the same id before and after the file exists, relative or absolute
   id <- code_session_id("new.R")
   writeLines("x <- 1", f)

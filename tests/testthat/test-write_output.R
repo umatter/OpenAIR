@@ -86,7 +86,7 @@ for (case in helper_cases) {
     local_mock_completion(case$reply)
 
     path <- suppressMessages(case$fun(input))
-    expect_equal(path, file.path(dir, case$out))
+    expect_same_file(path, file.path(dir, case$out))
     expect_true(file.exists(path))
     expect_equal(trimws(paste(readLines(path), collapse = "\n")),
       case$expect_out)
@@ -119,7 +119,7 @@ for (case in helper_cases) {
     local_mock_completion(case$reply)
 
     path <- suppressMessages(case$fun(input, overwrite = TRUE))
-    expect_equal(path, existing)
+    expect_same_file(path, existing)
     expect_false(identical(readLines(existing), "hand-written"))
   })
 

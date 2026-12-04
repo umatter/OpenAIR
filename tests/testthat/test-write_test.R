@@ -1,11 +1,3 @@
-# Two paths name the same existing file. Compared normalized with "/", because
-# on Windows dirname() returns "/" while tempfile() and normalizePath() give
-# "\\" (and tempdir() may be an 8.3 short name), so the strings differ.
-expect_same_file <- function(path, expected) {
-  expect_equal(normalizePath(path, winslash = "/", mustWork = TRUE),
-    normalizePath(expected, winslash = "/", mustWork = TRUE))
-}
-
 test_that("write_test errors on input without an R function, before any API call", {
   local_no_completion()
   # a mistyped path is read as text, with a warning (TEXT-8)
