@@ -120,6 +120,8 @@
 <li>
 <code><a href="../reference/is_json.html">is_json()</a></code> and <code><a href="../reference/is_xml.html">is_xml()</a></code> judge their input as text and never read it as a path or URL.</li>
 <li>
+<code><a href="../reference/is_python.html">is_python()</a></code> finds a working Python on Windows. It tries <code>python3</code>, <code>python</code> and the <code>py</code> launcher, in that order, and skips a candidate that cannot run Python, such as the Microsoft Store alias Windows puts on the <code>PATH</code>; before, that alias made <code><a href="../reference/is_python.html">is_python()</a></code> return <code>NA</code> for every input even with Python installed. The interpreter is chosen once per session; a candidate that does not answer within 10 seconds (a slow first start) is tried again on the next call rather than ruled out.</li>
+<li>
 <code><a href="../reference/created.html">created()</a></code> accepts any numeric timestamp and returns a UTC date-time.</li>
 <li>
 <code>dplyr</code>, <code>readr</code>, <code>lubridate</code>, <code>stringr</code>, <code>R.utils</code> and <code>data.table</code> are no longer needed; <code>jsonlite</code> is now a declared dependency (installs without it used to fail at run time).</li>

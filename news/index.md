@@ -205,6 +205,16 @@ and fewer dependencies. Several changes break existing code; read
 - [`is_json()`](https://openair-lib.org/reference/is_json.md) and
   [`is_xml()`](https://openair-lib.org/reference/is_xml.md) judge their
   input as text and never read it as a path or URL.
+- [`is_python()`](https://openair-lib.org/reference/is_python.md) finds
+  a working Python on Windows. It tries `python3`, `python` and the `py`
+  launcher, in that order, and skips a candidate that cannot run Python,
+  such as the Microsoft Store alias Windows puts on the `PATH`; before,
+  that alias made
+  [`is_python()`](https://openair-lib.org/reference/is_python.md) return
+  `NA` for every input even with Python installed. The interpreter is
+  chosen once per session; a candidate that does not answer within 10
+  seconds (a slow first start) is tried again on the next call rather
+  than ruled out.
 - [`created()`](https://openair-lib.org/reference/created.md) accepts
   any numeric timestamp and returns a UTC date-time.
 - `dplyr`, `readr`, `lubridate`, `stringr`, `R.utils` and `data.table`

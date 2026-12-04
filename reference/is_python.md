@@ -31,8 +31,14 @@ elements and empty or blank strings return `FALSE`.
 
 ## Details
 
-The interpreter is `python3` if it is on the `PATH`, otherwise `python`.
-Without either, `is_python()` warns (once per session) and returns `NA`.
+The interpreter is the first of `python3`, `python` and `py` (the
+Windows Python launcher) that is on the `PATH` and can run Python: each
+candidate is tried once with `-c "import ast"`, and one that cannot run
+it, such as the Microsoft Store alias that Windows puts on the `PATH` in
+place of Python, is skipped. The choice is made once per session, except
+that a candidate that did not answer within 10 seconds (a slow first
+start) is tried again on the next call. Without a working interpreter,
+`is_python()` warns (once per session) and returns `NA`.
 
 ## Examples
 

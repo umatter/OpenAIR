@@ -76,9 +76,14 @@ input, <code>NA</code> elements and empty or blank strings return <code>FALSE</c
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The interpreter is <code>python3</code> if it is on the <code>PATH</code>, otherwise
-<code>python</code>. Without either, <code>is_python()</code> warns (once per session) and
-returns <code>NA</code>.</p>
+    <p>The interpreter is the first of <code>python3</code>, <code>python</code> and <code>py</code> (the
+Windows Python launcher) that is on the <code>PATH</code> and can run Python: each
+candidate is tried once with <code>-c "import ast"</code>, and one that cannot run it,
+such as the Microsoft Store alias that Windows puts on the <code>PATH</code> in place
+of Python, is skipped. The choice is made once per session, except that a
+candidate that did not answer within 10 seconds (a slow first start) is
+tried again on the next call. Without a working interpreter, <code>is_python()</code>
+warns (once per session) and returns <code>NA</code>.</p>
     </div>
 
     <div class="section level2">
