@@ -34,10 +34,10 @@
 #' @examples
 #' \dontrun{
 #' # Generate code based on user input and save it to a file
-#' generated_code_file <- write_code("example_code.R")
+#' generated_code_file <- write_code(tempfile(fileext = ".R"))
 #'
 #' # Check the content of the generated code file
-#' cat(readLines(generated_code_file))
+#' cat(readLines(generated_code_file), sep = "\n")
 #'
 #' # Clean up
 #' unlink(generated_code_file)
@@ -125,7 +125,9 @@ write_code <-
     if (nchar(text) == 0 || reply_is_code) {
       cli::cli_alert_success("Here you go!")
     } else {
-      cat(text)
+      # a message, so it can be suppressed; verbatim, so braces in the
+      # reply are not interpolated
+      cli::cli_verbatim(text)
     }
 
     return(filename)

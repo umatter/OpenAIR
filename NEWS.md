@@ -43,7 +43,8 @@ before upgrading.
   session, keep one conversation per file by default (`chatlog_id = NULL`),
   and write only code: a fenced code block, or a reply that is entirely R
   code, never prose. `write_code()` no longer empties an existing file; it
-  needs `overwrite = TRUE` to replace one.
+  needs `overwrite = TRUE` to replace one. The text around the code is shown
+  as a message, which `suppressMessages()` silences.
 * A reply cut off by `max_completion_tokens`, `max_tokens` or by a content
   filter (`finish_reason` `"length"` or `"content_filter"`) is never written
   or returned by a helper: it raises `openair_incomplete_response`. `chat()`

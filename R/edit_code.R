@@ -25,10 +25,15 @@
 #' @examples
 #' \dontrun{
 #' # Edit code in an existing file based on user input
-#' modified_code_file <- edit_code("example_code.R")
+#' f <- tempfile(fileext = ".R")
+#' writeLines("x <- c(3, 1, 2)", f)
+#' modified_code_file <- edit_code(f)
 #'
 #' # Check the content of the modified code file
-#' cat(readLines(modified_code_file))
+#' cat(readLines(modified_code_file), sep = "\n")
+#'
+#' # Clean up
+#' unlink(f)
 #' }
 #' @export
 edit_code <- function(filename, chatlog_id = NULL, ...) {
@@ -123,7 +128,9 @@ edit_code <- function(filename, chatlog_id = NULL, ...) {
     if (nchar(text) == 0 || reply_is_code) {
       cli::cli_alert_success("Here you go!")
     } else {
-      cat(text)
+      # a message, so it can be suppressed; verbatim, so braces in the
+      # reply are not interpolated
+      cli::cli_verbatim(text)
     }
 
     return(filename)
