@@ -292,3 +292,16 @@ local_editor_recorder <- function(interactive = FALSE, env = parent.frame()) {
     envir = env)
   rec
 }
+
+# Windows-safe path helpers (CI runs windows-latest).
+# A path pasted into R source as a string literal: backslashes would be read
+# as escapes ("C:\Users" is an invalid \U escape), so use "/" separators,
+# which R accepts on every platform.
+r_literal_path <- function(path) gsub("\\", "/", path, fixed = TRUE)
+
+# Two paths name the same existing file, whatever their separators or 8.3
+# short names (write_test() returns a normalizePath(winslash = "/") path).
+expect_same_file <- function(path, expected) {
+  testthat::expect_equal(normalizePath(path, winslash = "/", mustWork = TRUE),
+    normalizePath(expected, winslash = "/", mustWork = TRUE))
+}
