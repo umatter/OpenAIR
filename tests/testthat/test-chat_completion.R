@@ -767,6 +767,48 @@ test_that("a tool-call reply is returned intact (MOD-1)", {
   expect_error(tool_calls("x"), "list")
 })
 
+test_that("a tool result is sent back as the API expects (MOD-1)", {
+  old <- set_env(OPENAI_API_KEY = "sk-test-not-real",
+    OPENAI_BASE_URL = "http://127.0.0.1:9/v1")
+  on.exit(restore_env(old), add = TRUE)
+  local_mock_http(json = tool_call_json)
+  resp <- chat_completion("What's the weather in Bern?",
+    tools = weather_tool, tool_choice = "required")
+  calls <- tool_calls(resp)
+
+  # the follow-up as documented in ?tool_calls: the assistant row carries
+  # the reply's tool calls, the tool row the call id and the tool's result
+  msgs <- data.frame(
+    role = c("user", "assistant", "tool"),
+    content = c("What's the weather in Bern?", NA, '{"temp_c": 4}')
+  )
+  msgs$tool_calls <- list(NULL, resp$choices$message$tool_calls[[1]], NULL)
+  msgs$tool_call_id <- c(NA, NA, calls$id[1])
+
+  rec <- local_mock_http()
+  expect_no_warning(chat_completion(msgs, tools = weather_tool))
+  sent <- sent_payload(rec)$messages
+  expect_length(sent, 3)
+  expect_equal(vapply(sent, `[[`, "", "role"),
+    c("user", "assistant", "tool"))
+  # the user message: its content; no call id, no tool calls
+  expect_equal(sent[[1]]$content, "What's the weather in Bern?")
+  expect_null(sent[[1]]$tool_call_id)
+  expect_length(sent[[1]]$tool_calls, 0)
+  # the assistant message: no content, the tool calls as an array of
+  # objects exactly as the API sent them
+  expect_null(sent[[2]]$content)
+  expect_null(sent[[2]]$tool_call_id)
+  expect_equal(sent[[2]]$tool_calls, list(list(id = "call_1",
+    type = "function", `function` = list(name = "get_weather",
+      arguments = '{"city":"Bern"}'))))
+  # the tool message: the call id it answers and the result as a string
+  expect_equal(sent[[3]]$tool_call_id, "call_1")
+  expect_equal(sent[[3]]$content, '{"temp_c": 4}')
+  expect_length(sent[[3]]$tool_calls, 0)
+  expect_false(is.null(sent_payload(rec)$tools))
+})
+
 # MOD-4: response_format, seed, max_completion_tokens, reasoning_effort,
 # extra_body ----------------------------------------------------------------
 
