@@ -51,8 +51,12 @@ if (FALSE) { # \dontrun{
 # Convert R code to Python code and return it as a character string
 r_to_python("x <- c(1, 2, 3)\nmean(x)")
 
-# Convert an R file to example.py (path returned invisibly), replacing an
-# existing example.py
-r_to_python("example.R", overwrite = TRUE)
+# Convert an R file in the temporary directory: the Python code is written
+# to a .py file next to it, whose path is returned invisibly
+f <- tempfile(fileext = ".R")
+writeLines(c("x <- c(1, 2, 3)", "mean(x)"), f)
+py_file <- r_to_python(f)
+cat(readLines(py_file), sep = "\n")
+unlink(c(f, py_file))
 } # }
 ```

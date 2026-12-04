@@ -30,8 +30,8 @@ is_chatlog("Hello, World!")
 #> [1] FALSE
 # [1] FALSE
 
-chat <- new("chatlog")
-is_chatlog(chat)
+cl <- new("chatlog")
+is_chatlog(cl)
 #> [1] TRUE
 # [1] TRUE
 ```

@@ -79,14 +79,16 @@ invalid.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="co"># Create a sample R function file</span></span></span>
+<span class="r-in"><span><span class="co"># Create a sample R function file in the temporary directory</span></span></span>
+<span class="r-in"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".R"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"my_sum &lt;- function(a, b) {"</span>, <span class="st">"return(a + b)"</span>, <span class="st">"}"</span>,</span></span>
-<span class="r-in"><span> file <span class="op">=</span> <span class="st">"sample_function.R"</span><span class="op">)</span></span></span>
+<span class="r-in"><span> file <span class="op">=</span> <span class="va">f</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># A file: the refactored code is written to sample_function_refactored.R,</span></span></span>
-<span class="r-in"><span><span class="co"># whose path is returned invisibly</span></span></span>
-<span class="r-in"><span><span class="va">out_file</span> <span class="op">&lt;-</span> <span class="fu">refactor</span><span class="op">(</span>file <span class="op">=</span> <span class="st">"sample_function.R"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># A file: the refactored code is written to &lt;name&gt;_refactored.R next to</span></span></span>
+<span class="r-in"><span><span class="co"># it, whose path is returned invisibly</span></span></span>
+<span class="r-in"><span><span class="va">out_file</span> <span class="op">&lt;-</span> <span class="fu">refactor</span><span class="op">(</span>file <span class="op">=</span> <span class="va">f</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="va">out_file</span><span class="op">)</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">out_file</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># A character string: the refactored code is returned</span></span></span>
 <span class="r-in"><span><span class="va">refactored_function</span> <span class="op">&lt;-</span> <span class="fu">refactor</span><span class="op">(</span><span class="st">"my_sum &lt;- function(a, b) { return(a + b) }"</span><span class="op">)</span></span></span>

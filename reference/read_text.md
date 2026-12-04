@@ -64,7 +64,7 @@ read_text(path)
 #> # A tibble: 2 × 4
 #>   text         file                                  line batch_index
 #>   <chr>        <chr>                                <int>       <dbl>
-#> 1 First line.  /tmp/RtmpMotifH/file1c6524665987.txt     1           1
-#> 2 Second line. /tmp/RtmpMotifH/file1c6524665987.txt     2           1
+#> 1 First line.  /tmp/RtmpeNKywA/file1c2513afb980.txt     1           1
+#> 2 Second line. /tmp/RtmpeNKywA/file1c2513afb980.txt     2           1
 unlink(path)
 ```

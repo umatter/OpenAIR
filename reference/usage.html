@@ -58,6 +58,19 @@ API call to the OpenAI chat completions endpoint.</p>
 (how many tokens used)</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># A hand-built response, shaped like the list chat_completion() returns</span></span></span>
+<span class="r-in"><span><span class="va">response</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>id <span class="op">=</span> <span class="st">"chatcmpl-123"</span>, object <span class="op">=</span> <span class="st">"chat.completion"</span>,</span></span>
+<span class="r-in"><span>  created <span class="op">=</span> <span class="fl">1700000000</span>, model <span class="op">=</span> <span class="st">"gpt-4o-mini"</span>,</span></span>
+<span class="r-in"><span>  usage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>prompt_tokens <span class="op">=</span> <span class="fl">5</span>, completion_tokens <span class="op">=</span> <span class="fl">3</span>, total_tokens <span class="op">=</span> <span class="fl">8</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  choices <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>index <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">response</span><span class="op">$</span><span class="va">choices</span><span class="op">$</span><span class="va">message</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>role <span class="op">=</span> <span class="st">"assistant"</span>, content <span class="op">=</span> <span class="st">"Hi!"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">usage</span><span class="op">(</span><span class="va">response</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   prompt_tokens completion_tokens total_tokens</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1             5                 3            8</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

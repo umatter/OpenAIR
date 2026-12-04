@@ -53,7 +53,7 @@ Ulrich Matter umatter@protonmail.com
 ## Examples
 
 ``` r
- if (FALSE) { # \dontrun{
+if (FALSE) { # \dontrun{
 extract_entities("Hello, how are you?")
 extract_entities("path/to/text/file.txt",  batch_size = 100)
 } # }

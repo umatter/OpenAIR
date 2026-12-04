@@ -43,11 +43,14 @@ start) is tried again on the next call. Without a working interpreter,
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
+# Needs a Python interpreter; without one, a warning and NA
 # Valid Python code
 is_python("print('Hello, World!')")
+#> [1] TRUE
 
 # Invalid Python code (missing colon)
 is_python("if x > 0\n    print(x)")
-} # }
+#> [1] FALSE
+# }
 ```

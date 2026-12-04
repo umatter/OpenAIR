@@ -60,7 +60,7 @@ The new chatlog object (an S4 object of class `chatlog`), whose
 # Start a new chat session with the default system message
 cl <- start_chat()
 cl@chatlog_id
-#> [1] ".chatlog_20261204103218_1"
+#> [1] ".chatlog_20261204211513_1"
 
 # Start a named chat session with a custom system message
 cl <- start_chat(initial_content = "You answer in one sentence.",
