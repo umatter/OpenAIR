@@ -123,83 +123,98 @@ new_temp_dir <- function() {
   dir
 }
 
-# A fake httr response with `status` and body `json`.
+# A fake httr2 response with `status`, the body `json` (a string, sent as it
+# is, or a list, sent through httr2::response_json()) and `headers` (a named
+# list, e.g. list(`Retry-After` = "2")).
 fake_http_response <- function(json = fake_response_json(), status = 200L,
-  url = "http://127.0.0.1:9/v1/chat/completions") {
+  headers = list(), url = "http://127.0.0.1:9/v1/chat/completions",
+  method = "POST") {
+  if (is.list(json)) {
+    return(httr2::response_json(status_code = status, url = url,
+      method = method, headers = headers, body = json))
+  }
+  headers <- c(list(`Content-Type` = "application/json"), headers)
+  httr2::response(status_code = status, url = url, method = method,
+    headers = headers, body = charToRaw(enc2utf8(json)))
+}
+
+# The condition httr2::req_perform() raises for a transport failure (no
+# connection, DNS, timeout): class httr2_failure, curl's error in `parent`.
+fake_http_failure <- function(message) {
   structure(
-    list(
-      url = url,
-      status_code = as.integer(status),
-      headers = list(`content-type` = "application/json"),
-      content = charToRaw(json)
-    ),
-    class = "response"
+    class = c("httr2_failure", "httr2_error", "error", "condition"),
+    list(message = "Failed to perform HTTP request.", call = NULL,
+      parent = simpleError(message))
   )
 }
 
-# Replace httr::RETRY (chat_completion()'s only HTTP call) for the calling
-# test. It answers with `status` and the JSON string `json`, or, if `error` is
-# a message, fails as a transport error would. The returned recorder holds the
-# verb, url, request body, the RETRY settings (times, pause_base, pause_cap,
-# terminate_on) and the other arguments (headers, content type, timeout) in
-# $dots; $calls counts the calls.
-local_mock_retry <- function(json = fake_response_json(), status = 200L,
-  error = NULL, env = parent.frame()) {
+# Answer every httr2 request of the calling test offline, with
+# httr2::local_mocked_responses(): the response has `status`, the body `json`
+# and `headers` (see fake_http_response()); if `error` is a message, the
+# request fails as a transport error would. `json` may also be a function of
+# the request returning a response. The returned recorder holds the last
+# request in $req (an httr2 request: url, headers, body, options, policies),
+# its url in $url and its JSON body as a string in $body; $calls counts the
+# requests. Since chat_completion() and fetch_url_text() are the only callers
+# of httr2, nothing else can reach the network.
+local_mock_http <- function(json = fake_response_json(), status = 200L,
+  error = NULL, headers = list(), env = parent.frame()) {
   rec <- new.env(parent = emptyenv())
   rec$calls <- 0L
-  testthat::local_mocked_bindings(
-    RETRY = function(verb, url = NULL, ..., body = NULL, times = 3,
-      pause_base = 1, pause_cap = 60, terminate_on = NULL) {
-      rec$calls <- rec$calls + 1L
-      rec$verb <- verb
-      rec$url <- url
-      rec$body <- body
-      rec$times <- times
-      rec$pause_base <- pause_base
-      rec$pause_cap <- pause_cap
-      rec$terminate_on <- terminate_on
-      rec$dots <- list(...)
-      if (!is.null(error)) {
-        stop(error)
-      }
-      fake_http_response(json, status, url)
-    },
-    .package = "httr",
-    .env = env
-  )
+  httr2::local_mocked_responses(function(req) {
+    rec$calls <- rec$calls + 1L
+    rec$req <- req
+    rec$url <- req$url
+    rec$body <- request_json(req)
+    if (!is.null(error)) {
+      return(fake_http_failure(error))
+    }
+    if (is.function(json)) {
+      return(json(req))
+    }
+    fake_http_response(json, status, headers, url = req$url,
+      method = httr2::req_get_method(req))
+  }, env = env)
   rec
 }
 
-# Replace httr::GET (how read_text(), read_text_batches() and count_tokens()
-# fetch a URL) for the calling test. It answers with `status` and the text
-# `body`, or, if `error` is a message, fails as a transport error would. The
-# returned recorder holds the url and the other arguments (the timeout) in
-# $dots; $calls counts the calls.
-local_mock_get <- function(body = "", status = 200L, error = NULL,
-  env = parent.frame()) {
-  rec <- new.env(parent = emptyenv())
-  rec$calls <- 0L
-  testthat::local_mocked_bindings(
-    GET = function(url = NULL, ...) {
-      rec$calls <- rec$calls + 1L
-      rec$url <- url
-      rec$dots <- list(...)
-      if (!is.null(error)) {
-        stop(error)
-      }
-      resp <- fake_http_response(body, status, url)
-      resp$headers <- list(`content-type` = "text/plain; charset=utf-8")
-      resp
-    },
-    .package = "httr",
-    .env = env
-  )
-  rec
+# Make any httr2 request of the calling test fail loudly.
+local_no_http <- function(env = parent.frame()) {
+  httr2::local_mocked_responses(function(req) stop("HTTP REQUEST ATTEMPTED"),
+    env = env)
 }
 
-# The JSON payload a mocked RETRY received, as a list.
+# The JSON body of an httr2 request as the string httr2 would send (NULL for
+# a request without a JSON body).
+request_json <- function(req) {
+  if (!identical(req$body$type, "json")) {
+    return(NULL)
+  }
+  as.character(do.call(jsonlite::toJSON, c(list(req$body$data),
+    req$body$params)))
+}
+
+# The JSON payload a mocked request carried, as a list.
 sent_payload <- function(rec) {
   jsonlite::fromJSON(rec$body, simplifyVector = FALSE)
+}
+
+# The headers of a mocked request, the redacted Authorization header revealed.
+sent_headers <- function(rec) {
+  httr2::req_get_headers(rec$req, redacted = "reveal")
+}
+
+# Answer URL fetches (read_text(), read_text_batches() and count_tokens() on
+# an http(s) URL) of the calling test offline with the text `body` and
+# `status`, or, if `error` is a message, with a transport failure. Returns the
+# recorder of local_mock_http() ($url, $req, $calls).
+local_mock_get <- function(body = "", status = 200L, error = NULL,
+  env = parent.frame()) {
+  local_mock_http(function(req) {
+    httr2::response(status_code = status, url = req$url,
+      headers = list(`Content-Type` = "text/plain; charset=utf-8"),
+      body = charToRaw(enc2utf8(body)))
+  }, error = error, env = env)
 }
 
 # Set environment variables; returns the previous values for restore_env().

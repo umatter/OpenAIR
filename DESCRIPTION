@@ -1,7 +1,7 @@
 Package: TheOpenAIR
 Type: Package
 Title: Integrate 'OpenAI' Large Language Models into Your 'R' Workflows
-Version: 0.1.1
+Version: 0.2.0
 Authors@R: c(person("Ulrich", "Matter", email = "umatter@protonmail.com", role = c("aut", "cre", "cph")), person("Jonathan", "Chassot", email = "jonathan.chassot@unisg.ch", role = "aut"))
 Maintainer: Ulrich Matter <umatter@protonmail.com>
 Description: Utilizing the 'OpenAI' API as the back end
@@ -18,7 +18,7 @@ Suggests:
 Config/testthat/edition: 3
 Imports:
     cli,
-    httr,
+    httr2 (>= 1.2.0),
     jsonlite,
     magrittr,
     methods,
@@ -30,6 +30,6 @@ Imports:
 URL: https://openair-lib.org, https://github.com/umatter/OpenAIR
 BugReports: https://github.com/umatter/OpenAIR/issues
 Depends:
-    R (>= 4.0.0)
+    R (>= 4.1.0)
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.1

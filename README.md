@@ -59,8 +59,8 @@ session (the pasted key is visible), or `~/.Renviron` as above.
 A single call can use another model with its `model` argument, e.g.
 `chat("Hello!", model = "gpt-5.4")`; `chat()`, `regenerate()` and the helper functions
 pass it on to `chat_completion()`. Requests time out after 120 seconds and are
-tried up to three times; see `?chat_completion` for the options that change
-this.
+tried up to three times (rate limits and server errors are retried, honouring
+`Retry-After`); see `?chat_completion` for the options that change this.
 
 ## Usage
 
@@ -90,6 +90,48 @@ resp
 
 (Replies come from the model and vary between calls.)
 
+For full control, `chat_completion()` sends one request and returns the
+parsed response; `messages_content()`, `usage()` and the other accessors read
+it. It takes the request fields of the chat completions API, among them
+structured outputs and tools:
+
+```r
+# JSON that follows a schema
+city <- list(
+  name = "city",
+  strict = TRUE,
+  schema = list(
+    type = "object",
+    properties = list(name = list(type = "string"),
+                      country = list(type = "string")),
+    required = list("name", "country"),
+    additionalProperties = FALSE
+  )
+)
+resp <- chat_completion("Name the capital of Switzerland.",
+                        response_format = city)
+jsonlite::fromJSON(messages_content(resp))
+
+# a tool the model may ask you to call
+weather <- list(type = "function", `function` = list(
+  name = "get_weather",
+  description = "Current weather in a city",
+  parameters = list(type = "object",
+                    properties = list(city = list(type = "string")),
+                    required = list("city"))
+))
+resp <- chat_completion("What is the weather in Bern?", tools = weather)
+tool_calls(resp)   # id, type, name and arguments (JSON) of each call
+```
+
+Reasoning models such as the default `gpt-5.4-mini` take
+`max_completion_tokens` and `reasoning_effort`, and may reject a
+non-default `temperature`, which is only sent when you give one. Fields
+without an argument go in `extra_body`, e.g.
+`chat_completion("Hi", extra_body = list(service_tier = "flex"))`.
+Errors are classed conditions (`openair_api_error`, `openair_network_error`,
+...) that all inherit `openair_error`.
+
 Beyond chatting, the package has helpers for common tasks, among them
 `python_to_r()`, `r_to_python()`, `java_to_r()`, `refactor()`,
 `add_roxygen()`, `write_test()`, `nested_to_pipe()`, `extract_entities()` and
@@ -100,6 +142,11 @@ exceptions are `write_test()`, which writes into `tests/testthat/` when the
 file sits in a package's `R/` directory, and `extract_entities()`, which writes
 nothing and returns a tibble. See the
 [function reference](https://openair-lib.org/reference/index.html).
+
+## What's new
+
+Version 0.2.0 changes a good deal, some of it in ways that break existing
+code: see [NEWS.md](NEWS.md).
 
 ## Code of Conduct
 

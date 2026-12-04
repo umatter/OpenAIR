@@ -43,9 +43,8 @@ test_that("count_tokens never counts a directory as a file (TEXT-8)", {
 test_that("count_tokens fetches a URL with a timeout and stops on HTTP errors (TEXT-12)", {
   rec <- local_mock_get("one two three")
   expect_equal(count_tokens("https://example.org/a.txt"), 3)
-  timeouts <- Filter(function(x) inherits(x, "request") &&
-      !is.null(x$options$timeout_ms), rec$dots)
-  expect_length(timeouts, 1)
+  # the TheOpenAIR.timeout option, 120 s by default
+  expect_equal(rec$req$options$timeout_ms, 120 * 1000)
 
   local_mock_get("<html><body>Server error</body></html>", status = 500L)
   expect_error(count_tokens("https://example.org/a.txt"), "500")

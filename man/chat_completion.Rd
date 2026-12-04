@@ -19,7 +19,14 @@ chat_completion(
   logit_bias = NULL,
   stream = FALSE,
   top_p = NULL,
-  user = NULL
+  user = NULL,
+  tools = NULL,
+  tool_choice = NULL,
+  response_format = NULL,
+  seed = NULL,
+  max_completion_tokens = NULL,
+  reasoning_effort = NULL,
+  extra_body = list()
 )
 }
 \arguments{
@@ -31,9 +38,15 @@ needs a \code{role}, and a \code{content} unless it is an assistant turn of a lo
 with a \code{function_call} or \code{tool_calls} column. Anything else stops before
 the request.}
 
-\item{functions}{An optional list of functions to use for the function call.}
+\item{functions}{Deprecated: use \code{tools}. A list of function definitions
+(each a list with \code{name}, \code{description} and \code{parameters}). It gives a
+deprecation warning and is sent as \code{tools}, each function wrapped as
+\verb{list(type = "function", function = <definition>)}. Cannot be combined
+with \code{tools}.}
 
-\item{function_call}{An optional list specifying the function call to use.}
+\item{function_call}{Deprecated: use \code{tool_choice}. \code{"auto"}, \code{"none"} or
+\code{list(name = "<function>")}; it gives a deprecation warning and is sent as
+\code{tool_choice}. Cannot be combined with \code{tool_choice}.}
 
 \item{model}{A character string specifying the ID of the model to use.
 The default, \code{default_model()} (internal, not exported), is the
@@ -41,16 +54,29 @@ environment variable \code{OPENAI_MODEL} if it is set and not blank, otherwise
 "gpt-5.4-mini".}
 
 \item{temperature}{An optional numeric scalar specifying the sampling
-temperature to use.}
+temperature to use. It is sent only when given. Support differs by model:
+the default "gpt-5.4-mini" accepts it when \code{reasoning_effort} is unset or
+\code{"none"} (other \code{reasoning_effort} values were not checked), while some
+reasoning models (e.g. OpenAI's o-series) reject a value other than their
+default. If the API answers 400 (raised as
+\code{openair_api_error}), leave it unset for that model.}
 
 \item{max_tokens}{An optional integer scalar specifying the maximum number of
-tokens to generate in the text.}
+tokens to generate, sent as \code{max_tokens} (it is not translated into
+\code{max_completion_tokens}). Many OpenAI-compatible providers, and older
+OpenAI models such as "gpt-4.1-mini", expect this one; the default
+"gpt-5.4-mini" rejects it (the API answers 400, raised as
+\code{openair_api_error}) and needs \code{max_completion_tokens} instead, as do
+other OpenAI reasoning models. Support differs by model and provider.}
 
 \item{n}{An optional integer scalar specifying the number of text completions
 to generate.}
 
 \item{stop}{An optional character string or character vector specifying one
-or more stop sequences to use when generating the text.}
+or more stop sequences to use when generating the text. The default
+"gpt-5.4-mini" rejects it (the API answers 400, raised as
+\code{openair_api_error}), and so may other OpenAI reasoning models; support
+differs by model and provider.}
 
 \item{presence_penalty}{An optional numeric scalar specifying the presence
 penalty to use when generating the text. The default value is NULL.}
@@ -65,7 +91,10 @@ completions. The argument will be removed in a future version.}
 
 \item{logit_bias}{An optional named numeric vector (or named list of
 numbers) mapping token ids to a bias between -100 and 100, e.g.
-\code{c("50256" = -100)} to ban token 50256. It is sent as a JSON object.}
+\code{c("50256" = -100)} to ban token 50256. It is sent as a JSON object.
+The default "gpt-5.4-mini" rejects it (the API answers 400, raised as
+\code{openair_api_error}), and so may other OpenAI reasoning models; support
+differs by model and provider.}
 
 \item{stream}{Streaming is not supported yet: \code{stream = TRUE} stops with an
 error. The default is \code{FALSE}.}
@@ -75,11 +104,53 @@ The default value is NULL.}
 
 \item{user}{A unique identifier representing your end-user, which can help
 OpenAI to monitor and detect abuse.}
+
+\item{tools}{An optional list of tools the model may call, each a list
+such as \verb{list(type = "function", function = list(name = "get_weather", description = "...", parameters = <JSON schema as a list>))}. A single
+tool may be given on its own; the names of a named list are dropped. When
+the model calls a tool, the reply has no text content and \code{finish_reason}
+\code{"tool_calls"}; read the calls with \code{\link[=tool_calls]{tool_calls()}}. Running the tools is up
+to you; how to send their results back in a follow-up request is shown in
+the section "Sending tool results back" of \code{\link[=tool_calls]{tool_calls()}}.}
+
+\item{tool_choice}{An optional \code{"auto"}, \code{"none"}, \code{"required"}, or a
+list naming one tool, e.g. \verb{list(type = "function", function = list(name = "get_weather"))}. A \code{tool_choice} without \code{tools} gives a warning (the
+OpenAI API rejects it) but is sent.}
+
+\item{response_format}{An optional output format: \code{"json_object"} (JSON
+mode; the messages must ask for JSON), \code{"text"}, a JSON schema for
+structured outputs given as a list with \code{name} and \code{schema} (and
+optionally \code{strict = TRUE}), which is sent as \verb{list(type = "json_schema", json_schema = <your list>)}, or a complete \code{response_format} object (a list
+with a \code{type}), sent as it is.}
+
+\item{seed}{An optional whole number; the provider tries to return the
+same reply for the same seed and request (best effort).}
+
+\item{max_completion_tokens}{An optional positive whole number, the upper
+bound on the tokens generated, reasoning tokens included. The default
+"gpt-5.4-mini" needs this instead of \code{max_tokens}, as do other OpenAI
+reasoning models. A reply cut off by it
+has \code{finish_reason} \code{"length"}.}
+
+\item{reasoning_effort}{An optional string such as \code{"none"}, \code{"low"},
+\code{"medium"} or \code{"high"}, for reasoning models. The values differ by model
+and are listed in its documentation: the default "gpt-5.4-mini" accepts
+\code{"none"}, \code{"low"}, \code{"medium"}, \code{"high"} and \code{"xhigh"} but rejects
+\code{"minimal"} (the API answers 400, raised as \code{openair_api_error}).}
+
+\item{extra_body}{A named list of further request fields, applied to the
+request body last: it can add any field the provider accepts (e.g.
+\code{list(top_k = 40)} for a provider that takes it), replace a field set by
+another argument (as a whole: a list given here is not merged into the
+field it replaces), or remove one with \code{NULL}. The default, \code{list()},
+changes nothing.}
 }
 \value{
 The parsed response, a list with the elements \code{id}, \code{object},
 \code{created}, \code{model}, \code{choices} (a data.frame whose \code{message} column holds the
-replies) and \code{usage}; see \code{\link[=messages]{messages()}}, \code{\link[=messages_content]{messages_content()}} and \code{\link[=usage]{usage()}}.
+replies) and \code{usage}; see \code{\link[=messages]{messages()}}, \code{\link[=messages_content]{messages_content()}},
+\code{\link[=tool_calls]{tool_calls()}} and \code{\link[=usage]{usage()}}. A reply that calls tools is returned as it
+is, its \code{content} \code{NA}.
 }
 \description{
 This function generates natural language text in a conversational style using
@@ -128,11 +199,12 @@ Catch all of them with \code{tryCatch(..., openair_error = function(e) ...)}.
 
 \section{Timeout and retries}{
 
-The request is sent with \code{\link[httr:RETRY]{httr::RETRY()}}. A response with status 429 (rate
-limit) or 5xx, or a transport failure, is retried with exponential backoff
-(1 s base, at most 30 s between tries; a 429's \code{Retry-After} header given
-in seconds, the form OpenAI sends, is honoured); 400, 401, 403, 404 and 422
-are not retried. Two options control this:
+The request is sent with \code{\link[httr2:req_perform]{httr2::req_perform()}}. A response with status
+429 (rate limit) or 5xx, or a transport failure, is retried with
+exponential backoff (1 s, 2 s, 4 s, ..., at most 30 s between tries). A
+\code{Retry-After} header, in seconds or as an HTTP date, sets the wait instead,
+up to 60 s. Other errors (400, 401, 403, 404, 422, ...) are not retried.
+Two options control this:
 \itemize{
 \item \code{options(TheOpenAIR.max_tries = 3)}: the number of tries in total
 (1 disables retrying), a positive whole number.
@@ -141,6 +213,11 @@ try, a positive number.
 }
 
 Any other value stops before the request.
+
+The API key is sent with \code{\link[httr2:req_auth_bearer_token]{httr2::req_auth_bearer_token()}}, so it is
+redacted when a request is printed.
+
+Streaming (\code{stream = TRUE}) is not supported yet.
 }
 
 \examples{
@@ -161,6 +238,40 @@ msgs_df <- data.frame(
   )
 )
 chat_completion(msgs_df)
+
+# JSON output following a schema (structured outputs)
+city <- list(
+  name = "city",
+  strict = TRUE,
+  schema = list(
+    type = "object",
+    properties = list(
+      name = list(type = "string"),
+      country = list(type = "string")
+    ),
+    required = list("name", "country"),
+    additionalProperties = FALSE
+  )
+)
+resp <- chat_completion("Name the capital of Switzerland.",
+  response_format = city)
+jsonlite::fromJSON(messages_content(resp))
+
+# a tool the model may call
+weather <- list(type = "function", `function` = list(
+  name = "get_weather",
+  description = "Current weather in a city",
+  parameters = list(
+    type = "object",
+    properties = list(city = list(type = "string")),
+    required = list("city")
+  )
+))
+resp <- chat_completion("What is the weather in Bern?", tools = weather)
+tool_calls(resp)
+
+# a field this function has no argument for
+chat_completion("Hi", extra_body = list(service_tier = "flex"))
 }
 }
 \seealso{

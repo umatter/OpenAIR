@@ -72,16 +72,20 @@ split_lines <- function(text) {
 # so an error page is never read as the document (TEXT-12).
 fetch_url_text <- function(url) {
   timeout <- request_option("TheOpenAIR.timeout", 120)
+  req <- httr2::request(url) %>%
+    httr2::req_timeout(timeout) %>%
+    httr2::req_error(is_error = function(resp) FALSE)
   response <- tryCatch(
-    httr::GET(url, httr::timeout(timeout)),
-    error = function(e) {
+    httr2::req_perform(req),
+    httr2_failure = function(e) {
       cli::cli_abort("Could not read {.url {url}}.", parent = e,
         call = NULL)
     })
-  if (httr::http_error(response)) {
+  status <- httr2::resp_status(response)
+  if (status >= 400) {
     cli::cli_abort(c("Could not read {.url {url}}.",
-      "x" = "The server answered with HTTP status {httr::status_code(response)}."),
+      "x" = "The server answered with HTTP status {status}."),
       call = NULL)
   }
-  httr::content(response, as = "text", encoding = "UTF-8")
+  response_text(response)
 }

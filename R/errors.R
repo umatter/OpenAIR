@@ -13,16 +13,15 @@ openair_abort <- function(message, class, ...) {
   ))
 }
 
-# Raise "openair_api_error" for a non-2xx httr response. The fields status,
-# type, code and api_message are taken from the JSON body's error object when
-# there is one; a body that is not JSON (e.g. a proxy's HTML page) leaves type
-# and code NA and api_message the HTTP reason phrase (or "HTTP <status>" for a
-# status httr does not know). It is also used for a 2xx body holding an error
-# object.
+# Raise "openair_api_error" for an httr2 response with an error status. The
+# fields status, type, code and api_message are taken from the JSON body's
+# error object when there is one; a body that is not JSON (e.g. a proxy's HTML
+# page) leaves type and code NA and api_message the HTTP reason phrase (or
+# "HTTP <status>" for a status without one, such as Cloudflare's 520). It is
+# also used for a 2xx body holding an error object.
 abort_api_error <- function(response) {
-  status <- as.integer(httr::status_code(response))
-  text <- tryCatch(httr::content(response, "text", encoding = "UTF-8"),
-    error = function(e) "")
+  status <- as.integer(httr2::resp_status(response))
+  text <- response_text(response)
   body <- tryCatch(jsonlite::fromJSON(text, simplifyVector = FALSE),
     error = function(e) NULL)
   err <- if (is.list(body)) body$error else NULL
@@ -45,10 +44,10 @@ abort_api_error <- function(response) {
     api_message <- scalar(if (is.character(err)) err else NULL)
   }
   if (is.na(api_message)) {
-    # http_status() stops on codes it does not know (e.g. Cloudflare's 520-524
-    # or 529), which would turn this error into an unclassed one
-    api_message <- tryCatch(httr::http_status(status)$reason,
-      error = function(e) paste("HTTP", status))
+    api_message <- httr2::resp_status_desc(response)
+    if (is.na(api_message) || status < 400) {
+      api_message <- paste("HTTP", status)
+    }
   }
 
   label <- if (!is.na(code)) code else type
@@ -61,22 +60,29 @@ abort_api_error <- function(response) {
 }
 
 # Raise "openair_network_error" for a transport failure (DNS, refused
-# connection, timeout), keeping the original message and condition.
+# connection, timeout). httr2 reports it as "Failed to perform HTTP request."
+# with curl's error as its parent; the message is curl's, and the httr2
+# condition is kept in `parent`.
 abort_network_error <- function(error) {
-  openair_abort(conditionMessage(error), class = "openair_network_error",
-    parent = error)
+  cause <- error$parent
+  message <- if (inherits(cause, "condition")) {
+    conditionMessage(cause)
+  } else {
+    conditionMessage(error)
+  }
+  openair_abort(message, class = "openair_network_error", parent = error)
 }
 
 # Check a response's finish_reason (HELP-9).
 #
-# "length" (the reply hit max_tokens or the context window) and
-# "content_filter" (the provider withheld or cut the reply) mean the reply is
-# incomplete. With action = "warn" (chat()) a warning names the reason. With
-# action = "error" (every helper that writes files or returns converted code)
-# an "openair_incomplete_response" error is raised instead, so a truncated
-# reply is never written or returned; a reply without text content is refused
-# the same way. The error carries `finish_reason` and the reply text in
-# `output`. Returns `resp` invisibly when it passes.
+# "length" (the reply hit max_completion_tokens, max_tokens or the context
+# window) and "content_filter" (the provider withheld or cut the reply) mean
+# the reply is incomplete. With action = "warn" (chat()) a warning names the
+# reason. With action = "error" (every helper that writes files or returns
+# converted code) an "openair_incomplete_response" error is raised instead,
+# so a truncated reply is never written or returned; a reply without text
+# content is refused the same way. The error carries `finish_reason` and the
+# reply text in `output`. Returns `resp` invisibly when it passes.
 check_finish_reason <- function(resp, action = c("warn", "error")) {
   action <- match.arg(action)
   choices <- if (is.list(resp)) resp$choices else NULL
@@ -98,7 +104,8 @@ check_finish_reason <- function(resp, action = c("warn", "error")) {
   }
 
   explain <- c(
-    length = "it hit the max_tokens limit or the model's context length",
+    length = paste0("it hit the max_completion_tokens or max_tokens limit, ",
+      "or the model's context length"),
     content_filter = "the provider's content filter withheld or cut it"
   )
   if (length(bad) > 0) {

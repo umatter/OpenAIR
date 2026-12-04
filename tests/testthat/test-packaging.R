@@ -87,9 +87,20 @@ test_that("DESCRIPTION has https URLs, BugReports and the current API reference 
     fixed = TRUE))
 })
 
-test_that("Depends states the real minimum R version (PKG-20)", {
+test_that("Depends states the real minimum R version (PKG-20, MOD-6)", {
+  # httr2 needs R >= 4.1
   desc <- read.dcf(system.file("DESCRIPTION", package = "TheOpenAIR"))
-  expect_match(desc[1, "Depends"], "R (>= 4.0.0)", fixed = TRUE)
+  expect_match(desc[1, "Depends"], "R (>= 4.1.0)", fixed = TRUE)
+})
+
+test_that("the HTTP layer is httr2, not httr (MOD-6)", {
+  imports <- description_field("Imports")
+  expect_true("httr2" %in% imports)
+  expect_false("httr" %in% imports)
+  # req_retry(retry_on_failure) is httr2 1.0.4, the req_get_*() the test
+  # helpers use 1.2.0
+  desc <- read.dcf(system.file("DESCRIPTION", package = "TheOpenAIR"))
+  expect_match(desc[1, "Imports"], "httr2 (>= 1.2.0)", fixed = TRUE)
 })
 
 test_that("Suggests requires the testthat the suite uses (PKG-1)", {
@@ -123,11 +134,25 @@ test_that("internal plumbing is not exported (DESIGN-3)", {
     "openai_api_key", "start_chat", "set_chatlog", "get_chatlog",
     "list_chatlogs", "delete_chatlog", "clear_chatlog", "add_to_chatlog",
     "is_chatlog", "messages", "messages_content", "usage", "id", "model",
-    "created", "object", "read_text", "count_tokens", "parse_response",
+    "created", "object", "tool_calls", "read_text", "count_tokens",
+    "parse_response",
     "is_r", "is_python", "is_json", "is_xml", "python_to_r", "r_to_python",
     "java_to_r", "refactor", "add_roxygen", "write_test", "nested_to_pipe",
     "extract_entities", "references_to_bibtex", "write_code", "edit_code",
     "extract_roxygen2",
     "%>%")
   expect_setequal(exports, user_facing)
+})
+
+test_that("NEWS.md opens with the DESCRIPTION version (PKG-16)", {
+  news <- system.file("NEWS.md", package = "TheOpenAIR")
+  skip_if(!nzchar(news), "NEWS.md is not installed")
+  desc <- read.dcf(system.file("DESCRIPTION", package = "TheOpenAIR"))
+  expect_true(package_version(desc[1, "Version"]) >= "0.2.0")
+  first <- grep("^# ", readLines(news), value = TRUE)[1]
+  expect_equal(first, paste("# TheOpenAIR", desc[1, "Version"]))
+  for (section in c("Breaking changes", "Security", "New features",
+    "Bug fixes")) {
+    expect_true(any(readLines(news) == paste("##", section)), info = section)
+  }
 })

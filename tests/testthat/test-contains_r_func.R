@@ -17,9 +17,7 @@ test_that("contains_r_func finds every form of function definition (TEXT-4)", {
 })
 
 test_that("contains_r_func finds a \\(x) lambda definition (TEXT-4)", {
-  # the lambda syntax is R >= 4.1.0; on R 4.0 it does not parse, so FALSE is
-  # right there and the package's own floor stays R 4.0.0 (PKG-20)
-  skip_if(getRversion() < "4.1.0", "\\(x) needs R >= 4.1.0")
+  # the lambda syntax is R >= 4.1.0, the package's floor since 0.2.0
   expect_identical(contains_r_func("f <- \\(x) x + 1"), TRUE)
 })
 

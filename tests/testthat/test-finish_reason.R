@@ -23,8 +23,11 @@ test_that("check_finish_reason warns or errors on length and content_filter", {
     expect_equal(err$output, "partial")
     expect_match(conditionMessage(err), "nothing was written")
   }
+  # the explanation names both token limits and the context length
   expect_warning(check_finish_reason(fake_response("x",
-    finish_reason = "length")), "max_tokens")
+    finish_reason = "length")),
+    "max_completion_tokens or max_tokens limit, or the model's context length",
+    fixed = TRUE)
   expect_error(check_finish_reason(fake_response("x"), action = "nope"))
 })
 
