@@ -49,7 +49,7 @@ test_that("chat() prints the reply to the console by default", {
 test_that("chat() rejects an unknown output mode before any API call", {
   local_no_completion()
   expect_error(chat("Hi", chatlog_id = "test-chat-bad", output = "nope"),
-    "Argument output needs to be one of")
+    "should be one of")
 })
 
 test_that("%c% chats on the current chat", {
@@ -296,4 +296,19 @@ test_that("chat() stores one reply even if the API sends several", {
   expect_equal(chat("Hi", chatlog_id = id, output = "message"), "A")
   expect_equal(get_chatlog(id)@messages$role, c("system", "user",
     "assistant"))
+})
+
+test_that("chat() checks the output mode with match.arg (CORE-14)", {
+  local_no_completion()
+  err <- expect_error(chat("Hi", chatlog_id = "test-chat-bad", output = "x"))
+  expect_match(conditionMessage(err),
+    "'arg' should be one of .*message_to_console.*message.*response_object")
+})
+
+test_that("%c% with NULL output prints to the console (CORE-16)", {
+  local_current_chat()
+  local_mock_completion("infix console")
+  shown <- cli::cli_fmt(out <- "Hi" %c% NULL)
+  expect_null(out)
+  expect_true(any(grepl("infix console", shown, fixed = TRUE)))
 })

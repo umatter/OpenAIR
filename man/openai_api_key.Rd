@@ -2,25 +2,46 @@
 % Please edit documentation in R/openai_api_key.R
 \name{openai_api_key}
 \alias{openai_api_key}
-\title{Set OpenAI API Key as an Environment Variable}
+\title{Set the OpenAI API key for the current R session}
 \usage{
 openai_api_key(api_key)
 }
 \arguments{
-\item{api_key}{A character string containing the OpenAI API key.}
+\item{api_key}{A character string containing the OpenAI API key. Leading
+and trailing whitespace is removed; a key that is empty or holds spaces or
+quotes is refused.}
 }
 \value{
-Nothing is returned; the function is called for its side effects.
+\code{NULL}, invisibly; the function is called for its side effect.
 }
 \description{
-This function sets the OpenAI API key as an environment variable in the
-current R session. It takes the API key as an input and stores it as an
-environment variable, allowing other functions to access the key when needed.
+This function sets the environment variable \code{OPENAI_API_KEY}, which
+\code{\link[=chat_completion]{chat_completion()}} and every function built on it read, for the current
+R session only.
+}
+\details{
+The recommended way to give TheOpenAIR your key is not this function but
+your \verb{~/.Renviron} file, which R reads at startup: add the line
+\verb{OPENAI_API_KEY=<your key>} (open the file with
+\code{usethis::edit_r_environ()} or any editor) and restart R. The key then
+stays out of your scripts and your \code{.Rhistory}. Use \code{openai_api_key()} for
+a one-off session, preferably with a key that is not typed into the
+script: in RStudio, e.g. \code{openai_api_key(rstudioapi::askForPassword())}
+(\code{rstudioapi::askForPassword()} fails outside RStudio); elsewhere, e.g.
+\code{openai_api_key(readline("OpenAI API key: "))} in an interactive session,
+though that shows the key as you paste it.
+
+A key is required for the OpenAI API (\code{api.openai.com}); another
+OpenAI-compatible provider set with \code{OPENAI_BASE_URL} may not need one, see
+\code{\link[=chat_completion]{chat_completion()}}.
 }
 \examples{
 \dontrun{
-# Set the OpenAI API key for the current R session
-openai_api_key("your_api_key_here")
+# Better: put OPENAI_API_KEY=<your key> in ~/.Renviron and restart R.
+# For this session only, without the key in the script (in RStudio):
+openai_api_key(rstudioapi::askForPassword("OpenAI API key"))
+# outside RStudio, in an interactive session:
+openai_api_key(readline("OpenAI API key: "))
 }
 }
 \seealso{

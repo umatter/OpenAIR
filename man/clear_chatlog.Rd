@@ -8,14 +8,16 @@ clear_chatlog(chatlog_id = ".__CURRENTCHAT__")
 }
 \arguments{
 \item{chatlog_id}{character string indicating the name of the chat log to
-clear. Default is \code{".__CURRENTCHAT__"}, the log of \code{\link[=chat]{chat()}}.}
+clear, or a chatlog object. Default is \code{".__CURRENTCHAT__"}, the log of
+\code{\link[=chat]{chat()}}.}
 }
 \value{
 The cleared chatlog object, invisibly. It is also stored under
 \code{chatlog_id}.
 }
 \description{
-This function clears a chat log, leaving only the initial (system) message.
+This function clears a chat log, leaving only its system messages (none,
+if it has none). To remove the log altogether, use \code{\link[=delete_chatlog]{delete_chatlog()}}.
 }
 \examples{
 start_chat(initial_content = "You are terse.", chatlog_id = "demo")

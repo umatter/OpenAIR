@@ -2,12 +2,12 @@
 % Please edit documentation in R/get_chatlog.R
 \name{get_chatlog}
 \alias{get_chatlog}
-\title{Get the current chatlog}
+\title{Get a stored chatlog}
 \usage{
 get_chatlog(x = ".__CURRENTCHAT__")
 }
 \arguments{
-\item{x}{either a chatlog object r, or a character string representing the id
+\item{x}{either a chatlog object, or a character string representing the id
 of a chatlog (the default is \code{".__CURRENTCHAT__"}, the current log of the
 chat()-function)}
 }
@@ -15,8 +15,24 @@ chat()-function)}
 a chatlog object
 }
 \description{
-This function extracts the current chatlog of a given chat from the chat
-environment.
+This function returns a stored chatlog: by default the conversation of
+\code{\link[=chat]{chat()}}, or the one stored under an id. \code{\link[=list_chatlogs]{list_chatlogs()}} lists the ids.
+}
+\section{Errors}{
+
+An id under which no chatlog is stored raises an error of class
+\code{c("openair_chatlog_not_found", "openair_error", "error", "condition")}
+that names the stored ids, with the unknown id in its \code{chatlog_id} field.
+}
+
+\examples{
+start_chat(initial_content = "You answer in one sentence.",
+  chatlog_id = "demo")
+get_chatlog("demo")
+
+}
+\seealso{
+\code{\link[=list_chatlogs]{list_chatlogs()}}, \code{\link[=delete_chatlog]{delete_chatlog()}}, \code{\link[=clear_chatlog]{clear_chatlog()}}
 }
 \author{
 Ulrich Matter umatter@protonmail.com

@@ -26,7 +26,7 @@
 #' \dontrun{
 #' # Edit code in an existing file based on user input
 #' modified_code_file <- edit_code("example_code.R")
-#' 
+#'
 #' # Check the content of the modified code file
 #' cat(readLines(modified_code_file))
 #' }
@@ -37,7 +37,7 @@ edit_code <- function(filename, chatlog_id = NULL, ...) {
     # a directory is not a file to edit (read_text() would take its name as
     # literal code)
     if (!is_regular_file(filename)){
-      stop("Did not find ", filename, " !", 
+      stop("Did not find ", filename, " !",
         "Are you sure this is the right path?\n")
     }
 
@@ -83,12 +83,12 @@ edit_code <- function(filename, chatlog_id = NULL, ...) {
     resp <- code_session_request(message, chatlog_id, ...)
 
     # process response
-    messages <-
+    reply_msgs <-
       resp %>%
       messages()
 
     # process, format output
-    resp_parts <- parse_response(messages$content)
+    resp_parts <- parse_response(reply_msgs$content)
     code <-
       extract_blocks(resp_parts, "code") %>%
       extract_blocks_content() %>%
@@ -108,7 +108,7 @@ edit_code <- function(filename, chatlog_id = NULL, ...) {
     # block.
     reply_is_code <- FALSE
     if (nchar(code) == 0) {
-      code <- unfenced_r_code(messages$content)
+      code <- unfenced_r_code(reply_msgs$content)
       reply_is_code <- nchar(code) > 0
     }
 

@@ -18,7 +18,8 @@
 #' initialize_messages(initial_content = "You answer in one sentence.")
 #' initialize_messages("user", "Hello! How can I assist you today?")
 #'
-#' @export
+#' @keywords internal
+#' @noRd
 
 initialize_messages <- function(initial_role = "system",
   initial_content = "You are a helpful assistant.") {

@@ -8,7 +8,7 @@ chat_completion(
   msgs,
   functions = NULL,
   function_call = NULL,
-  model = Sys.getenv("OPENAI_MODEL", "gpt-3.5-turbo"),
+  model = default_model(),
   temperature = NULL,
   max_tokens = NULL,
   n = NULL,
@@ -23,16 +23,22 @@ chat_completion(
 )
 }
 \arguments{
-\item{msgs}{A data.frame containing the chat history to generate text from or
-a chatlog object}
+\item{msgs}{The chat history to generate text from: a data.frame with the
+columns \code{role} and \code{content} (one row per message, at least one row; other
+columns, such as \code{name}, are sent as they are), a chatlog object, or a
+single character string, which is sent as one user message. Every row
+needs a \code{role}, and a \code{content} unless it is an assistant turn of a log
+with a \code{function_call} or \code{tool_calls} column. Anything else stops before
+the request.}
 
 \item{functions}{An optional list of functions to use for the function call.}
 
 \item{function_call}{An optional list specifying the function call to use.}
 
 \item{model}{A character string specifying the ID of the model to use.
-The default value is the environment variable \code{OPENAI_MODEL} if set,
-otherwise "gpt-3.5-turbo".}
+The default, \code{default_model()} (internal, not exported), is the
+environment variable \code{OPENAI_MODEL} if it is set and not blank, otherwise
+"gpt-5.4-mini".}
 
 \item{temperature}{An optional numeric scalar specifying the sampling
 temperature to use.}
@@ -78,14 +84,31 @@ replies) and \code{usage}; see \code{\link[=messages]{messages()}}, \code{\link[
 \description{
 This function generates natural language text in a conversational style using
 the OpenAI API's chat endpoint. It takes a series of chat messages as input,
-either as a data.frame or a chatlog object, and generates a text completion
-based on the conversation history and the specified model parameters.
+as a data.frame, a chatlog object or a single string, and generates a text
+completion based on the conversation history and the specified model
+parameters.
 }
-\details{
-By default, requests go to the OpenAI API. Set the environment variable
-\code{OPENAI_BASE_URL} (e.g., to \verb{https://openrouter.ai/api/v1}) to use another
-OpenAI-compatible provider; the API key is then read from \code{OPENAI_API_KEY}.
+\section{Configuration}{
+
+Three environment variables configure the request; each counts as unset
+when it is empty or blank:
+\itemize{
+\item \code{OPENAI_API_KEY}: the API key, sent as a Bearer token. Put it in your
+\verb{~/.Renviron} file (see \code{\link[=openai_api_key]{openai_api_key()}}). It is required for
+\code{api.openai.com}; for another base URL, e.g. a local server such as
+Ollama or vLLM, a request without a key is sent without an
+\code{Authorization} header.
+\item \code{OPENAI_BASE_URL}: the API to talk to, by default
+\verb{https://api.openai.com/v1}. Set it (e.g. to
+\verb{https://openrouter.ai/api/v1}) to use another OpenAI-compatible
+provider. A trailing \code{/} or \verb{/chat/completions} is accepted. A key sent
+over plain \verb{http://} (or with a URL without a scheme, which is sent as
+\verb{http://}) to a host other than \code{localhost}, \verb{127.0.0.1} or \verb{::1} gives
+a warning, once per host and session.
+\item \code{OPENAI_MODEL}: the default for \code{model}.
 }
+}
+
 \section{Errors}{
 
 \code{chat_completion()} never returns \code{NULL}. An HTTP error raises a condition

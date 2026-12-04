@@ -14,7 +14,8 @@
 #' @return A single `TRUE` or `FALSE` indicating whether the input
 #'   contains a valid R function definition. Non-character input, `NA`
 #'   elements and empty or blank strings return `FALSE`.
-#' @export
+#' @keywords internal
+#' @noRd
 #' @examples
 #' # Create a temporary file with an R function definition
 #' temp_file <- tempfile(fileext = ".R")

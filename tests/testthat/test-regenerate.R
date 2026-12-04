@@ -89,3 +89,36 @@ test_that("regenerate() with n > 1 stops before any request", {
     "regenerate() supports n = 1", fixed = TRUE)
   expect_identical(get_chatlog(id), before)
 })
+
+test_that("regenerate() renders the reply like chat() and returns NULL (CORE-15)", {
+  id <- "test-regen-console"
+  on.exit(drop_chatlog(id), add = TRUE)
+  seed_chatlog(id, c("system", "user", "assistant"), c("s", "q", "a"))
+  local_mock_completion("New {answer}.\n\n```r\nx <- 1\n```")
+  shown <- cli::cli_fmt(out <- withVisible(regenerate(chatlog_id = id)))
+  expect_null(out$value)
+  expect_false(out$visible)
+  shown <- paste(shown, collapse = "\n")
+  # verbatim text, and the code block without its fences
+  expect_match(shown, "New {answer}.", fixed = TRUE)
+  expect_match(shown, "x <- 1", fixed = TRUE)
+  expect_false(grepl("```", shown, fixed = TRUE))
+})
+
+test_that("regenerate() checks the output mode with match.arg (CORE-14)", {
+  local_no_completion()
+  err <- expect_error(regenerate("test-regen-none", output = "x"))
+  expect_match(conditionMessage(err),
+    "'arg' should be one of .*message_to_console.*message.*response_object")
+})
+
+test_that("regenerate() with NULL output prints to the console (CORE-14)", {
+  id <- "test-regen-null-output"
+  on.exit(drop_chatlog(id), add = TRUE)
+  seed_chatlog(id, c("system", "user", "assistant"), c("s", "q", "a"))
+  local_mock_completion("Fresh reply.")
+  shown <- cli::cli_fmt(out <- withVisible(regenerate(id, output = NULL)))
+  expect_null(out$value)
+  expect_false(out$visible)
+  expect_match(paste(shown, collapse = "\n"), "Fresh reply.", fixed = TRUE)
+})

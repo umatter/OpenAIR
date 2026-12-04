@@ -97,3 +97,37 @@ test_that("Suggests requires the testthat the suite uses (PKG-1)", {
   desc <- read.dcf(system.file("DESCRIPTION", package = "TheOpenAIR"))
   expect_match(desc[1, "Suggests"], "testthat (>= 3.1.7)", fixed = TRUE)
 })
+
+# The functions NAMESPACE exports, read from the file (load_all() exports
+# everything, so getNamespaceExports() would not tell).
+exported_functions <- function() {
+  lines <- readLines(system.file("NAMESPACE", package = "TheOpenAIR"))
+  exports <- sub("^export\\((.*)\\)$", "\\1", grep("^export\\(", lines,
+    value = TRUE))
+  gsub("\"", "", exports)
+}
+
+test_that("internal plumbing is not exported (DESIGN-3)", {
+  exports <- exported_functions()
+  internal <- c("clean_output", "replace_file_extension", "extract_blocks",
+    "extract_blocks_content", "extract_r_code", "contains_r_func",
+    "contains_roxygen", "df_to_csv", "split_text", "read_text_batches",
+    "initialize_messages")
+  for (name in internal) {
+    expect_false(name %in% exports, info = name)
+    # still there for the package's own use
+    expect_true(exists(name, envir = asNamespace("TheOpenAIR"),
+      inherits = FALSE), info = name)
+  }
+  user_facing <- c("chat", "%c%", "regenerate", "chat_completion",
+    "openai_api_key", "start_chat", "set_chatlog", "get_chatlog",
+    "list_chatlogs", "delete_chatlog", "clear_chatlog", "add_to_chatlog",
+    "is_chatlog", "messages", "messages_content", "usage", "id", "model",
+    "created", "object", "read_text", "count_tokens", "parse_response",
+    "is_r", "is_python", "is_json", "is_xml", "python_to_r", "r_to_python",
+    "java_to_r", "refactor", "add_roxygen", "write_test", "nested_to_pipe",
+    "extract_entities", "references_to_bibtex", "write_code", "edit_code",
+    "extract_roxygen2",
+    "%>%")
+  expect_setequal(exports, user_facing)
+})

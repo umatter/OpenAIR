@@ -19,7 +19,7 @@ to a text file, or a URL (see \code{\link[=read_text]{read_text()}}).}
 be extracted. Defaults to c("locations", "persons", "organizations").}
 
 \item{batch_size}{An integer: the number of lines sent per request (one API
-call per batch, see \code{\link[=read_text_batches]{read_text_batches()}}). Set this to NULL to process all
+call per batch). Set this to NULL to process all
 at once.}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}

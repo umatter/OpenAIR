@@ -11,7 +11,8 @@
 #' @return A character string representing the data values in the input
 #' data.frame
 #'   formatted as a CSV file.
-#' @export
+#' @keywords internal
+#' @noRd
 #' @examples
 #' # Create a data.frame
 #' example_data <- data.frame(

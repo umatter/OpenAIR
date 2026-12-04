@@ -2,12 +2,19 @@
 % Please edit documentation in R/start_chat.R
 \name{start_chat}
 \alias{start_chat}
+\alias{set_chatlog}
 \title{Start a new chat session}
 \usage{
 start_chat(
   initial_role = "system",
   initial_content = "You are a helpful assistant.",
   show = FALSE,
+  chatlog_id = NULL
+)
+
+set_chatlog(
+  initial_role = "system",
+  initial_content = "You are a helpful assistant.",
   chatlog_id = NULL
 )
 }
@@ -21,8 +28,10 @@ message.}
 \item{show}{Logical, if TRUE, the current chat log is displayed via View().
 Default is FALSE.}
 
-\item{chatlog_id}{A character string representing the ID of this
-conversation. Per default, this will be set automatically.}
+\item{chatlog_id}{A single non-empty character string, the ID of this
+conversation (or a chatlog, whose id is used). Per default, a new id is
+made up that no stored chatlog uses, of the form
+\code{".chatlog_<date and time>_<number>"}.}
 }
 \value{
 The new chatlog object (an S4 object of class \code{chatlog}), whose
@@ -34,6 +43,9 @@ initial message (by default the system message "You are a helpful
 assistant.") and stores it under \code{chatlog_id}, replacing a chatlog stored
 there before. Continue the conversation with
 \code{chat(..., chatlog_id = chatlog_id)}.
+
+\code{set_chatlog()} is the same without the \code{show} argument (its third
+argument is \code{chatlog_id}); both remain for compatibility.
 }
 \examples{
 # Start a new chat session with the default system message
@@ -44,5 +56,9 @@ cl@chatlog_id
 cl <- start_chat(initial_content = "You answer in one sentence.",
   chatlog_id = "demo")
 cl@messages
+
+# set_chatlog() does the same
+cl <- set_chatlog(initial_content = "Welcome to our chat!")
+is_chatlog(cl)
 
 }

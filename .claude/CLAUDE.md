@@ -66,6 +66,10 @@ httr response it returns. URL input to `read_text()`, `read_text_batches()` and
 `local_mock_get(body, status, error)`, which records the url and the other arguments (the
 timeout).
 `withr` is not a dependency: clean up temp files with `on.exit()` inside `test_that()`.
+Set configuration variables with `set_env()` and put them back with `on.exit(restore_env(old))`,
+saving every variable the test changes (`Sys.setenv()` on one not in `set_env()` leaks it);
+`helper-mock.R` registers a testthat state inspector, so a test that leaves `OPENAI_API_KEY`,
+`OPENAI_BASE_URL` or `OPENAI_MODEL` changed gets a "Global state has changed" warning.
 
 ## Architecture
 
@@ -79,10 +83,28 @@ failure or timeout `openair_network_error`, a 2xx body that is not JSON
 `openair_invalid_response`; all inherit `openair_error` (constructors in `R/errors.R`). The
 payload and both options (single positive numbers, checked by `request_option()`) are evaluated
 before the `tryCatch()` around `httr::RETRY()`, so only a failed request is a network error. Configuration is entirely
-through environment variables: `OPENAI_API_KEY` (set by `openai_api_key()`), `OPENAI_BASE_URL`
-(any OpenAI-compatible provider, default `https://api.openai.com/v1`) and `OPENAI_MODEL`
-(default `gpt-3.5-turbo`). The `functions` argument is only accepted for a hard-coded list of
+through environment variables, read by internal helpers at the bottom of `R/chat_completion.R`
+(SEC-4), each empty or blank value counting as unset (`env_setting()`): `OPENAI_API_KEY`
+(`~/.Renviron` recommended, `openai_api_key()` for one session), `OPENAI_BASE_URL` (any
+OpenAI-compatible provider, default `https://api.openai.com/v1`; a trailing `/chat/completions` is
+stripped, `chat_endpoint()`) and `OPENAI_MODEL` (default `gpt-5.4-mini`, `default_model()`).
+`api_key_for()` requires a key only for `api.openai.com` (else `openair_missing_key`); other hosts
+get no `Authorization` header without one, and a key sent over plain `http` (or a base URL without
+a scheme, which libcurl sends as http) to a non-local host warns once per host
+(`openair_insecure_url`, hosts in `OpenAIR_state$insecure_hosts`). `msgs` is checked by
+`request_messages()` (CORE-12; a single string is one user message; NA role is refused, NA
+content too except on assistant rows of a log with a `function_call`/`tool_calls` column, since
+jsonlite drops NA keys) and the body is
+`toJSON(digits = NA)` (CORE-11). The `functions` argument is only accepted for a hard-coded list of
 `-0613` models.
+
+**Export surface (DESIGN-3).** Since 0.2.0 the text and message plumbing (`clean_output()`,
+`replace_file_extension()`, `extract_blocks()`, `extract_blocks_content()`, `extract_r_code()`,
+`contains_r_func()`, `contains_roxygen()`, `df_to_csv()`, `split_text()`, `read_text_batches()`,
+`initialize_messages()`) is internal: `@keywords internal` + `@noRd`, so no man page, and no
+exported help page may link to it. `tests/testthat/test-packaging.R` pins the exported set; export
+or un-export a function and update that list. `set_chatlog()` is `start_chat()` without `show`,
+documented on its page (both in `R/start_chat.R`).
 
 **Response accessors.** `messages()`, `messages_content()`, `usage()`, `id()`, `model()`,
 `created()`, `object()` each pull one field out of that response list; the rest of the package
@@ -91,12 +113,23 @@ composes them with `%>%` rather than indexing the list directly.
 **Stateful chat.** Conversations are S4 `chatlog` objects (`R/class.R`: slots `messages`
 data.frame of `role`/`content`, and `chatlog_id`) stored by id in the package-private
 environment `OpenAIR_env` (created in `R/zzz.R`; removing that file breaks every chat
-function). `chat()` uses the id `".__CURRENTCHAT__"`. It is transactional (CORE-3): it builds
+function). `chat()` uses the id `".__CURRENTCHAT__"`. `get_chatlog()` raises
+`openair_chatlog_not_found` (naming the stored ids) for an unknown id; `list_chatlogs()` and
+`delete_chatlog()` list and remove logs; `clear_chatlog()` keeps only the `system` rows
+(CORE-10). Every function taking a stored log's id (`start_chat()`/`set_chatlog()`,
+`get_chatlog()`, `clear_chatlog()`, `delete_chatlog()`, `add_to_chatlog()`) checks it with the
+internal `chatlog_key()`: a single non-empty string, or a chatlog standing for its id. Automatic
+ids (`new_chatlog_id(time)`) carry a per-session counter and skip ids already stored (CORE-8).
+`add_to_chatlog()` appends a data.frame, or another chatlog's messages, to the stored log
+`chatlog_id` (required; a chatlog is never added to itself, CORE-7). `is_chatlog()` is an S4 test
+that accepts subclasses (CORE-17), and a chatlog prints through a `show()` method (CORE-9).
+`chat()` is transactional (CORE-3): it builds
 the request from a local copy of the log (a fresh one from `new_chatlog()` if absent, not yet
 stored), appends the user message, calls `chat_completion()`, and only after a valid reply
 stores user message and reply together with `commit_chatlog()` (`R/chat_internal.R`); a failed
-request leaves `OpenAIR_env` exactly as before. It then renders the reply with
-`parse_response()` + `cli`. `regenerate()` likewise (CORE-2): it stops unless the last message
+request leaves `OpenAIR_env` exactly as before. It then renders the reply with the internal
+`render_reply()` (`parse_response()` + `cli`, text verbatim), which `regenerate()` shares
+(CORE-15); both check `output` with `match.arg()` (CORE-14). `regenerate()` likewise (CORE-2): it stops unless the last message
 is an assistant reply, drops it only in the local copy, and commits the new reply on success. Stored
 messages hold only `role` and `content`, as character (CORE-4: `chat_columns()`, applied by
 `add_to_chatlog()` and `append_messages()`), so provider extras such as `refusal` or
@@ -110,8 +143,8 @@ name, HELP-10), and talk to the API through `code_session_request()`, transactio
 user message and assistant reply are committed together (HELP-14). They write only a fenced code
 block or a reply that is entirely R code (`unfenced_r_code()`); no lines are fished out of prose
 (HELP-11).
-`%c%` is `chat()` with an `output` mode (`"message_to_console"`, `"message"`,
-`"response_object"`).
+`%c%` is `chat()` on the current chat with an `output` mode (`"message_to_console"`, `"message"`,
+`"response_object"`; `NULL` is the console, CORE-16) and no other arguments.
 
 **High-level task helpers** (`python_to_r`, `r_to_python`, `java_to_r`, `refactor`,
 `add_roxygen`, `write_test`, `nested_to_pipe`, `extract_entities`, `references_to_bibtex`)

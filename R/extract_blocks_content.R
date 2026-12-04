@@ -5,7 +5,8 @@
 #'
 #' @param block_list A list of blocks to extract the content from
 #' @return A list of content parts
-#' @export
+#' @keywords internal
+#' @noRd
 extract_blocks_content <- function(block_list) {
   # Extract the content parts
   contents <- lapply(block_list, function(x) {

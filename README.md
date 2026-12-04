@@ -26,28 +26,35 @@ remotes::install_github("umatter/OpenAIR")
 
 ## Configuration
 
-TheOpenAIR is configured through three environment variables:
+TheOpenAIR is configured through three environment variables (an empty
+value counts as unset):
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `OPENAI_API_KEY` | Your API key, sent with every request. | none (required) |
+| `OPENAI_API_KEY` | Your API key, sent with every request. | none (required for `api.openai.com`; optional for other providers, e.g. a local server) |
 | `OPENAI_BASE_URL` | The API to talk to: any OpenAI-compatible provider, e.g. `https://openrouter.ai/api/v1`. | `https://api.openai.com/v1` |
 | `OPENAI_MODEL` | The model used when a call does not name one. | `"gpt-5.4-mini"` |
 
-Set the key for the current session with `openai_api_key()`:
-
-``` r
-library("TheOpenAIR")
-openai_api_key("YOUR-API-KEY")
-```
-
-To keep the settings across sessions, put them in your `~/.Renviron` file
-(for example with `usethis::edit_r_environ()`) and restart R:
+Put them in your `~/.Renviron` file (for example with
+`usethis::edit_r_environ()`) and restart R. This keeps the key out of your
+scripts and your `.Rhistory`:
 
 ```
 OPENAI_API_KEY=YOUR-API-KEY
 OPENAI_MODEL=gpt-5.4-mini
 ```
+
+For a single session, `openai_api_key()` sets the key, best without typing it
+into the script. In RStudio:
+
+``` r
+library("TheOpenAIR")
+openai_api_key(rstudioapi::askForPassword("OpenAI API key"))
+```
+
+`rstudioapi::askForPassword()` needs RStudio. In a terminal or another
+editor, use `openai_api_key(readline("OpenAI API key: "))` in an interactive
+session (the pasted key is visible), or `~/.Renviron` as above.
 
 A single call can use another model with its `model` argument, e.g.
 `chat("Hello!", model = "gpt-5.4")`; `chat()`, `regenerate()` and the helper functions

@@ -20,7 +20,7 @@ usage <- function(response) {
 
   # Check if the usage stats object is a list
   if (!is.list(u)) {
-    stop("Invalid response format. usage must be a character string.")
+    stop("Invalid response format. usage must be a list.")
   }
 
   # Convert to data frame
