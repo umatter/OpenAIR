@@ -96,8 +96,8 @@ sent_prompt <- function(rec) {
 # calls is_python() for real). test-is_python.R tests the warning itself.
 OpenAIR_state$python_warned <- TRUE
 
-# TRUE if a Python interpreter is found AND actually answers (a stub such as
-# the Windows Store "python" alias is on the PATH but cannot parse code).
+# TRUE if a working Python interpreter is found (python_interpreter() skips a
+# stub such as the Windows Store alias) AND it actually parses code.
 python_works <- function() {
   nzchar(python_interpreter()) && isTRUE(is_python("x = 1"))
 }

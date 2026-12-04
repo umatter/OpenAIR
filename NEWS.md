@@ -151,6 +151,13 @@ before upgrading.
   vectors, CRLF line endings and edge cases correctly.
 * `is_json()` and `is_xml()` judge their input as text and never read it as
   a path or URL.
+* `is_python()` finds a working Python on Windows. It tries `python3`,
+  `python` and the `py` launcher, in that order, and skips a candidate that
+  cannot run Python, such as the Microsoft Store alias Windows puts on the
+  `PATH`; before, that alias made `is_python()` return `NA` for every input
+  even with Python installed. The interpreter is chosen once per session; a
+  candidate that does not answer within 10 seconds (a slow first start) is
+  tried again on the next call rather than ruled out.
 * `created()` accepts any numeric timestamp and returns a UTC date-time.
 * `dplyr`, `readr`, `lubridate`, `stringr`, `R.utils` and `data.table` are no
   longer needed; `jsonlite` is now a declared dependency (installs without it

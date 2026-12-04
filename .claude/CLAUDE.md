@@ -71,8 +71,9 @@ stubs `rstudioapi::isAvailable()` (returns `rstudio`) and records `navigateToFil
 records `file.edit()` calls in `$opened` instead of opening an editor), `local_current_chat()`
 (gives the test an empty `".__CURRENTCHAT__"` and restores the one it set aside, for tests of
 `chat()`, `%c%` or `regenerate()` without an id; other chat tests use their own `chatlog_id`
-and `drop_chatlog()` it on exit, TEST-7) and `skip_if_no_python()` (skips unless an interpreter is
-found and parses code). It also marks `is_python()`'s missing-interpreter warning as given,
+and `drop_chatlog()` it on exit, TEST-7) and `skip_if_no_python()` (skips unless a working interpreter is
+found and parses code; mock `find_executables()`/`python_works_at()` and save/restore
+`OpenAIR_state$python_interpreter` to test the choice). It also marks `is_python()`'s missing-interpreter warning as given,
 so offline results do not depend on Python being installed. Test the HTTP
 layer with httr2's own mocking (`httr2::local_mocked_responses()`, MOD-6): `local_mock_http(json,
 status, error, headers)` answers every httr2 request with a canned status, body (a string, or a
@@ -237,7 +238,15 @@ validation → `deliver_output()`:
    they never run it) and a `cli` warning is raised. Every `is_*()`/`contains_*()` predicate
    shares one input contract, `predicate_text()` (`R/predicates.R`, TEXT-14): non-character,
    `NA` or blank input is `FALSE` without a warning, a vector is collapsed with `"\n"`, CRLF is
-   accepted, and the result is one `TRUE`/`FALSE` (`is_python()` may be `NA`). `is_json()` and
+   accepted, and the result is one `TRUE`/`FALSE` (`is_python()` may be `NA`). `is_python()`'s
+   interpreter is `python_interpreter()`: the first of `python3`, `python`, `py` that
+   `find_executables()` (`Sys.which()`) finds and `python_works_at()` can run `-c "import ast"`
+   with (the Windows Store alias cannot), cached for the session in `OpenAIR_state`
+   (`reset_python_interpreter()` clears it). `python_works_at()` is `TRUE`/`FALSE`/`NA`: a probe
+   that timed out (124) or could not start is `NA`, unknown, and a failed search is cached only
+   when every candidate was `FALSE`, so a slow first start is probed again on the next call.
+   Both run the child through
+   `run_python()`, which hides `OPENAI_API_KEY` from it. `is_json()` and
    `is_xml()` judge the string as content, never as a path or URL; `contains_r_func()` parses
    the whole input and looks for assignments of `function`/`\(x)` definitions.
 5. Literal or URL input returns the text visibly and writes nothing (`java_to_r()` no longer
