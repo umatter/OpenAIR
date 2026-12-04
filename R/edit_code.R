@@ -128,7 +128,9 @@ edit_code <- function(filename, chatlog_id = NULL, ...) {
     if (nchar(text) == 0 || reply_is_code) {
       cli::cli_alert_success("Here you go!")
     } else {
-      cat(text)
+      # a message, so it can be suppressed; verbatim, so braces in the
+      # reply are not interpolated
+      cli::cli_verbatim(text)
     }
 
     return(filename)

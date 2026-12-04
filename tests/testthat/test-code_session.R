@@ -130,3 +130,31 @@ test_that("edit_code never writes code fished out of prose (HELP-11)", {
       info = reply)
   }
 })
+
+test_that("the reply's prose is a message, shown verbatim and suppressible", {
+  id <- "test-code-prose-message"
+  on.exit(drop_chatlog(id), add = TRUE)
+  f <- tempfile(fileext = ".R")
+  on.exit(unlink(f), add = TRUE)
+  reply <- "Here it is:\n```r\nx <- 1\n```\nIt sets {x} to one."
+
+  # nothing goes to standard output, so suppressMessages() silences it all
+  local_mock_completion(reply)
+  local_write_code_mocks(c("make x", "GO!"))
+  expect_silent(suppressMessages(write_code(f, chatlog_id = id)))
+  local_mock_completion(reply)
+  local_write_code_mocks(c("make x", "GO!"))
+  expect_silent(suppressMessages(edit_code(f, chatlog_id = id)))
+
+  # the prose is still shown, braces and all (not interpolated)
+  local_mock_completion(reply)
+  local_write_code_mocks(c("make x", "GO!"))
+  msgs <- testthat::capture_messages(write_code(f, chatlog_id = id,
+    overwrite = TRUE))
+  expect_true(any(grepl("It sets {x} to one.", msgs, fixed = TRUE)))
+  local_mock_completion(reply)
+  local_write_code_mocks(c("make x", "GO!"))
+  msgs <- testthat::capture_messages(edit_code(f, chatlog_id = id))
+  expect_true(any(grepl("It sets {x} to one.", msgs, fixed = TRUE)))
+  expect_equal(readLines(f), "x <- 1")
+})
