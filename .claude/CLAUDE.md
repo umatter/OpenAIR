@@ -26,8 +26,9 @@ Rscript -e 'pkgdown::build_site()'                           # local site into d
 
 CI (`.github/workflows/R-CMD-check.yaml`) is r-lib's check-standard matrix: macOS and Windows
 on R release, Ubuntu on devel, release and oldrel-1; live API tests never run there.
-`pkgdown.yaml` builds the site from `README.md` (there is no `index.md`) and deploys it with
-the `GH_PAGES_TOKEN` secret.
+`pkgdown.yaml` builds the site from `README.md` (there is no `index.md`) and deploys it to
+`gh-pages` with the built-in `GITHUB_TOKEN` (job permission `contents: write`); the
+`GH_PAGES_TOKEN` secret is obsolete and can be deleted.
 
 `NAMESPACE` and `man/*.Rd` are roxygen output: change the `#'` comments in `R/` and
 regenerate, never edit them by hand. Roxygen markdown is on (`Roxygen: list(markdown = TRUE)` in
