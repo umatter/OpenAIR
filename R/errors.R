@@ -75,14 +75,14 @@ abort_network_error <- function(error) {
 
 # Check a response's finish_reason (HELP-9).
 #
-# "length" (the reply hit max_tokens or the context window) and
-# "content_filter" (the provider withheld or cut the reply) mean the reply is
-# incomplete. With action = "warn" (chat()) a warning names the reason. With
-# action = "error" (every helper that writes files or returns converted code)
-# an "openair_incomplete_response" error is raised instead, so a truncated
-# reply is never written or returned; a reply without text content is refused
-# the same way. The error carries `finish_reason` and the reply text in
-# `output`. Returns `resp` invisibly when it passes.
+# "length" (the reply hit max_completion_tokens, max_tokens or the context
+# window) and "content_filter" (the provider withheld or cut the reply) mean
+# the reply is incomplete. With action = "warn" (chat()) a warning names the
+# reason. With action = "error" (every helper that writes files or returns
+# converted code) an "openair_incomplete_response" error is raised instead,
+# so a truncated reply is never written or returned; a reply without text
+# content is refused the same way. The error carries `finish_reason` and the
+# reply text in `output`. Returns `resp` invisibly when it passes.
 check_finish_reason <- function(resp, action = c("warn", "error")) {
   action <- match.arg(action)
   choices <- if (is.list(resp)) resp$choices else NULL
@@ -104,7 +104,8 @@ check_finish_reason <- function(resp, action = c("warn", "error")) {
   }
 
   explain <- c(
-    length = "it hit the max_tokens limit or the model's context length",
+    length = paste0("it hit the max_completion_tokens or max_tokens limit, ",
+      "or the model's context length"),
     content_filter = "the provider's content filter withheld or cut it"
   )
   if (length(bad) > 0) {
