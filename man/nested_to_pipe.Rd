@@ -4,7 +4,7 @@
 \alias{nested_to_pipe}
 \title{Convert nested R code to pipe syntax}
 \usage{
-nested_to_pipe(r, n_tokens_limit = 3000, ...)
+nested_to_pipe(r, n_tokens_limit = 3000, ..., overwrite = FALSE)
 }
 \arguments{
 \item{r}{A file path or character string containing the R code to be
@@ -14,12 +14,18 @@ converted.}
 (default: 3000).}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
+
+\item{overwrite}{Logical. If `FALSE` (default), the function stops before
+calling the API when the output file already exists; if `TRUE`, it replaces
+it. Only used for file input.}
 }
 \value{
-If r is a character string, the function returns the converted R code
-as a character string. If r is a file path, the function writes the converted
-code to a new file with the same name and a "-pipe.R" suffix, and returns the
-path to the output file.
+If r is a character string or URL, the function returns the converted
+R code as a character string. If r is a file path, the function writes the
+converted code to a new file with the same name and a "-pipe.R" suffix, and
+returns the path to the output file. Output that does not parse as R is not
+written: the function stops with an error of class `openair_invalid_output`
+whose `output` field holds the code.
 }
 \description{
 This function takes an R script containing traditional (nested syntax) R

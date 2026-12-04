@@ -10,7 +10,16 @@
 #' @param chatlog_id An optional character string representing the chatlog ID.
 #' Defaults to ".__CURRENTCODEFILE__". This ID is used to maintain the
 #' conversation history with the chatbot API.
+#' @param overwrite Logical. If `FALSE` (default) and `filename` already exists,
+#' the function stops before doing anything else (no prompt, no API call, and
+#' the file is left untouched). If `TRUE`, an existing file is replaced, but
+#' only once the code has been generated.
 #' @param ... Additional arguments to pass to the chat_completion() function.
+#'
+#' @details The file is created (or replaced) only after the API returned code:
+#' a code block, or a reply without one that is entirely R code. If the call
+#' fails or no code is returned, nothing is written; the explanatory text
+#' around a code block is never written to the file.
 #'
 #' @author Ulrich Matter
 #' @return Returns the name of the file containing the generated code.
@@ -29,7 +38,11 @@
 #' @export
 
 write_code <- 
-  function(filename, chatlog_id = ".__CURRENTCODEFILE__", ...) {
+  function(filename, chatlog_id = ".__CURRENTCODEFILE__", ...,
+    overwrite = FALSE) {
+
+    # never truncate an existing file unless asked to; check before anything
+    check_overwrite(filename, overwrite)
 
     # check if code writing session was already initialized
     # if not, initialize new session
@@ -43,9 +56,10 @@ write_code <-
 
     }
 
-    # create and open the new file
-    file.create(filename)
-    rstudioapi::navigateToFile(filename)
+    # open the file if it exists (it is only created once code was generated)
+    if (file.exists(filename)) {
+      rstudioapi::navigateToFile(filename)
+    }
 
     # Initialize an empty character vector to store input text
     input_text <- character(0)
@@ -55,7 +69,7 @@ write_code <-
       "write should do and in what language it should be written."))
     cli::cli_h2("Type 'GO!' to finish.\n")
     while (TRUE) {
-      input_line <- readline("Instruction:")
+      input_line <- read_line("Instruction:")
       if (tolower(input_line) == "go!") {
         break
       }
@@ -99,20 +113,26 @@ write_code <-
       str_replace(pattern = "\\:$", replacement = ".") %>%
       paste0(collapse = "\n")
 
-    # Write the output to the file
+    # Use the code block if there is one, else the whole reply if it is R
+    # code (an unfenced answer). The prose is never written as code.
+    reply_is_code <- FALSE
     if (nchar(code) == 0) {
-      if (is_r(text)) {
-        writeLines(text, filename)
-      } else {
-        cli::cli_alert_danger(
-          "No clearly defined code block has been returned!")
-      }
-    } else {
-      writeLines(code, filename)
+      code <- unfenced_r_code(messages$content)
+      reply_is_code <- nchar(code) > 0
     }
-    rstudioapi::navigateToFile(filename)
 
-    if (nchar(text)==0){
+    # Write the output to the file (only now that generation succeeded)
+    if (nchar(code) == 0) {
+      cli::cli_alert_danger("No clearly defined code block has been returned!")
+    } else {
+      write_output(code, NULL, NULL, output_file = filename,
+        overwrite = overwrite)
+    }
+    if (file.exists(filename)) {
+      rstudioapi::navigateToFile(filename)
+    }
+
+    if (nchar(text) == 0 || reply_is_code) {
       cli::cli_alert_success("Here you go!")
     } else {
       cat(text)

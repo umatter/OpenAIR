@@ -8,12 +8,17 @@
 #' converted.
 #' @param n_tokens_limit The maximum number of tokens allowed in the input text
 #' (default: 3000).
+#' @param overwrite Logical. If `FALSE` (default), the function stops before
+#' calling the API when the output file already exists; if `TRUE`, it replaces
+#' it. Only used for file input.
 #' @param ... Additional arguments to pass to the chat_completion() function.
 #'
-#' @return If r is a character string, the function returns the converted R code
-#' as a character string. If r is a file path, the function writes the converted
-#' code to a new file with the same name and a "-pipe.R" suffix, and returns the
-#' path to the output file.
+#' @return If r is a character string or URL, the function returns the converted
+#' R code as a character string. If r is a file path, the function writes the
+#' converted code to a new file with the same name and a "-pipe.R" suffix, and
+#' returns the path to the output file. Output that does not parse as R is not
+#' written: the function stops with an error of class `openair_invalid_output`
+#' whose `output` field holds the code.
 #'
 #' @examples
 #' \dontrun{
@@ -35,7 +40,7 @@
 #' }
 #' @export
 
-nested_to_pipe <- function(r, n_tokens_limit=3000, ...) {
+nested_to_pipe <- function(r, n_tokens_limit = 3000, ..., overwrite = FALSE) {
 
   # import, process text
   r <- read_text(r)
@@ -53,6 +58,10 @@ nested_to_pipe <- function(r, n_tokens_limit=3000, ...) {
   if (n_tokens_limit < n_tokens) {
     stop("Text input contains too many tokens!")
   }
+
+  # never overwrite an existing file unless asked to (checked before the call)
+  filename <- unique(r$file)
+  check_overwrite(output_path(filename, "-pipe.R"), overwrite)
 
   # initial user input
   n_msgs <- nrow(nested_to_pipe_prompt)
@@ -73,21 +82,17 @@ nested_to_pipe <- function(r, n_tokens_limit=3000, ...) {
     clean_output()
 
   # validate output
-  if (is_r(output) == FALSE) {
+  valid <- is_r(output)
+  if (!valid) {
     cli::cli_alert_warning(paste0("The conversion has potentially resulted in ",
       "invalid R code. Please verify the output code carefully!"))
   }
 
-  # Return the processed r as BibTeX entries
-  filename <- unique(r$file)
-  if (filename == "character string") {
+  # Return the R code (literal or URL input) or the file written
+  output_file <- write_output(output, filename, "-pipe.R",
+    overwrite = overwrite, valid = valid, what = "R code")
+  if (is.null(output_file)) {
     return(output)
-
-  } else {
-    output_file <- paste0(replace_file_extension(filename, new_extension = ""),
-      "-pipe.R")
-    writeLines(output, output_file)
-    return(output_file)
-
   }
+  return(output_file)
 }

@@ -4,17 +4,27 @@
 \alias{refactor}
 \title{Refactor R Code with AI Assistance}
 \usage{
-refactor(file, ...)
+refactor(file, ..., overwrite = FALSE)
 }
 \arguments{
 \item{file}{character, file name of a file containing R code to be refactored
 or a character string containing R code to be refactored}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
+
+\item{overwrite}{Logical. If `FALSE` (default), the function stops before
+calling the API when the output file (`<name>_refactored.<ext>`) already
+exists; if `TRUE`, it replaces it. Only used for file input. The input file
+itself is never modified.}
 }
 \value{
-The refactored code either to the console (if the input `file` was a
-character string) or written to a file (if the input was a file name).
+The refactored code as a character string (if the input `file` was a
+character string or URL), or the path of the file it was written to (if the
+input was a file name). File output goes to a new file next to the input,
+`<name>_refactored.<ext>`, which contains only the refactored code; the
+input file is left untouched. Output that does not parse as R is not
+written: the function stops with an error of class `openair_invalid_output`
+whose `output` field holds the code.
 }
 \description{
 This function refactors R code with the assistance of an AI chatbot.
@@ -25,10 +35,10 @@ This function refactors R code with the assistance of an AI chatbot.
 cat("my_sum <- function(a, b) {", "return(a + b)", "}",
  file = "sample_function.R")
 
-# Refactor the R function and return the output
-refactored_function <- refactor(file = "sample_function.R")
-
-# Refactor the R function and write the output to the same file
+# Refactor the R function and write the output to sample_function_refactored.R
 refactor(file = "sample_function.R")
+
+# Refactor a character string and return the code
+refactored_function <- refactor("my_sum <- function(a, b) { return(a + b) }")
 }
 }

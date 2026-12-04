@@ -6,30 +6,40 @@
 #'
 #' @param r The R code file to be converted to Python code. This should be a
 #' file path in the form of a character string.
+#' @param overwrite Logical. If `FALSE` (default), the function stops before
+#' calling the API when the output file already exists; if `TRUE`, it replaces
+#' it. Only used for file input.
 #' @param ... Additional arguments to pass to the chat_completion() function.
 #'
-#' @return If the input filename is a "character string", the converted Python
+#' @return If the input is a character string or URL, the converted Python
 #' code will be returned as a character string. Otherwise, a new Python file
 #' will be created with the same name as the input file but with a ".py"
 #' extension, and the function will return the file path of the newly created
-#' Python file.
+#' Python file. Output that does not parse as Python is not written: the
+#' function stops with an error of class `openair_invalid_output` whose
+#' `output` field holds the code. If no Python interpreter is available to
+#' check it, the output is written unchecked (see [is_python()]).
 #'
 #' @examples
 #' \dontrun{
 #' # Convert R code to Python code and display the result as a character string
 #' r_to_python("example.R")
 #'
-#' # Convert R code to Python code and save it to a file
-#' r_to_python("example.R", output_file = "example.py")
+#' # Convert R code to Python code, replacing an existing example.py
+#' r_to_python("example.R", overwrite = TRUE)
 #'}
 #' @export
-r_to_python <- function(r, ...) {
+r_to_python <- function(r, ..., overwrite = FALSE) {
 
   # import, process text
   r <- read_text(r)
   text <-
     r$text %>%
     paste0(collapse = "\n")
+  filename <- unique(r$file)
+
+  # never overwrite an existing file unless asked to (checked before the call)
+  check_overwrite(output_path(filename, ".py"), overwrite)
 
   # initial user input
   n_msgs <- nrow(r_to_python_prompt)
@@ -51,22 +61,19 @@ r_to_python <- function(r, ...) {
 
   output <- gsub("^python", "", output)
 
-  # validate output
-  if (is_python(output) == FALSE) {
+  # validate output (NA means it could not be checked, e.g. no Python)
+  valid <- !isFALSE(is_python(output))
+  if (!valid) {
     cli::cli_alert_warning(paste0("The conversion from R to Python has ",
     "potentially resulted in invalid Python code. Please verify the output ",
     "code carefully!"))
   }
 
-  # Return the processed r as BibTeX entries
-  filename <- unique(r$file)
-  if (filename == "character string") {
+  # Return the Python code (literal or URL input) or the file written
+  output_file <- write_output(output, filename, ".py", overwrite = overwrite,
+    valid = valid, what = "Python code")
+  if (is.null(output_file)) {
     return(output)
-
-  } else {
-    output_file <- replace_file_extension(filename, new_extension = ".py")
-    writeLines(output, output_file)
-    return(output_file)
-
   }
+  return(output_file)
 }

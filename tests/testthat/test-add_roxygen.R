@@ -1,45 +1,21 @@
+test_that("add_roxygen errors on input without an R function, before any API call", {
+  local_no_completion()
+  expect_error(add_roxygen("nonexistent_file.R"),
+    "does not contain a valid R function")
+})
 
+test_that("add_roxygen returns documentation for a function string (live)", {
+  skip_if_no_live_api()
+  result <- add_roxygen("test_function <- function(x) { x + 1 }")
+  expect_type(result, "character")
+})
 
-# Check if the API key is available
-if (!nchar(Sys.getenv("OPENAI_API_KEY")) == 0) {
-  
-  # Begin the test
-  test_that("add_roxygen function works correctly", {
-    # Test that function returns NULL for valid input
-    test_that("add_roxygen returns NULL for valid input", {
-      # Create a test file
-      test_file <- tempfile(fileext = ".R")
-      write("test_function <- function(x) { x + 1 }\n", test_file)
-      
-      # Test function
-      result <- add_roxygen(test_file)
-      
-      # Check result
-      expect_type(result, "character")
-    })
-    
-    # Test that function adds Roxygen2 documentation to a file
-    test_that("add_roxygen adds Roxygen2 documentation to a file", {
-      # Create a test file
-      test_file <- tempfile(fileext = ".R")
-      write("test_function <- function(x) { x + 1 } \n", test_file)
-      
-      # Test function
-      add_roxygen(test_file)
-      
-      # Check that file now contains Roxygen2 documentation
-      expect_true(contains_roxygen(test_file))
-    })
-    
-    # Test that function throws an error for invalid input
-    test_that("add_roxygen throws an error for invalid input", {
-      # Test function with invalid input
-      expect_error(add_roxygen("nonexistent_file.R"))
-    })
-  })
-  
-} else {
-  test_that("add_roxygen skips test if API key not set", {
-    skip("API key not set, skipping test.")
-  })
-}
+test_that("add_roxygen writes a documented copy of a file (live)", {
+  skip_if_no_live_api()
+  test_file <- tempfile(fileext = ".R")
+  on.exit(unlink(test_file), add = TRUE)
+  write("test_function <- function(x) { x + 1 } \n", test_file)
+  out <- add_roxygen(test_file)
+  on.exit(unlink(out), add = TRUE)
+  expect_true(contains_roxygen(out))
+})

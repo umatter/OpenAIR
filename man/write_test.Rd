@@ -4,17 +4,22 @@
 \alias{write_test}
 \title{Write test for an R function}
 \usage{
-write_test(file, ...)
+write_test(file, ..., overwrite = FALSE)
 }
 \arguments{
 \item{file}{The file path of the R function.}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
+
+\item{overwrite}{Logical. If `FALSE` (default), the function stops before
+calling the API when the test file (`<name>-test.R`) already exists; if
+`TRUE`, it replaces it. Only used for file input.}
 }
 \value{
-If the input is a character string, the function returns the
+If the input is a character string or URL, the function returns the
 generated output without creating a test file. Otherwise, it creates a test
-file and returns the file name.
+file `<name>-test.R` next to the input, opens it with [utils::file.edit()]
+and returns the file name.
 }
 \description{
 This function reads an R function from a file and generates a test file with

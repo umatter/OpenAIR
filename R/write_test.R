@@ -4,11 +4,15 @@
 #' documentation.
 #'
 #' @param file The file path of the R function.
+#' @param overwrite Logical. If `FALSE` (default), the function stops before
+#' calling the API when the test file (`<name>-test.R`) already exists; if
+#' `TRUE`, it replaces it. Only used for file input.
 #' @param ... Additional arguments to pass to the chat_completion() function.
 #'
-#' @return If the input is a character string, the function returns the
+#' @return If the input is a character string or URL, the function returns the
 #' generated output without creating a test file. Otherwise, it creates a test
-#' file and returns the file name.
+#' file `<name>-test.R` next to the input, opens it with [utils::file.edit()]
+#' and returns the file name.
 #'
 #' @examples
 #' \dontrun{
@@ -16,7 +20,7 @@
 #' write_test("path/to/file.R")
 #' }
 #' @export
-write_test <- function(file, ...) {
+write_test <- function(file, ..., overwrite = FALSE) {
 
   # import, process text
   r_function <- read_text(file)
@@ -30,6 +34,10 @@ write_test <- function(file, ...) {
   if (!contains_r_func(text) || nchar(text) == 0) {
     stop("The input does not contain a valid R function.")
   }
+
+  # never overwrite an existing file unless asked to (checked before the call)
+  filename <- unique(r_function$file)
+  check_overwrite(output_path(filename, "-test.R"), overwrite)
 
   # Create user input
   n_msgs <- nrow(write_test_prompt)
@@ -48,19 +56,12 @@ write_test <- function(file, ...) {
     resp %>%
     messages_content()
 
-  # Prepare/process output
-  filename <- unique(r_function$file)
-
-  if (filename == "character string") {
+  # Prepare/process output (literal or URL input: return the test code)
+  output_file <- write_output(output, filename, "-test.R",
+    overwrite = overwrite, what = "test code")
+  if (is.null(output_file)) {
     return(output)
-
-  } else {
-    filename <- paste0(replace_file_extension(filename, new_extension = ""),
-      "-test.R")
-    writeLines(output, filename)
-    file.edit(filename)
-    return(filename)
-
   }
-
+  utils::file.edit(output_file)
+  return(output_file)
 }

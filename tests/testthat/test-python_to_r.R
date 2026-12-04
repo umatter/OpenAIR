@@ -1,46 +1,32 @@
-# Check if the OPENAI_API_KEY environment variable is set
-if (!nchar(Sys.getenv("OPENAI_API_KEY")) == 0) {
-  test_that("python_to_r converts Python code to R code", {
-    # Test with a Python code string
-    python_code_string <- "x = 5\ny = 10\nprint(x + y)"
-    expected_output <- 15
-    
-    # Convert the Python code to R code and evaluate it
-    r_code_string <- python_to_r(python_code_string)
-    r_output <- eval(parse(text = r_code_string))
-    
-    # Check if the Python and R outputs match
-    expect_equal(r_output, expected_output)
-    
-    # Test with a Python code file
-    python_file_path <- "test_python_code.py"
-    python_code_string <- "x = 5\ny = 10\nprint(x + y)"
-    expected_output <- 15
-    
-    # Write the Python code to a file and convert it to R code
-    write(python_code_string, file = python_file_path)
-    r_file_path <- python_to_r(python_file_path)
-    r_code_string <- readLines(r_file_path) %>% paste(collapse = "\n")
-    r_output <- eval(parse(text = r_code_string))
-    
-    # Check if the Python and R outputs match
-    expect_equal(r_output, expected_output)
+# Live tests never run model output: they check that it parses (TEST-4).
 
-    # Test with a Python code string that contains syntax that doesn't have a direct equivalent in R
-    test_python_code <- "try:\n  x = 5\nexcept Exception as e:\n  print(e)"
-    expect_message(python_to_r(test_python_code), "The Python code contains syntax that doesn't have a direct equivalent in R.")
+test_that("python_to_r converts Python code to R code (live)", {
+  skip_if_no_live_api()
+  python_code_string <- "x = 5\ny = 10\nprint(x + y)"
 
-    # Test with an empty string
-    expect_equal(python_to_r(""), "")
+  # Character string input returns R code that parses
+  r_code_string <- python_to_r(python_code_string)
+  expect_type(r_code_string, "character")
+  expect_true(is_r(r_code_string))
 
-    # Test with a non-Python code string
-    test_non_python_code <- "This is not Python code."
-    expect_message(python_to_r(test_non_python_code), "The input string does not appear to be valid Python code.")
-    
-     })
-} else {
-  skip("API key not set, skipping test.")
-}
+  # File input writes an .R file next to it whose content parses
+  dir <- new_temp_dir()
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  python_file_path <- file.path(dir, "test_python_code.py")
+  write(python_code_string, file = python_file_path)
+  r_file_path <- python_to_r(python_file_path)
+  expect_equal(r_file_path, file.path(dir, "test_python_code.R"))
+  expect_true(is_r(readLines(r_file_path)))
 
-# Clean up temporary files created during the test
-file.remove("test_python_code.py", "test_python_code.R")
+  # Python syntax without a direct equivalent in R
+  test_python_code <- "try:\n  x = 5\nexcept Exception as e:\n  print(e)"
+  expect_message(python_to_r(test_python_code),
+    "The Python code contains syntax that doesn't have a direct equivalent in R.")
+
+  # Empty string
+  expect_equal(python_to_r(""), "")
+
+  # Non-Python code string
+  expect_message(python_to_r("This is not Python code."),
+    "The input string does not appear to be valid Python code.")
+})

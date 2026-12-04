@@ -7,12 +7,17 @@
 #'
 #' @param py A file path or character string containing the Python code to be
 #' converted.
+#' @param overwrite Logical. If `FALSE` (default), the function stops before
+#' calling the API when the output file already exists; if `TRUE`, it replaces
+#' it. Only used for file input.
 #' @param ... Additional arguments to pass to the chat_completion() function.
 #'
-#' @return If the input is a character string, the function returns the
+#' @return If the input is a character string or URL, the function returns the
 #' converted R code as a character string. If the input is a file, the function
 #' writes the converted R code to a new file with the same name and a ".R"
-#' extension, and returns the output file path.
+#' extension, and returns the output file path. Output that does not parse as R
+#' is not written: the function stops with an error of class
+#' `openair_invalid_output` whose `output` field holds the converted code.
 #'
 #' @examples
 #' \dontrun{
@@ -29,22 +34,26 @@
 #'
 #' @export
 
-python_to_r <- function(py, ...) {
+python_to_r <- function(py, ..., overwrite = FALSE) {
 
   # import, process text
   py <- read_text(py)
   text <-
     py$text %>%
     paste0(collapse = "\n")
+  filename <- unique(py$file)
+
+  # never overwrite an existing file unless asked to (checked before the call)
+  check_overwrite(output_path(filename, ".R"), overwrite)
 
   # initial user input
-  n_msgs <- nrow(r_to_python_prompt)
-  r_to_python_prompt$content[n_msgs] <-
-    sprintf(fmt = r_to_python_prompt$content[n_msgs], text)
+  n_msgs <- nrow(python_to_r_prompt)
+  python_to_r_prompt$content[n_msgs] <-
+    sprintf(fmt = python_to_r_prompt$content[n_msgs], text)
 
   # chat
   cli::cli_alert_info("R-code writing in progress. Hold on tight!")
-  resp <- chat_completion(r_to_python_prompt, ...)
+  resp <- chat_completion(python_to_r_prompt, ...)
   total_tokens_used <- usage(resp)$total_tokens
   info_token <- paste0("Total tokens used: ", total_tokens_used)
   cli::cli_inform(info_token)
@@ -57,7 +66,8 @@ python_to_r <- function(py, ...) {
   output <- gsub("^python", "", output)
 
   # validate output
-  if (is_r(output) == FALSE){
+  valid <- is_r(output)
+  if (!valid) {
     cli::cli_alert_warning(paste0("The conversion from Python to R has ",
     "potentially resulted in invalid R code. Please verify the output code ",
     "carefully!"))
@@ -78,17 +88,11 @@ python_to_r <- function(py, ...) {
     cli::cli_alert_warning("The input string does not appear to be valid Python code.")
   }
 
-  # Return the processed py as R                                                                                                                                                                       
-  if (is.null(py$file) || length(py$file) == 0) {                                                                                                                                                      
-    return(output)                                                                                                                                                                                     
-  } else {                                                                                                                                                                                             
-    filename <- unique(py$file)                                                                                                                                                                        
-    if (filename == "character string") {                                                                                                                                                              
-      return(output)                                                                                                                                                                                   
-    } else {                                                                                                                                                                                           
-      output_file <- replace_file_extension(filename, new_extension = ".R")                                                                                                                            
-      writeLines(output, output_file)                                                                                                                                                                  
-      return(output_file)                                                                                                                                                                              
-    }                                                                                                                                                                                                  
-  }    
+  # Return the processed py as R (literal or URL input: the code itself)
+  output_file <- write_output(output, filename, ".R", overwrite = overwrite,
+    valid = valid, what = "R code")
+  if (is.null(output_file)) {
+    return(output)
+  }
+  return(output_file)
 }

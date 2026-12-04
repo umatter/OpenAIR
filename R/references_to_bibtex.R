@@ -8,6 +8,9 @@
 #'
 #' @param references A character string or a file path to a file containing the
 #' plain text references to convert.
+#' @param overwrite Logical. If `FALSE` (default), the function stops before
+#' calling the API when the output file already exists; if `TRUE`, it replaces
+#' it. Only used for file input.
 #' @param ... Additional arguments to pass to the chat_completion() function.
 #'
 #' @return A character string containing the references in BibTeX format or, if
@@ -27,13 +30,17 @@
 #' @export
 
 
-references_to_bibtex <- function(references, ...) {
+references_to_bibtex <- function(references, ..., overwrite = FALSE) {
 
   # import, process text
   references <- read_text(references)
   text <-
     references$text %>%
     paste0(collapse = "\n")
+  filename <- unique(references$file)
+
+  # never overwrite an existing file unless asked to (checked before the call)
+  check_overwrite(output_path(filename, ".bib"), overwrite)
 
   # initial user input
   n_msgs <- nrow(references_to_bibtex_prompt)
@@ -53,15 +60,11 @@ references_to_bibtex <- function(references, ...) {
     messages_content() %>%
     clean_output()
 
-  # Return the processed references as BibTeX entries
-  filename <- unique(references$file)
-  if (filename == "character string") {
+  # Return the BibTeX entries (literal or URL input) or the file written
+  output_file <- write_output(output, filename, ".bib", overwrite = overwrite,
+    what = "BibTeX")
+  if (is.null(output_file)) {
     return(output)
-
-  } else {
-    output_file <- replace_file_extension(filename, new_extension = ".bib")
-    writeLines(output, output_file)
-    return(output_file)
-
   }
+  return(output_file)
 }

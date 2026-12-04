@@ -5,12 +5,17 @@
 #'
 #' @param java A character string containing the Java code to be converted to R,
 #' or a filename with the Java code.
+#' @param overwrite Logical. If `FALSE` (default), the function stops before
+#' calling the API when the output file already exists; if `TRUE`, it replaces
+#' it. Only used for file input.
 #' @param ... Additional arguments to pass to the chat_completion() function.
 #'
-#' @return If the input is a character string, the resulting R code will be
-#' printed and returned as a character string. If the input is a filename, the
-#' resulting R code will be saved as a file with the same name as the input
-#' file, but with the extension `.R`, and the filename will be returned.
+#' @return If the input is a character string or URL, the resulting R code will
+#' be printed and returned as a character string. If the input is a filename,
+#' the resulting R code will be saved as a file with the same name as the input
+#' file, but with the extension `.R`, and the filename will be returned. Output
+#' that does not parse as R is not written: the function stops with an error of
+#' class `openair_invalid_output` whose `output` field holds the code.
 #'
 #' @details This function is not guaranteed to provide perfect conversions and
 #' might produce invalid R code in some cases. Users are encouraged to verify
@@ -35,13 +40,17 @@
 #' @export
 
 
-java_to_r <- function(java, ...) {
+java_to_r <- function(java, ..., overwrite = FALSE) {
 
   # import, process text
   java <- read_text(java)
   text <-
     java$text %>%
     paste0(collapse = "\n")
+  filename <- unique(java$file)
+
+  # never overwrite an existing file unless asked to (checked before the call)
+  check_overwrite(output_path(filename, ".R"), overwrite)
 
   # initial user input
   n_msgs <- nrow(java_to_r_prompt)
@@ -64,22 +73,19 @@ java_to_r <- function(java, ...) {
   output <- gsub("^[Jj]ava", "", output)
 
   # validate output
-  if (is_r(output) == FALSE) {
+  valid <- is_r(output)
+  if (!valid) {
     cli::cli_alert_warning(paste0("The conversion from Java to R has ",
       "potentially resulted in invalid R code. Please verify the output code ",
       "carefully!"))
   }
 
-  # Return the processed java as R code
-  filename <- unique(java$file)
-  if (filename == "character string") {
+  # Return the processed java as R code (literal or URL input: the code)
+  output_file <- write_output(output, filename, ".R", overwrite = overwrite,
+    valid = valid, what = "R code")
+  if (is.null(output_file)) {
     message(output)
     return(output)
-
-  } else {
-    output_file <- replace_file_extension(filename, new_extension = ".R")
-    writeLines(output, output_file)
-    return(output_file)
-
   }
+  return(output_file)
 }

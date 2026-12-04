@@ -25,12 +25,26 @@ regenerate, never edit them by hand.
 
 ### Tests and the API key
 
-Most tests that call the model wrap their entire body in
-`if (!nchar(Sys.getenv("OPENAI_API_KEY")) == 0) { test_that(...) } else skip(...)`.
-Without a key only the offline tests run (parsers, `read_text`, `count_tokens`, `is_*`,
-`clean_output`, …). With a key set, `test_local()` makes real, billed API calls and its
-results depend on model output. Run with `env -u OPENAI_API_KEY` to stay offline.
-New API-dependent tests should follow the same guard.
+Live API tests are opt-in. Each one calls `skip_if_no_live_api()` (from
+`tests/testthat/helper-mock.R`) first inside its `test_that()`; it skips unless
+`OPENAI_API_KEY` is set **and** `OPENAI_LIVE_TESTS=true`, so a key in `~/.Renviron` alone
+never makes `test_local()` or `rcmdcheck` issue billed calls. Live tests make real, billed
+calls whose results depend on model output; they must never `eval()` model output or run it
+with Python, only check it parses (`is_r()`, `is_python()`) or its structure. Still run with
+`env -u OPENAI_API_KEY` to stay offline.
+
+Prefer offline tests. `helper-mock.R` provides `fake_response()` (a canned chat-completions
+response parsed with `jsonlite::fromJSON(simplifyVector = TRUE)` exactly as
+`chat_completion()` does, so `choices$message` is the nested data.frame real code sees),
+`local_mock_completion(content)` (mocks `chat_completion()` and returns a recorder whose
+`$msgs` holds the messages sent; `sent_prompt(rec)` is the last one's content) and
+`local_no_completion()` (makes any API call fail, for input-validation tests),
+`local_write_code_mocks(lines)` (feeds `read_line()` and stubs `rstudioapi::navigateToFile()`
+for `write_code()`/`edit_code()`) and `skip_if_no_python()` (skips unless an interpreter is
+found and parses code). It also marks `is_python()`'s missing-interpreter warning as given,
+so offline results do not depend on Python being installed. Test the HTTP
+layer by mocking `httr::POST` (`local_mocked_bindings(POST = ..., .package = "httr")`).
+`withr` is not a dependency: clean up temp files with `on.exit()` inside `test_that()`.
 
 ## Architecture
 
@@ -65,15 +79,23 @@ share one pattern:
    — has the input `sprintf`-ed into the `%s` of its last row's `content`.
 3. `chat_completion(template, ...)` → `messages_content()` → `clean_output()` strips the
    ```` ``` ```` fences.
-4. Output is sanity-checked (`is_r()`, `is_python()`, `is_json()`, `is_xml()` try to parse it)
-   and a `cli` warning is raised rather than an error.
-5. Literal input returns the string; file input is written next to the original via
-   `replace_file_extension()` and the new path is returned.
+4. Output is sanity-checked (`is_r()`, `is_python()`, `is_json()`, `is_xml()` only parse it;
+   they never run it) and a `cli` warning is raised.
+5. Literal or URL input returns the string. File input is written next to the original
+   through the internal `write_output()` (`R/write_output.R`), which derives the sibling path
+   (`".R"`-style extension via `replace_file_extension()`, or a suffix such as `"-pipe.R"`),
+   refuses to replace an existing file unless the helper's `overwrite = TRUE`, and refuses to
+   write output that failed validation (error class `openair_invalid_output`, text in its
+   `output` field). Each helper also calls `check_overwrite()` before the API call so a
+   refused write costs nothing. The input file is never modified: `refactor()` writes
+   `<name>_refactored.<ext>`, `add_roxygen()` `<name>_documented.<ext>`. `edit_code()` is the
+   one in-place writer, by design.
 
 The prompt templates exist **only as `.rda` binaries** (there is no `data-raw/` script). To change
 one, load it, edit the data.frame, `save()` it back to `data/` under the same object name, and keep
-its `R/data.R` documentation entry in sync. Check a helper uses the template matching its name:
-`python_to_r()` currently fills `r_to_python_prompt`, not `python_to_r_prompt`.
+its `R/data.R` documentation entry in sync. Each helper fills the template matching its name
+(`python_to_r()` used to fill `r_to_python_prompt`, HELP-1); the offline tests in
+`tests/testthat/test-template_helpers.R` assert which template text each helper sends.
 
 **Two token counters, unrelated.** `count_tokens()` is an offline regex word/punctuation count
 (stringi + data.table). `num_tokens()`/`num_tokens_file()` use OpenAI's `tiktoken` through

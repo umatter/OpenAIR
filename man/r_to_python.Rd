@@ -4,20 +4,27 @@
 \alias{r_to_python}
 \title{Convert R Code to Python Code}
 \usage{
-r_to_python(r, ...)
+r_to_python(r, ..., overwrite = FALSE)
 }
 \arguments{
 \item{r}{The R code file to be converted to Python code. This should be a
 file path in the form of a character string.}
 
 \item{...}{Additional arguments to pass to the chat_completion() function.}
+
+\item{overwrite}{Logical. If `FALSE` (default), the function stops before
+calling the API when the output file already exists; if `TRUE`, it replaces
+it. Only used for file input.}
 }
 \value{
-If the input filename is a "character string", the converted Python
+If the input is a character string or URL, the converted Python
 code will be returned as a character string. Otherwise, a new Python file
 will be created with the same name as the input file but with a ".py"
 extension, and the function will return the file path of the newly created
-Python file.
+Python file. Output that does not parse as Python is not written: the
+function stops with an error of class `openair_invalid_output` whose
+`output` field holds the code. If no Python interpreter is available to
+check it, the output is written unchecked (see [is_python()]).
 }
 \description{
 This function takes an R code file as input and uses a language model to
@@ -29,7 +36,7 @@ returned as a character string or written to a file, depending on the input.
 # Convert R code to Python code and display the result as a character string
 r_to_python("example.R")
 
-# Convert R code to Python code and save it to a file
-r_to_python("example.R", output_file = "example.py")
+# Convert R code to Python code, replacing an existing example.py
+r_to_python("example.R", overwrite = TRUE)
 }
 }
