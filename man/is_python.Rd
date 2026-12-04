@@ -27,9 +27,13 @@ that parses but would fail at run time (e.g., a misspelled function name or
 a missing import) counts as valid.
 }
 \details{
-The interpreter is \code{python3} if it is on the \code{PATH}, otherwise
-\code{python}. Without either, \code{is_python()} warns (once per session) and
-returns \code{NA}.
+The interpreter is the first of \code{python3}, \code{python} and \code{py} (the
+Windows Python launcher) that is on the \code{PATH} and can run Python: each
+candidate is tried once with \verb{-c "import ast"}, and one that cannot run it,
+such as the Microsoft Store alias that Windows puts on the \code{PATH} in place
+of Python, is skipped. The choice is made once per session. Without a
+working interpreter, \code{is_python()} warns (once per session) and returns
+\code{NA}.
 }
 \examples{
 \dontrun{

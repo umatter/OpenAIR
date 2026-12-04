@@ -16,9 +16,13 @@
 #' `NA` if it could not be checked (no Python interpreter found, the
 #' interpreter could not be started, or the check timed out). Non-character
 #' input, `NA` elements and empty or blank strings return `FALSE`.
-#' @details The interpreter is `python3` if it is on the `PATH`, otherwise
-#' `python`. Without either, `is_python()` warns (once per session) and
-#' returns `NA`.
+#' @details The interpreter is the first of `python3`, `python` and `py` (the
+#' Windows Python launcher) that is on the `PATH` and can run Python: each
+#' candidate is tried once with `-c "import ast"`, and one that cannot run it,
+#' such as the Microsoft Store alias that Windows puts on the `PATH` in place
+#' of Python, is skipped. The choice is made once per session. Without a
+#' working interpreter, `is_python()` warns (once per session) and returns
+#' `NA`.
 #' @examples
 #' \dontrun{
 #' # Valid Python code
@@ -40,8 +44,10 @@ is_python <- function(code) {
   if (!nzchar(py)) {
     if (!isTRUE(OpenAIR_state$python_warned)) {
       OpenAIR_state$python_warned <- TRUE
-      warning("No Python interpreter (python3 or python) found on the PATH; ",
-        "cannot check Python code. is_python() returns NA.", call. = FALSE)
+      warning("No working Python interpreter found: python3, python or py ",
+        "is not on the PATH or cannot run Python (such as the Windows Store ",
+        "alias, which is skipped); cannot check Python code. is_python() ",
+        "returns NA.", call. = FALSE)
     }
     return(NA)
   }
@@ -51,27 +57,14 @@ is_python <- function(code) {
   on.exit(unlink(temp_file), add = TRUE)
   writeLines(enc2utf8(code), temp_file, useBytes = TRUE)
 
-  # The child process must not see the API key. Unset it for the call and
-  # restore it afterwards (system2(env = ) would not work on Windows, where it
-  # only prefixes the command line).
-  old_key <- Sys.getenv("OPENAI_API_KEY", unset = NA)
-  if (!is.na(old_key)) {
-    Sys.unsetenv("OPENAI_API_KEY")
-    on.exit(Sys.setenv(OPENAI_API_KEY = old_key), add = TRUE)
-  }
-
   # Parse (never run) the file; a failed launch counts as "could not check"
   check <- paste0("import ast,sys; ",
     "ast.parse(open(sys.argv[1], encoding='utf-8').read())")
-  status <- tryCatch(
-    suppressWarnings(system2(py,
-      args = c("-c", shQuote(check), shQuote(temp_file)),
-      stdout = FALSE, stderr = FALSE, timeout = 10)),
-    error = function(e) NA_integer_)
+  status <- run_python(py, c("-c", shQuote(check), shQuote(temp_file)))
 
-  if (identical(as.integer(status), 0L)) {
+  if (identical(status, 0L)) {
     TRUE
-  } else if (identical(as.integer(status), 1L)) {
+  } else if (identical(status, 1L)) {
     FALSE
   } else {
     # timeout (124), or the interpreter could not be started or failed
@@ -79,19 +72,60 @@ is_python <- function(code) {
   }
 }
 
-# The Python interpreter used by is_python(): python3, else python, else "".
-python_interpreter <- function() {
-  candidates <- find_executables(c("python3", "python"))
-  candidates <- candidates[nzchar(candidates)]
-  if (length(candidates) == 0) {
-    return("")
+# Run a Python interpreter with `args`, output discarded and a 10-second
+# timeout, and return its exit status (NA if it could not be started). The
+# child process must not see the API key: it is unset for the call and
+# restored afterwards (system2(env = ) would not work on Windows, where it
+# only prefixes the command line).
+run_python <- function(path, args) {
+  old_key <- Sys.getenv("OPENAI_API_KEY", unset = NA)
+  if (!is.na(old_key)) {
+    Sys.unsetenv("OPENAI_API_KEY")
+    on.exit(Sys.setenv(OPENAI_API_KEY = old_key), add = TRUE)
   }
-  unname(candidates[1])
+  status <- tryCatch(
+    suppressWarnings(system2(path, args = args,
+      stdout = FALSE, stderr = FALSE, timeout = 10)),
+    error = function(e) NA_integer_)
+  as.integer(status)
+}
+
+# TRUE if the interpreter at `path` can run Python. The Windows Store alias
+# for python3/python is on the PATH but opens the Store or exits non-zero.
+python_works_at <- function(path) {
+  identical(run_python(path, c("-c", shQuote("import ast"))), 0L)
+}
+
+# The Python interpreter used by is_python(): the first of python3, python and
+# py that is on the PATH and can run Python, else "". Chosen once per session
+# (a failed search is cached too) because is_python() runs after every
+# conversion; reset_python_interpreter() forgets the choice.
+python_interpreter <- function() {
+  cached <- OpenAIR_state$python_interpreter
+  if (!is.null(cached)) {
+    return(cached)
+  }
+  found <- find_executables(c("python3", "python", "py"))
+  py <- ""
+  for (path in unname(found[nzchar(found)])) {
+    if (isTRUE(python_works_at(path))) {
+      py <- path
+      break
+    }
+  }
+  OpenAIR_state$python_interpreter <- py
+  py
 }
 
 # Sys.which(), wrapped so tests can mock the PATH lookup.
 find_executables <- function(x) {
   Sys.which(x)
+}
+
+# Choose the interpreter again on the next call (used by tests).
+reset_python_interpreter <- function() {
+  OpenAIR_state$python_interpreter <- NULL
+  invisible(NULL)
 }
 
 # Let is_python() warn again about a missing interpreter (used by tests).

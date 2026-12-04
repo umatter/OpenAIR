@@ -54,7 +54,7 @@ test_that("is_python returns NA and warns once without an interpreter", {
   old <- OpenAIR_state$python_warned
   reset_python_warning()
   on.exit(assign("python_warned", old, envir = OpenAIR_state), add = TRUE)
-  expect_warning(res <- is_python("x = 1"), "No Python interpreter")
+  expect_warning(res <- is_python("x = 1"), "No working Python interpreter")
   expect_true(is.na(res))
   expect_silent(res2 <- is_python("x = 1"))
   expect_true(is.na(res2))
@@ -117,4 +117,149 @@ test_that("is_python returns NA when the interpreter cannot be started (SEC-2)",
     python_interpreter = function() file.path(tempdir(), "no-such-python"))
   expect_no_error(res <- is_python("x = 1"))
   expect_true(is.na(res))
+})
+
+# Interpreter choice (python3, python, py; candidates that cannot run Python
+# are skipped) and its session cache. Each test starts from an empty cache and
+# restores the session's afterwards, so skip_if_no_python() keeps its answer.
+save_python_state <- function() {
+  list(interpreter = OpenAIR_state$python_interpreter,
+    warned = OpenAIR_state$python_warned)
+}
+
+restore_python_state <- function(old) {
+  OpenAIR_state$python_interpreter <- old$interpreter
+  OpenAIR_state$python_warned <- old$warned
+}
+
+clear_python_state <- function() {
+  OpenAIR_state$python_interpreter <- NULL
+  OpenAIR_state$python_warned <- NULL
+}
+
+# What Sys.which() returns for the candidates: a named character vector, ""
+# for a candidate not on the PATH.
+fake_path <- function(python3 = "", python = "", py = "") {
+  c(python3 = python3, python = python, py = py)
+}
+
+test_that("python_interpreter skips a candidate that cannot run Python", {
+  old <- save_python_state()
+  on.exit(restore_python_state(old), add = TRUE)
+  clear_python_state()
+  stub <- "C:/Users/u/AppData/Local/Microsoft/WindowsApps/python3.exe"
+  local_mocked_bindings(
+    find_executables = function(x) fake_path(python3 = stub,
+      python = "C:/Python312/python.exe")[x],
+    python_works_at = function(path) path == "C:/Python312/python.exe")
+  expect_equal(python_interpreter(), "C:/Python312/python.exe")
+})
+
+test_that("python_interpreter falls back to the py launcher", {
+  old <- save_python_state()
+  on.exit(restore_python_state(old), add = TRUE)
+  clear_python_state()
+  looked_up <- NULL
+  local_mocked_bindings(
+    find_executables = function(x) {
+      looked_up <<- x
+      fake_path(python3 = "WindowsApps/python3.exe",
+        python = "WindowsApps/python.exe", py = "C:/Windows/py.exe")[x]
+    },
+    python_works_at = function(path) path == "C:/Windows/py.exe")
+  expect_equal(python_interpreter(), "C:/Windows/py.exe")
+  expect_equal(looked_up, c("python3", "python", "py"))
+})
+
+test_that("python_interpreter is '' and is_python NA when no candidate works", {
+  old <- save_python_state()
+  on.exit(restore_python_state(old), add = TRUE)
+  clear_python_state()
+  local_mocked_bindings(
+    find_executables = function(x) fake_path(python3 = "a/python3",
+      python = "a/python", py = "a/py")[x],
+    python_works_at = function(path) FALSE)
+  expect_equal(python_interpreter(), "")
+  expect_warning(res <- is_python("x = 1"),
+    "python3, python or py.*cannot run Python")
+  expect_true(is.na(res))
+})
+
+test_that("the interpreter is chosen once per session; reset probes again", {
+  old <- save_python_state()
+  on.exit(restore_python_state(old), add = TRUE)
+  clear_python_state()
+  lookups <- 0
+  probes <- character()
+  works <- "b/python"
+  local_mocked_bindings(
+    find_executables = function(x) {
+      lookups <<- lookups + 1
+      fake_path(python3 = "b/python3", python = "b/python")[x]
+    },
+    python_works_at = function(path) {
+      probes <<- c(probes, path)
+      path %in% works
+    })
+  expect_equal(python_interpreter(), "b/python")
+  expect_equal(python_interpreter(), "b/python")
+  expect_equal(lookups, 1)
+  expect_equal(probes, c("b/python3", "b/python"))
+
+  # a failed search is cached too
+  reset_python_interpreter()
+  works <- character()
+  probes <- character()
+  expect_equal(python_interpreter(), "")
+  expect_equal(python_interpreter(), "")
+  expect_equal(lookups, 2)
+  expect_equal(probes, c("b/python3", "b/python"))
+
+  # after a reset the candidates are looked up and probed again
+  reset_python_interpreter()
+  works <- "b/python3"
+  probes <- character()
+  expect_equal(python_interpreter(), "b/python3")
+  expect_equal(lookups, 3)
+  expect_equal(probes, "b/python3")
+})
+
+test_that("a stub interpreter that exits non-zero is skipped (real probe)", {
+  skip_on_os("windows")
+  old <- save_python_state()
+  on.exit(restore_python_state(old), add = TRUE)
+  clear_python_state()
+  stub_dir <- new_temp_dir()
+  good_dir <- new_temp_dir()
+  on.exit(unlink(c(stub_dir, good_dir), recursive = TRUE), add = TRUE)
+  stub <- fake_interpreter(stub_dir, status = 9) # like the Store alias's 9009
+  good <- fake_interpreter(good_dir, status = 0)
+  lookups <- 0
+  local_mocked_bindings(find_executables = function(x) {
+    lookups <<- lookups + 1
+    fake_path(python3 = stub, python = good)[x]
+  })
+  expect_equal(python_interpreter(), good)
+  # is_python() uses the cached choice: no new lookup per call
+  expect_true(is_python("x = 1"))
+  expect_true(is_python("y = 2"))
+  expect_equal(lookups, 1)
+})
+
+test_that("the interpreter probe does not see OPENAI_API_KEY (SEC-2)", {
+  skip_on_os("windows")
+  old <- save_python_state()
+  on.exit(restore_python_state(old), add = TRUE)
+  clear_python_state()
+  dir <- new_temp_dir()
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  script <- fake_interpreter(dir, status = 0)
+  local_mocked_bindings(
+    find_executables = function(x) fake_path(python3 = script)[x])
+  old_env <- set_env(OPENAI_API_KEY = "sk-secret-probe")
+  on.exit(restore_env(old_env), add = TRUE)
+
+  expect_equal(python_interpreter(), script)
+  expect_equal(readLines(file.path(dir, "seen"), warn = FALSE), "UNSET")
+  expect_equal(Sys.getenv("OPENAI_API_KEY"), "sk-secret-probe")
 })
