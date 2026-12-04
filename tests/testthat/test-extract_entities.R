@@ -1,6 +1,11 @@
 test_that("Entity extraction works (live)", {
   skip_if_no_live_api()
-  extract_entities(trump)
+  text <- paste("Marie Curie worked in Paris at the University of Paris.",
+    "She won the Nobel Prize in Physics in 1903.")
+  out <- extract_entities(text)
+  expect_s3_class(out, "tbl_df")
+  expect_equal(names(out), c("name", "entity_type", "description"))
+  expect_gt(nrow(out), 0)
 })
 
 # A reply listing every city of the prompt that it was asked about.

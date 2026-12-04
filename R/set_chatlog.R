@@ -2,18 +2,18 @@
 #'
 #' This function sets up a new chatlog object for a conversation.
 #'
-#' @param initial_role A character string representing the role issueing the
-#' initial content (per default: "system")
-#' @param initial_content A character string representing the initial message
-#' from the system
+#' @param initial_role A character string, the role of the initial message
+#' (default `"system"`).
+#' @param initial_content A character string, the content of the initial
+#' message.
 #' @param chatlog_id A character string representing the ID of this
 #' conversation. Per default, this will be set automatically.
-#' @return A new chatlog object
+#' @return A new chatlog object, also stored under its `chatlog_id`.
 #' @export
 #' @examples
-#' chat <- set_chatlog("Welcome to our chat!")
-#' is_chatlog(chat)
-#' chat
+#' cl <- set_chatlog(initial_content = "Welcome to our chat!")
+#' is_chatlog(cl)
+#' cl@messages
 set_chatlog <- function(initial_role="system", 
   initial_content = "You are a helpful assistant.", chatlog_id=NULL) {
 

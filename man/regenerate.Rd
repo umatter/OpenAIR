@@ -18,10 +18,10 @@ regenerate(chatlog_id = ".__CURRENTCHAT__", output = "message_to_console", ...)
 As in \code{\link{chat}}, \code{n} other than 1 stops with an error.}
 }
 \value{
-If output is 'message_to_console', the function returns NULL
-andprints the message to the console. If output is 'message', the function
-returns a character string containing the message. If output is
-'response_object', the function returns the full response object.
+If output is 'message_to_console', the function prints the reply to
+the console as a message and returns \code{NULL} invisibly. If output is
+'message', the function returns a character string containing the reply. If
+output is 'response_object', the function returns the full response object.
 }
 \description{
 This function replaces the last response in a chatlog with a newly
@@ -36,18 +36,20 @@ arrived: if the request fails, the old reply is kept.
 }
 \examples{
 \dontrun{
-# Start a new chat and save the chatlog ID
-chatlog_id <- chat("Hello, how are you?")
+# Start a chat under the id "demo"
+chat("Hello, how are you?", chatlog_id = "demo")
 
-# Regenerate the last response in the chat and display it in the console
-regenerate(chatlog_id)
+# Regenerate the last reply and display it in the console
+regenerate("demo")
 
-# Regenerate the last response in the chat and return it as a message
-message <- regenerate(chatlog_id, output = "message")
-print(message)
+# Regenerate the last reply and return it as a character string
+reply <- regenerate("demo", output = "message")
 
-# Regenerate the last response in the chat and return it as a response object
-response_object <- regenerate(chatlog_id, output = "response_object")
-print(response_object)
+# Regenerate the last reply and return the full response object
+response_object <- regenerate("demo", output = "response_object")
+
+# Without an id, regenerate() works on the conversation of chat()
+chat("Tell me a joke.")
+regenerate()
 }
 }

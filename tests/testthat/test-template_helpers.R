@@ -95,7 +95,10 @@ test_that("python_to_r sends the Python-to-R template (HELP-1)", {
 test_that("converters do not run the model's code (SEC-1)", {
   marker <- tempfile()
   on.exit(unlink(marker), add = TRUE)
-  local_mock_completion(sprintf('writeLines("ran", "%s")', marker))
+  reply <- sprintf('writeLines("ran", "%s")', r_literal_path(marker))
+  # the reply must be valid R, or the test passes without testing anything
+  expect_true(is_r(reply))
+  local_mock_completion(reply)
   suppressMessages(python_to_r("x = 5"))
   suppressMessages(java_to_r("int x = 5;"))
   suppressMessages(refactor("x <- 5"))

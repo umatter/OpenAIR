@@ -1,11 +1,19 @@
 test_that("Regenerate function works (live)", {
   skip_if_no_live_api()
-  chat("Tell me a joke.")
-  message1 <- regenerate(output = "message")
-  response_object <- regenerate(output = "response_object")
+  id <- "test-regen-live"
+  on.exit(drop_chatlog(id), add = TRUE)
+  chat("Tell me a joke.", chatlog_id = id)
+  message1 <- regenerate(chatlog_id = id, output = "message")
+  expect_type(message1, "character")
+  expect_true(nzchar(message1))
+  expect_equal(get_chatlog(id)@messages$content[3], message1)
+  response_object <- regenerate(chatlog_id = id, output = "response_object")
   expect_type(response_object, "list")
   expect_true(all(c("id", "object", "created", "model", "usage", "choices") %in%
     names(response_object)))
+  log <- get_chatlog(id)@messages
+  expect_equal(log$role, c("system", "user", "assistant"))
+  expect_equal(log$content[3], messages_content(response_object))
 })
 
 # CORE-2: regenerate() is transactional ---------------------------------------

@@ -57,9 +57,9 @@ test_that("write_test puts a package's tests in tests/testthat (HELP-12)", {
   local_mock_completion("test_that('foo', expect_equal(foo(1), 2))")
 
   path <- suppressMessages(write_test(input))
-  expected <- file.path(normalizePath(pkg), "tests", "testthat", "test-foo.R")
-  expect_equal(path, expected)
+  expected <- file.path(pkg, "tests", "testthat", "test-foo.R")
   expect_true(file.exists(expected))
+  expect_same_file(path, expected)
   # nothing new in R/, where it would become package code
   expect_equal(list.files(file.path(pkg, "R")), "foo.R")
 
@@ -80,8 +80,8 @@ test_that("write_test writes test-<name>.R next to a file outside a package (HEL
   local_mock_completion("test_that('bar', expect_equal(bar(1), 1))")
 
   path <- suppressMessages(write_test(input))
-  expect_equal(path, file.path(dir, "R", "test-bar.R"))
   expect_true(file.exists(path))
+  expect_same_file(path, file.path(dir, "R", "test-bar.R"))
 })
 
 test_that("write_test returns the path invisibly and opens no editor when not interactive (HELP-12, DESIGN-2)", {
@@ -94,7 +94,7 @@ test_that("write_test returns the path invisibly and opens no editor when not in
 
   res <- withVisible(suppressMessages(write_test(input)))
   expect_false(res$visible)
-  expect_equal(res$value, file.path(dir, "test-baz.R"))
+  expect_same_file(res$value, file.path(dir, "test-baz.R"))
   expect_length(ed$opened, 0)
 })
 
@@ -107,7 +107,7 @@ test_that("write_test opens the test file it wrote in an interactive session (HE
   ed <- local_editor_recorder(interactive = TRUE)
 
   path <- suppressMessages(write_test(input))
-  expect_equal(path, file.path(dir, "test-qux.R"))
+  expect_same_file(path, file.path(dir, "test-qux.R"))
   expect_equal(ed$opened, path)
 
   # literal input writes nothing and opens nothing

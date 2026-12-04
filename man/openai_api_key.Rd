@@ -24,8 +24,8 @@ openai_api_key("your_api_key_here")
 }
 }
 \seealso{
-\url{https://platform.openai.com/docs/} for more information
-on the OpenAI API.
+\url{https://developers.openai.com/api/reference/overview} for more
+information on the OpenAI API.
 }
 \author{
 Ulrich Matter umatter@protonmail.com

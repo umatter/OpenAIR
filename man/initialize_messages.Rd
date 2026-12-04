@@ -10,28 +10,26 @@ initialize_messages(
 )
 }
 \arguments{
-\item{initial_role}{A character string representing the role issueing the
-initial content (per default: "system")}
+\item{initial_role}{A character string, the role of the message (default
+\code{"system"}; the API also accepts \code{"user"}, \code{"assistant"} and others).}
 
-\item{initial_content}{A character string representing the initial message
-from the system}
+\item{initial_content}{A character string, the content of the message.}
 }
 \value{
-A data frame containing a single message from the system to the user,
-with columns for the
-message role and content.
+A data frame with one row and the character columns \code{role} and
+\code{content}.
 }
 \description{
-This function initializes a new messages object as a template for messages
-sent to the OpenAI API https://api.openai.com/v1/chat/completions endpoint.
-By default, the template contains a single message from the system to the
-user with the initial content "You are a helpful assistant.", but you can
-customize the content by specifying a different value for the
-"initial_system_content" parameter.
+This function initializes a new messages object, a data frame of messages
+as sent to the chat completions endpoint by \code{\link[=chat_completion]{chat_completion()}}. By
+default, it holds a single system message with the content "You are a
+helpful assistant."; set \code{initial_role} and \code{initial_content} for another
+message.
 }
 \examples{
-messages <- initialize_messages()
-messages_custom <- initialize_messages("Hello! How can I assist you today?")
+initialize_messages()
+initialize_messages(initial_content = "You answer in one sentence.")
+initialize_messages("user", "Hello! How can I assist you today?")
 
 }
 \author{

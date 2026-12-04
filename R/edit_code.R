@@ -99,7 +99,7 @@ edit_code <- function(filename, chatlog_id = NULL, ...) {
       extract_blocks(resp_parts, "text") %>%
       extract_blocks_content() %>%
       unlist() %>%
-      str_replace(pattern = "\\:$", replacement = ".") %>%
+      sub(pattern = ":$", replacement = ".") %>%
       paste0(collapse = "\n")
 
     # Use the code block if there is one, else the whole reply if it is R

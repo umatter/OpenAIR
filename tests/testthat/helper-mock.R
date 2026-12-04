@@ -211,6 +211,24 @@ drop_chatlog <- function(chatlog_id) {
   }
 }
 
+# Give the calling test an empty current chat (`".__CURRENTCHAT__"`, used by
+# chat(), %c% and regenerate() without an id): a current chat left by earlier
+# tests is set aside, and on exit the test's own is dropped and the old one
+# restored, so no test sees or leaks another's conversation (TEST-7).
+local_current_chat <- function(env = parent.frame()) {
+  current <- ".__CURRENTCHAT__"
+  saved <- if (exists(current, envir = OpenAIR_env, inherits = FALSE)) {
+    get(current, envir = OpenAIR_env)
+  }
+  drop_chatlog(current)
+  restore <- function() {
+    drop_chatlog(current)
+    if (!is.null(saved)) assign(current, saved, envir = OpenAIR_env)
+  }
+  do.call(on.exit, list(substitute(restore()), add = TRUE), envir = env)
+  invisible(current)
+}
+
 # Drive an interactive code session (write_code(), edit_code()) offline: the
 # session counts as interactive (is_interactive(), unless `interactive =
 # FALSE`), read_line() answers with `lines` in turn (and counts its calls in
@@ -261,4 +279,17 @@ local_editor_recorder <- function(interactive = FALSE, env = parent.frame()) {
   do.call(on.exit, list(substitute(options(old), list(old = old)), add = TRUE),
     envir = env)
   rec
+}
+
+# Windows-safe path helpers (CI runs windows-latest).
+# A path pasted into R source as a string literal: backslashes would be read
+# as escapes ("C:\Users" is an invalid \U escape), so use "/" separators,
+# which R accepts on every platform.
+r_literal_path <- function(path) gsub("\\", "/", path, fixed = TRUE)
+
+# Two paths name the same existing file, whatever their separators or 8.3
+# short names (write_test() returns a normalizePath(winslash = "/") path).
+expect_same_file <- function(path, expected) {
+  testthat::expect_equal(normalizePath(path, winslash = "/", mustWork = TRUE),
+    normalizePath(expected, winslash = "/", mustWork = TRUE))
 }

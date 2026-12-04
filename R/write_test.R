@@ -78,11 +78,12 @@ write_test <- function(file, ..., overwrite = FALSE) {
 # URL input.
 test_file_path <- function(input_file) {
   if (length(input_file) != 1 || is.na(input_file) ||
-      input_file == "character string" || R.utils::isUrl(input_file)) {
+      input_file == "character string" || is_url(input_file)) {
     return(NULL)
   }
   name <- paste0("test-", file_sans_extension(basename(input_file)), ".R")
-  dir <- normalizePath(dirname(input_file), mustWork = FALSE)
+  # "/" throughout, also on Windows, where dirname() already returns "/"
+  dir <- normalizePath(dirname(input_file), winslash = "/", mustWork = FALSE)
   if (basename(dir) == "R" &&
       file.exists(file.path(dirname(dir), "DESCRIPTION"))) {
     return(file.path(dirname(dir), "tests", "testthat", name))

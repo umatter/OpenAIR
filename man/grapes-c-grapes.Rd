@@ -2,42 +2,42 @@
 % Please edit documentation in R/grapes_c_grapes.R
 \name{\%c\%}
 \alias{\%c\%}
-\title{Send a message to ChatGPT and assign the response to a variable}
+\title{Send a message in the current chat and assign the response to a variable}
 \usage{
 message \%c\% output
 }
 \arguments{
-\item{message}{A character string containing the message to be sent to the
-ChatGPT API.}
+\item{message}{A character string containing the message to be sent.}
 
-\item{output}{A character string specifying the output format. Valid options
-are "message_to_console", "message", or "response_object". Default is
-"message_to_console".}
+\item{output}{A character string specifying the output format, the right-hand
+side of the operator: "message_to_console", "message", or
+"response_object".}
 }
 \value{
 Depending on the value of the 'output' argument, this function
 returns one of the following:
 \itemize{
-\item "message_to_console": a message containing the response text to be
-printed to the console.
-\item "message": the response text as a character vector.
-\item "response_object": the full response object from the ChatGPT API.
+\item "message_to_console": the response text is printed to the console, and
+\code{NULL} is returned invisibly.
+\item "message": the response text as a character string.
+\item "response_object": the full response object (see \code{\link[=chat_completion]{chat_completion()}}).
 }
 }
 \description{
-This function sends a message to the ChatGPT API using the 'chat()' function
-and returns the response in the specified output format.
+This operator sends a message in the current conversation of \code{\link[=chat]{chat()}}
+(the chatlog \code{".__CURRENTCHAT__"}) and returns the response in the
+specified output format.
 }
 \examples{
 \dontrun{
 # Send a message and assign the response to a variable
-response_var <- "Hello, ChatGPT!" \%c\% "message"
+response_var <- "Hello!" \%c\% "message"
 
 # Print the response
 print(response_var)
 
 # Send a message and return the full response object
-response_obj <- "Hello, ChatGPT!" \%c\% "response_object"
+response_obj <- "Hello!" \%c\% "response_object"
 
 # Print the response
 print(response_obj)

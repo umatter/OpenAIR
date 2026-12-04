@@ -39,8 +39,11 @@ path is not silently used as the text.
 \examples{
 read_text("Hello, how are you?")
 read_text("Hello!\nHow are you?")
-\dontrun{
-read_text("path/to/text/file.txt")
-}
+
+# A file is read line by line
+path <- tempfile(fileext = ".txt")
+writeLines(c("First line.", "Second line."), path)
+read_text(path)
+unlink(path)
 
 }

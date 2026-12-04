@@ -7,20 +7,18 @@
 add_to_chatlog(msgs, chatlog_id = NULL)
 }
 \arguments{
-\item{msgs}{A chatlog object or a data.frame containing the messages to be
-added to the chat log.}
+\item{msgs}{A data.frame with the columns \code{role} and \code{content} holding the
+messages to be added.}
 
-\item{chatlog_id}{The id of the chatlog object. Required when the provided
-msgs is a data.frame.}
+\item{chatlog_id}{The id of the stored chatlog to add \code{msgs} to.}
 }
 \value{
 The updated chatlog object with the newly added messages.
 }
 \description{
-This function adds data to the in-memory chat log, which is in the global
-environment. The data can be any R object, such as a vector, list, or data
-frame. The function supports adding data to the chat log by providing either
-a data.frame or a chatlog object.
+This function appends messages, given as a data.frame with the columns
+\code{role} and \code{content}, to a chat log stored in the package's private chat
+environment.
 }
 \details{
 Only the \code{role} and \code{content} columns are kept, as character:
@@ -28,21 +26,14 @@ any other column (e.g. \code{refusal} or \code{annotations} from an API
 response) is dropped, so it is never sent back to the API.
 }
 \examples{
-\dontrun{
-# Add a data frame of messages to an existing chat log
-chatlog_df <- data.frame(
-user = c("user1", "user2"),
-message = c("Hello!", "Hi!")
+# Start a chat log, then add a user message and a reply to it
+start_chat(chatlog_id = "demo")
+new_msgs <- data.frame(
+  role = c("user", "assistant"),
+  content = c("Hello!", "Hi! How can I help?")
 )
-updated_chatlog <- add_to_chatlog(chatlog_df, "existing_chatlog_id")
-
-# Add messages from one chat log to another
-chatlog1 <- create_chatlog("chatlog1")
-chatlog2 <- create_chatlog("chatlog2")
-chatlog1 <- add_message(chatlog1, "user1", "Hello!")
-chatlog2 <- add_message(chatlog2, "user2", "Hi!")
-merged_chatlog <- add_to_chatlog(chatlog1, chatlog2@chatlog_id)
-}
+updated <- add_to_chatlog(new_msgs, chatlog_id = "demo")
+updated@messages
 }
 \author{
 Ulrich Matter umatter@protonmail.com

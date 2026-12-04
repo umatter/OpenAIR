@@ -13,7 +13,7 @@ output_path <- function(input_file, ext_or_suffix, output_file = NULL) {
     return(output_file)
   }
   if (is.null(input_file) || length(input_file) != 1 || is.na(input_file) ||
-      input_file == "character string" || R.utils::isUrl(input_file)) {
+      input_file == "character string" || is_url(input_file)) {
     return(NULL)
   }
   if (startsWith(ext_or_suffix, ".")) {

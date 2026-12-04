@@ -28,8 +28,7 @@ chat_columns <- function(msgs) {
 # Append messages to a (local) chatlog object without storing it. The result
 # holds role and content only.
 append_messages <- function(cl, msgs) {
-  # base rbind: both sides are role/content data.frames, and dplyr is only
-  # suggested
+  # base rbind: both sides are role/content data.frames (PKG-1)
   cl@messages <- rbind(chat_columns(cl@messages), chat_columns(msgs))
   cl
 }

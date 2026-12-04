@@ -16,9 +16,14 @@ openair-lib.org (pkgdown, `_pkgdown.yml`, deployed to `gh-pages` by CI).
 Rscript -e 'roxygen2::roxygenise()'                          # regenerate NAMESPACE and man/ after editing roxygen comments
 Rscript -e 'testthat::test_local()'                          # all tests
 Rscript -e 'testthat::test_local(filter = "read_text")'      # one test file (regex on test-<name>.R)
-Rscript -e 'rcmdcheck::rcmdcheck(args = "--no-manual")'      # what CI (R-CMD-check workflow) runs
+Rscript -e 'rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"))'   # what CI runs
 Rscript -e 'pkgdown::build_site()'                           # local site into docs/ (gitignored)
 ```
+
+CI (`.github/workflows/R-CMD-check.yaml`) is r-lib's check-standard matrix: macOS and Windows
+on R release, Ubuntu on devel, release and oldrel-1; live API tests never run there.
+`pkgdown.yaml` builds the site from `README.md` (there is no `index.md`) and deploys it with
+the `GH_PAGES_TOKEN` secret.
 
 `NAMESPACE` and `man/*.Rd` are roxygen output: change the `#'` comments in `R/` and
 regenerate, never edit them by hand. Roxygen markdown is on (`Roxygen: list(markdown = TRUE)` in
@@ -46,7 +51,10 @@ response parsed with `jsonlite::fromJSON(simplifyVector = TRUE)` exactly as
 the internal `is_interactive()` return `interactive` (default `TRUE`), feeds `read_line()`,
 stubs `rstudioapi::isAvailable()` (returns `rstudio`) and records `navigateToFile()`),
 `local_editor_recorder(interactive = FALSE)` (for `write_test()`: pins `is_interactive()` and
-records `file.edit()` calls in `$opened` instead of opening an editor) and `skip_if_no_python()` (skips unless an interpreter is
+records `file.edit()` calls in `$opened` instead of opening an editor), `local_current_chat()`
+(gives the test an empty `".__CURRENTCHAT__"` and restores the one it set aside, for tests of
+`chat()`, `%c%` or `regenerate()` without an id; other chat tests use their own `chatlog_id`
+and `drop_chatlog()` it on exit, TEST-7) and `skip_if_no_python()` (skips unless an interpreter is
 found and parses code). It also marks `is_python()`'s missing-interpreter warning as given,
 so offline results do not depend on Python being installed. Test the HTTP
 layer by mocking `httr::RETRY`, the one HTTP verb `chat_completion()` calls:
@@ -179,25 +187,34 @@ The prompt templates are **internal objects** (HELP-2): their only source is
 message with one `%s` per input, two for `extract_entities_prompt`, and no other `%`; plain
 ASCII). To change one, edit that script, run `Rscript data-raw/prompts.R` from the package root
 and commit the regenerated `R/sysdata.rda` with it; `tests/testthat/test-prompts.R` checks the
-contract. They are not package data any more (`data/` holds only `trump`), so `TheOpenAIR::`
+contract. They are not package data any more (the package ships no datasets since `trump` was removed,
+PKG-21), so `TheOpenAIR::`
 calls find them unattached and a user object with the same name cannot shadow them. Prompt
 wording is unchanged from the old `.rda` files apart from fixes (`%&gt;%`, non-ASCII quotes, lost
 line breaks, a missing article). Each helper fills the template matching its name
 (`python_to_r()` used to fill `r_to_python_prompt`, HELP-1); the offline tests in
 `tests/testthat/test-template_helpers.R` assert which template text each helper sends.
 
-**Two token counters, unrelated.** `count_tokens()` is an offline regex word/punctuation count
-(stringi). `num_tokens()`/`num_tokens_file()` use OpenAI's `tiktoken` through
-`reticulate`, which needs Python (`install_tiktoken()`; `Config/reticulate` in DESCRIPTION) and
-can trigger a Miniconda install on first use.
+**One token counter.** `count_tokens()` is an offline regex word/punctuation count, an
+approximation and not a model's tokenization. The tiktoken counters (`num_tokens()`,
+`num_tokens_file()`, `install_tiktoken()`) and the `reticulate` dependency were removed in
+0.2.0 (PKG-6).
 
-## Dependency gotcha
+## Dependencies
 
-`dplyr`, `jsonlite` and `readr` are called with `::` from core code (`chat_completion`,
-`add_to_chatlog`, `num_tokens_file`, …) but are listed under `Suggests`, not `Imports`, in
-`DESCRIPTION`, so `R CMD check` passes but a user install without them fails at run time.
-A `pkg::` call to a package not declared at all is flagged by `R CMD check`; put new runtime
-dependencies under `Imports`.
+Every package the code calls at run time is in `Imports` (cli, httr, jsonlite, magrittr,
+methods, rstudioapi, stringi, tibble, utils, xml2); `Suggests` holds only testthat (>= 3.1.7,
+for `local_mocked_bindings()`). Since 0.2.0
+(PKG-1, PKG-15) dplyr, readr, lubridate, stringr, R.utils and reticulate are gone: use base R
+for one-liners (`rbind()` of role/content data.frames, `as.POSIXct(x, origin = "1970-01-01",
+tz = "UTC")`, `sub()`, the internal `is_url()`). tibble stays because `read_text()` and
+`extract_entities()` return tibbles; stringi stays for `count_tokens()`'s Unicode-aware split.
+`tests/testthat/test-packaging.R` walks the namespace's functions for `pkg::` calls and
+imports and fails if one is not in `Imports`, if `Imports` lists an unused package, or if a
+`Suggests` package is called. A new runtime dependency goes under `Imports`; a base package
+such as `stats` counts too. `Depends: R (>= 4.0.0)` (PKG-20): R/ uses nothing newer (no `\(x)`,
+`|>` or `deparse1()`), and data.frames rely on 4.0's `stringsAsFactors = FALSE`; a test that
+needs newer syntax skips on older R (the `\(x)` case in `test-contains_r_func.R`).
 
 ## Review report
 

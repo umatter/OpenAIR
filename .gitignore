@@ -5,7 +5,6 @@
 docs
 tests/_notes.R
 inst/slides/
-inst/text/func.R
 inst/doc
 .aider*
 .claude/settings.local.json

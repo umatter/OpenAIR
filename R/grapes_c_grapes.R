@@ -1,20 +1,20 @@
-#' Send a message to ChatGPT and assign the response to a variable
+#' Send a message in the current chat and assign the response to a variable
 #'
-#' This function sends a message to the ChatGPT API using the 'chat()' function
-#' and returns the response in the specified output format.
+#' This operator sends a message in the current conversation of [chat()]
+#' (the chatlog `".__CURRENTCHAT__"`) and returns the response in the
+#' specified output format.
 #'
-#' @param message A character string containing the message to be sent to the
-#' ChatGPT API.
-#' @param output A character string specifying the output format. Valid options
-#' are "message_to_console", "message", or "response_object". Default is
-#' "message_to_console".
+#' @param message A character string containing the message to be sent.
+#' @param output A character string specifying the output format, the right-hand
+#' side of the operator: "message_to_console", "message", or
+#' "response_object".
 #'
 #' @return Depending on the value of the 'output' argument, this function
 #' returns one of the following:
-#' * "message_to_console": a message containing the response text to be
-#' printed to the console.
-#' * "message": the response text as a character vector.
-#' * "response_object": the full response object from the ChatGPT API.
+#' * "message_to_console": the response text is printed to the console, and
+#'   `NULL` is returned invisibly.
+#' * "message": the response text as a character string.
+#' * "response_object": the full response object (see [chat_completion()]).
 #'
 #' @author Ulrich Matter umatter@protonmail.com
 #' @export
@@ -22,18 +22,18 @@
 #' @examples
 #' \dontrun{
 #' # Send a message and assign the response to a variable
-#' response_var <- "Hello, ChatGPT!" %c% "message"
+#' response_var <- "Hello!" %c% "message"
 #'
 #' # Print the response
 #' print(response_var)
 #'
 #' # Send a message and return the full response object
-#' response_obj <- "Hello, ChatGPT!" %c% "response_object"
+#' response_obj <- "Hello!" %c% "response_object"
 #'
 #' # Print the response
 #' print(response_obj)
 #'}
 `%c%` <- function(message, output) {
-  # send message to ChatGPT and return the response
+  # send the message and return the response
   chat(message = message, output = output)
 }
