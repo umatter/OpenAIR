@@ -33,8 +33,8 @@ count_tokens(test_file_path)
 file.remove(test_file_path)
 
 \dontrun{
-# A URL
-count_tokens("https://www.gutenberg.org/files/2701/2701-0.txt")
+# A URL (needs an internet connection)
+count_tokens("https://www.r-project.org/Licenses/GPL-3")
 }
 
 }

@@ -20,8 +20,8 @@ This function checks if an object is a chatlog: an S4 object of class
 is_chatlog("Hello, World!")
 # [1] FALSE
 
-chat <- new("chatlog")
-is_chatlog(chat)
+cl <- new("chatlog")
+is_chatlog(cl)
 # [1] TRUE
 }
 \author{

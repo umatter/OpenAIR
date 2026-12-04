@@ -11,8 +11,8 @@
 #' is_chatlog("Hello, World!")
 #' # [1] FALSE
 #'
-#' chat <- new("chatlog")
-#' is_chatlog(chat)
+#' cl <- new("chatlog")
+#' is_chatlog(cl)
 #' # [1] TRUE
 is_chatlog <- function(object) {
   # an S4 test, so subclasses count and an S3 list classed "chatlog" does not

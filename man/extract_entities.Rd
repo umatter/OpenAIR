@@ -38,7 +38,7 @@ a tibble describing the entities found in the text. The type of entities to
 be searched for and extracted can be defined by the user.
 }
 \examples{
- \dontrun{
+\dontrun{
 extract_entities("Hello, how are you?")
 extract_entities("path/to/text/file.txt",  batch_size = 100)
 }
