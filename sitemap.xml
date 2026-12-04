@@ -1,213 +1,54 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://openair-lib.org/404.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/LICENSE-text.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/LICENSE.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/authors.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/index.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/TheOpenAIR-package.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/add_roxygen.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/add_roxygen_prompt.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/add_to_chatlog.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/chat.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/chat_completion.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/chatlog-class.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/clean_output.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/clear_chatlog.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/contains_r_func.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/contains_roxygen.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/count_tokens.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/created.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/df_to_csv.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/edit_code.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/extract_blocks.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/extract_blocks_content.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/extract_entities.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/extract_entities_prompt.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/extract_r_code.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/extract_roxygen2.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/get_chatlog.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/grapes-c-grapes.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/id.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/index.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/initialize_messages.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/install_tiktoken.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/is_chatlog.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/is_json.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/is_python.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/is_r.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/is_xml.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/java_to_r.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/java_to_r_prompt.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/messages.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/messages_content.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/model.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/nested_to_pipe.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/nested_to_pipe_prompt.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/num_tokens.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/num_tokens_file.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/object.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/openai_api_key.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/parse_response.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/pipe.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/python_to_r.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/python_to_r_prompt.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/r_to_python.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/r_to_python_prompt.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/read_text.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/read_text_batches.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/refactor.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/refactor_prompt.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/references_to_bibtex.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/references_to_bibtex_prompt.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/regenerate.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/replace_file_extension.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/set_chatlog.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/split_text.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/start_chat.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/trump.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/usage.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/write_code.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/write_test.html</loc>
-  </url>
-  <url>
-    <loc>https://openair-lib.org/reference/write_test_prompt.html</loc>
-  </url>
+<urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
+<url><loc>https://openair-lib.org/404.html</loc></url>
+<url><loc>https://openair-lib.org/CODE_OF_CONDUCT.html</loc></url>
+<url><loc>https://openair-lib.org/LICENSE-text.html</loc></url>
+<url><loc>https://openair-lib.org/LICENSE.html</loc></url>
+<url><loc>https://openair-lib.org/authors.html</loc></url>
+<url><loc>https://openair-lib.org/index.html</loc></url>
+<url><loc>https://openair-lib.org/news/index.html</loc></url>
+<url><loc>https://openair-lib.org/reference/TheOpenAIR-package.html</loc></url>
+<url><loc>https://openair-lib.org/reference/add_roxygen.html</loc></url>
+<url><loc>https://openair-lib.org/reference/add_to_chatlog.html</loc></url>
+<url><loc>https://openair-lib.org/reference/chat.html</loc></url>
+<url><loc>https://openair-lib.org/reference/chat_completion.html</loc></url>
+<url><loc>https://openair-lib.org/reference/chatlog-class.html</loc></url>
+<url><loc>https://openair-lib.org/reference/clear_chatlog.html</loc></url>
+<url><loc>https://openair-lib.org/reference/count_tokens.html</loc></url>
+<url><loc>https://openair-lib.org/reference/created.html</loc></url>
+<url><loc>https://openair-lib.org/reference/delete_chatlog.html</loc></url>
+<url><loc>https://openair-lib.org/reference/edit_code.html</loc></url>
+<url><loc>https://openair-lib.org/reference/extract_entities.html</loc></url>
+<url><loc>https://openair-lib.org/reference/extract_roxygen2.html</loc></url>
+<url><loc>https://openair-lib.org/reference/get_chatlog.html</loc></url>
+<url><loc>https://openair-lib.org/reference/grapes-c-grapes.html</loc></url>
+<url><loc>https://openair-lib.org/reference/id.html</loc></url>
+<url><loc>https://openair-lib.org/reference/index.html</loc></url>
+<url><loc>https://openair-lib.org/reference/is_chatlog.html</loc></url>
+<url><loc>https://openair-lib.org/reference/is_json.html</loc></url>
+<url><loc>https://openair-lib.org/reference/is_python.html</loc></url>
+<url><loc>https://openair-lib.org/reference/is_r.html</loc></url>
+<url><loc>https://openair-lib.org/reference/is_xml.html</loc></url>
+<url><loc>https://openair-lib.org/reference/java_to_r.html</loc></url>
+<url><loc>https://openair-lib.org/reference/list_chatlogs.html</loc></url>
+<url><loc>https://openair-lib.org/reference/messages.html</loc></url>
+<url><loc>https://openair-lib.org/reference/messages_content.html</loc></url>
+<url><loc>https://openair-lib.org/reference/model.html</loc></url>
+<url><loc>https://openair-lib.org/reference/nested_to_pipe.html</loc></url>
+<url><loc>https://openair-lib.org/reference/object.html</loc></url>
+<url><loc>https://openair-lib.org/reference/openai_api_key.html</loc></url>
+<url><loc>https://openair-lib.org/reference/parse_response.html</loc></url>
+<url><loc>https://openair-lib.org/reference/pipe.html</loc></url>
+<url><loc>https://openair-lib.org/reference/python_to_r.html</loc></url>
+<url><loc>https://openair-lib.org/reference/r_to_python.html</loc></url>
+<url><loc>https://openair-lib.org/reference/read_text.html</loc></url>
+<url><loc>https://openair-lib.org/reference/refactor.html</loc></url>
+<url><loc>https://openair-lib.org/reference/references_to_bibtex.html</loc></url>
+<url><loc>https://openair-lib.org/reference/regenerate.html</loc></url>
+<url><loc>https://openair-lib.org/reference/show-chatlog-method.html</loc></url>
+<url><loc>https://openair-lib.org/reference/start_chat.html</loc></url>
+<url><loc>https://openair-lib.org/reference/tool_calls.html</loc></url>
+<url><loc>https://openair-lib.org/reference/usage.html</loc></url>
+<url><loc>https://openair-lib.org/reference/write_code.html</loc></url>
+<url><loc>https://openair-lib.org/reference/write_test.html</loc></url>
 </urlset>
+
