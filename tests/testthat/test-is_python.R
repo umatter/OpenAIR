@@ -263,3 +263,42 @@ test_that("the interpreter probe does not see OPENAI_API_KEY (SEC-2)", {
   expect_equal(readLines(file.path(dir, "seen"), warn = FALSE), "UNSET")
   expect_equal(Sys.getenv("OPENAI_API_KEY"), "sk-secret-probe")
 })
+
+# A fake interpreter that runs only the probe: it exits 0 if its arguments are
+# exactly `-c` and `import ast`, else 1, so a probe that mangles its command
+# line fails here even though every real-Python test would just skip.
+probe_checking_interpreter <- function(dir) {
+  script <- file.path(dir, "probepython")
+  writeLines(c("#!/bin/sh",
+    "if [ \"$#\" -eq 2 ] && [ \"$1\" = \"-c\" ] && [ \"$2\" = \"import ast\" ]; then",
+    "  exit 0",
+    "fi",
+    "exit 1"), script)
+  Sys.chmod(script, "0755")
+  script
+}
+
+test_that("the probe sends exactly -c 'import ast' (real probe)", {
+  skip_on_os("windows")
+  old <- save_python_state()
+  on.exit(restore_python_state(old), add = TRUE)
+  clear_python_state()
+  dir <- new_temp_dir()
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  script <- probe_checking_interpreter(dir)
+  expect_true(python_works_at(script))
+  local_mocked_bindings(
+    find_executables = function(x) fake_path(python3 = script)[x])
+  expect_equal(python_interpreter(), script)
+})
+
+test_that("the probe agrees with a direct run of a real python3", {
+  skip_on_os("windows")
+  py <- unname(Sys.which("python3"))
+  skip_if(!nzchar(py), "python3 is not on the PATH")
+  # checked without the probe: does this python3 run code at all?
+  direct <- suppressWarnings(system2(py, c("-c", shQuote("import ast")),
+    stdout = FALSE, stderr = FALSE, timeout = 30))
+  skip_if(!identical(as.integer(direct), 0L), "python3 cannot run Python")
+  expect_true(python_works_at(py))
+})
