@@ -81,12 +81,17 @@ is_python <- function(code) {
 
 # The Python interpreter used by is_python(): python3, else python, else "".
 python_interpreter <- function() {
-  candidates <- Sys.which(c("python3", "python"))
+  candidates <- find_executables(c("python3", "python"))
   candidates <- candidates[nzchar(candidates)]
   if (length(candidates) == 0) {
     return("")
   }
   unname(candidates[1])
+}
+
+# Sys.which(), wrapped so tests can mock the PATH lookup.
+find_executables <- function(x) {
+  Sys.which(x)
 }
 
 # Let is_python() warn again about a missing interpreter (used by tests).
