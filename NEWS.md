@@ -9,7 +9,9 @@ before upgrading.
 
 * The default model is now `"gpt-5.4-mini"` (was `"gpt-3.5-turbo"`). Set
   `OPENAI_MODEL` (an empty value counts as unset) or pass `model` to use
-  another one.
+  another one. `gpt-5.4-mini` rejects `max_tokens`, `stop` and `logit_bias`
+  (the API answers 400, raised as `openair_api_error`): use
+  `max_completion_tokens` instead of `max_tokens`, or set another model.
 * R 4.1.0 or later and httr2 1.2.0 or later are required, because the HTTP
   layer now uses httr2 instead of httr (MOD-6).
 * `chat_completion()` never returns `NULL`. A failed request raises a
@@ -42,10 +44,10 @@ before upgrading.
   and write only code: a fenced code block, or a reply that is entirely R
   code, never prose. `write_code()` no longer empties an existing file; it
   needs `overwrite = TRUE` to replace one.
-* A reply cut off by `max_tokens` or by a content filter (`finish_reason`
-  `"length"` or `"content_filter"`) is never written or returned by a
-  helper: it raises `openair_incomplete_response`. `chat()` and
-  `regenerate()` keep such a reply and warn.
+* A reply cut off by `max_completion_tokens`, `max_tokens` or by a content
+  filter (`finish_reason` `"length"` or `"content_filter"`) is never written
+  or returned by a helper: it raises `openair_incomplete_response`. `chat()`
+  and `regenerate()` keep such a reply and warn.
 * `chat()` and `regenerate()` refuse `n > 1`; use `chat_completion()` for
   several completions.
 * Chatlogs store only the `role` and `content` of each message. Extra fields
@@ -100,8 +102,9 @@ before upgrading.
 
 * `chat_completion()` gains `tools` and `tool_choice`. A reply that calls
   tools is returned intact, and the new `tool_calls()` returns its calls as
-  a data.frame (`id`, `type`, `name`, `arguments`). `chat()` stores such a
-  reply as an empty message with a warning naming the tools.
+  a data.frame (`id`, `type`, `name`, `arguments`). `?tool_calls` shows how
+  to send the tools' results back in a follow-up request. `chat()` stores
+  such a reply as an empty message with a warning naming the tools.
 * `chat_completion()` gains `response_format` (`"json_object"`, or a JSON
   schema for structured outputs), `seed`, `max_completion_tokens` (needed by
   OpenAI's reasoning models; `max_tokens` is still sent as `max_tokens` for
