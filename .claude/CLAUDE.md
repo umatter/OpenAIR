@@ -46,15 +46,15 @@ with Python, only check it parses (`is_r()`, `is_python()`) or its structure. St
 
 `tests/testthat/test-live_api.R` is the live check of `chat_completion()` against OpenAI
 (run alone: `OPENAI_LIVE_TESTS=true Rscript -e 'testthat::test_local(filter = "live_api")'`,
-about 12 short calls bounded by `max_completion_tokens`): the default model answers
+11 short calls, those that should succeed bounded by `max_completion_tokens`): the default model answers
 (`model()` starts with `default_model()`); `max_completion_tokens` + `reasoning_effort = "low"`
 + `seed` are accepted; `response_format` `"json_object"` and a strict `name`+`schema` return
 JSON; `tool_choice = "required"` gives `tool_calls()` rows with JSON arguments; the tool
 round trip as a data.frame (see `?tool_calls`) is answered; a tiny `max_completion_tokens`
 gives `finish_reason` `"length"` and `openair_incomplete_response`; an unknown model is a 404
 and an invalid key a 401 `openair_api_error`; `max_tokens` on the default model is a 400.
-The status-code tests skip for another `OPENAI_BASE_URL`, the `max_tokens` one also for
-another `OPENAI_MODEL`.
+The status-code tests skip for another `OPENAI_BASE_URL`; the `reasoning_effort` and
+`max_tokens` ones (`skip_if_not_default_model()`) also for another `OPENAI_MODEL`.
 
 Prefer offline tests. `helper-mock.R` provides `fake_response()` (a canned chat-completions
 response parsed with `jsonlite::fromJSON(simplifyVector = TRUE)` exactly as

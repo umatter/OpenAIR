@@ -5,12 +5,21 @@
 # model output. Facts checked against a live probe of 2026-12-04 (default
 # model gpt-5.4-mini).
 
-# The tests that depend on OpenAI's own answers (status codes, the default
-# model's rejections) skip for another OPENAI_BASE_URL.
+# The tests that depend on OpenAI's own answers (status codes, what the
+# default model accepts or rejects) skip for another OPENAI_BASE_URL.
 skip_if_not_openai <- function() {
   base <- trimws(Sys.getenv("OPENAI_BASE_URL"))
   testthat::skip_if(nzchar(base) && !grepl("^https://api\\.openai\\.com",
     base), "OPENAI_BASE_URL is not api.openai.com")
+}
+
+# The tests of what the default model accepts or rejects skip when
+# OPENAI_MODEL names another model.
+skip_if_not_default_model <- function() {
+  skip_if_not_openai()
+  model <- trimws(Sys.getenv("OPENAI_MODEL"))
+  testthat::skip_if(nzchar(model) && !identical(model, "gpt-5.4-mini"),
+    "OPENAI_MODEL names another model than the default gpt-5.4-mini")
 }
 
 live_weather <- list(type = "function", `function` = list(
@@ -32,6 +41,8 @@ test_that("the default model answers (live)", {
 
 test_that("max_completion_tokens, reasoning_effort and seed are accepted (live)", {
   skip_if_no_live_api()
+  # reasoning_effort is for reasoning models only
+  skip_if_not_default_model()
   resp <- chat_completion("Reply with the word OK.",
     max_completion_tokens = 200, reasoning_effort = "low", seed = 42)
   expect_equal(resp$choices$finish_reason[1], "stop")
@@ -125,10 +136,7 @@ test_that("an invalid key is a 401 openair_api_error (live)", {
 
 test_that("the default model rejects max_tokens with a 400 (live)", {
   skip_if_no_live_api()
-  skip_if_not_openai()
-  skip_if(nzchar(trimws(Sys.getenv("OPENAI_MODEL"))) &&
-    !identical(trimws(Sys.getenv("OPENAI_MODEL")), "gpt-5.4-mini"),
-    "OPENAI_MODEL names another model than the default gpt-5.4-mini")
+  skip_if_not_default_model()
   # max_tokens is sent unchanged (not translated); GPT-5 models refuse it
   err <- tryCatch(chat_completion("Hi", max_tokens = 50), error = identity)
   expect_s3_class(err, "openair_api_error")
