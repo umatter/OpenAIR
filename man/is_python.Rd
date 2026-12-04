@@ -37,7 +37,8 @@ tried again on the next call. Without a working interpreter, \code{is_python()}
 warns (once per session) and returns \code{NA}.
 }
 \examples{
-\dontrun{
+\donttest{
+# Needs a Python interpreter; without one, a warning and NA
 # Valid Python code
 is_python("print('Hello, World!')")
 

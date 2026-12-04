@@ -25,13 +25,14 @@
 #' tried again on the next call. Without a working interpreter, `is_python()`
 #' warns (once per session) and returns `NA`.
 #' @examples
-#' \dontrun{
+#' \donttest{
+#' # Needs a Python interpreter; without one, a warning and NA
 #' # Valid Python code
 #' is_python("print('Hello, World!')")
 #'
 #' # Invalid Python code (missing colon)
 #' is_python("if x > 0\n    print(x)")
-#'}
+#' }
 #' @export
 #'
 is_python <- function(code) {
