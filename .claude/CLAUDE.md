@@ -44,6 +44,18 @@ calls whose results depend on model output; they must never `eval()` model outpu
 with Python, only check it parses (`is_r()`, `is_python()`) or its structure. Still run with
 `env -u OPENAI_API_KEY` to stay offline.
 
+`tests/testthat/test-live_api.R` is the live check of `chat_completion()` against OpenAI
+(run alone: `OPENAI_LIVE_TESTS=true Rscript -e 'testthat::test_local(filter = "live_api")'`,
+about 12 short calls bounded by `max_completion_tokens`): the default model answers
+(`model()` starts with `default_model()`); `max_completion_tokens` + `reasoning_effort = "low"`
++ `seed` are accepted; `response_format` `"json_object"` and a strict `name`+`schema` return
+JSON; `tool_choice = "required"` gives `tool_calls()` rows with JSON arguments; the tool
+round trip as a data.frame (see `?tool_calls`) is answered; a tiny `max_completion_tokens`
+gives `finish_reason` `"length"` and `openair_incomplete_response`; an unknown model is a 404
+and an invalid key a 401 `openair_api_error`; `max_tokens` on the default model is a 400.
+The status-code tests skip for another `OPENAI_BASE_URL`, the `max_tokens` one also for
+another `OPENAI_MODEL`.
+
 Prefer offline tests. `helper-mock.R` provides `fake_response()` (a canned chat-completions
 response parsed with `jsonlite::fromJSON(simplifyVector = TRUE)` exactly as
 `chat_completion()` does, so `choices$message` is the nested data.frame real code sees),
@@ -119,13 +131,20 @@ old and new is an error; no model allow-list, the API decides. A tool-call reply
 `finish_reason` `"tool_calls"`) is returned intact. Newer fields (MOD-4): `response_format`
 (`request_response_format()`: `"json_object"`/`"text"`, a `name`+`schema` list wrapped as
 `json_schema`, or a list with `type` as is), `seed`, `max_completion_tokens` (OpenAI reasoning
-models need it; `max_tokens` stays for compatible providers), `reasoning_effort`, and
+models need it), `reasoning_effort`, and
 `extra_body`, applied last at the top level (`payload[names(extra_body)] <- extra_body`, as in
 OpenAI's SDKs: a field is replaced whole, never merged; `NULL` removes it). A `tool_choice` left
 without `tools` after that warns (`openair_tool_choice_without_tools`) and is still sent; a named
 list of tools is sent as an array (`as_list_of()` unnames). New
 arguments were appended after `user`, so positional calls keep working. `stream = TRUE` is an
 error (streaming is future work, e.g. via `httr2::req_perform_connection()`).
+The default `gpt-5.4-mini` rejects `max_tokens`, `stop`, `logit_bias` and
+`reasoning_effort = "minimal"` with a 400 (live probe 2026-12-04); it accepts `temperature`.
+`max_tokens` is deliberately sent unchanged, never translated into `max_completion_tokens`,
+because other OpenAI-compatible providers and older models expect it. A tool result goes back
+as a data.frame `msgs` (assistant row: content `NA`, list column `tool_calls` holding
+`resp$choices$message$tool_calls[[1]]`; tool row: `tool_call_id`), documented in `?tool_calls`;
+the other rows serialise with an empty `tool_calls`, which OpenAI accepts.
 
 **Export surface (DESIGN-3).** Since 0.2.0 the text and message plumbing (`clean_output()`,
 `replace_file_extension()`, `extract_blocks()`, `extract_blocks_content()`, `extract_r_code()`,
