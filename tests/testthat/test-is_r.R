@@ -27,7 +27,7 @@ test_that("is_r pastes a character vector into one script", {
 test_that("is_r never evaluates the code (SEC-1)", {
   f <- tempfile()
   on.exit(unlink(f), add = TRUE)
-  expect_true(is_r(sprintf('file.create("%s")', f)))
+  expect_true(is_r(sprintf('file.create("%s")', r_literal_path(f))))
   expect_false(file.exists(f))
 
   expect_silent(is_r('cat("SIDE EFFECT\\n")'))

@@ -9,7 +9,7 @@ test_that("nested_to_pipe does not run the input code (SEC-1)", {
   on.exit(unlink(marker), add = TRUE)
   rec <- local_mock_completion("```r\nx <- 1 %>% sqrt()\n```")
   out <- suppressMessages(
-    nested_to_pipe(sprintf('writeLines("ran", "%s")', marker)))
+    nested_to_pipe(sprintf('writeLines("ran", "%s")', r_literal_path(marker))))
   expect_false(file.exists(marker))
   expect_equal(length(rec$calls), 1)
 })
