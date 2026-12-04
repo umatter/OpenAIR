@@ -101,8 +101,9 @@ git commit -am "Start development version 0.2.0.9000"
 ## Left for later (judged acceptable for this release)
 
 - An explicit `output_file` argument for the file-writing helpers (they write
-  next to the user's input file, never by default, and never replace a file
-  without `overwrite = TRUE`).
+  next to the user's input file, or `write_test()` into the package's
+  `tests/testthat/`, never by default, and never replace a file without
+  `overwrite = TRUE`; `edit_code()` rewrites its file in place by design).
 - PDF manual overflow: long inline code in `chat_completion()` (`tools`,
   `tool_choice`, `response_format`) and a few other pages runs past the right
   margin. Cosmetic; the check does not flag it.
