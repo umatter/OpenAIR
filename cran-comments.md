@@ -16,10 +16,12 @@ The incoming feasibility check reports only the maintainer
 
 ## Test environments
 
-* local: Ubuntu 24.04 (x86_64), R 4.3.3, `--as-cran`
-* GitHub Actions (`--as-cran --no-manual`), Status: OK on all five:
-  * macOS (aarch64), R 4.6.2
-  * Windows Server 2022 (x86_64, ucrt), R 4.6.2
+* local: Pop!_OS 24.04 LTS (Ubuntu 24.04 base, x86_64), R 4.3.3, `--as-cran`
+* GitHub Actions (`--as-cran --no-manual`, main at 148f511), Status: OK on
+  all five:
+  * macOS Tahoe 26.7.2 (aarch64), R 4.6.2
+  * Windows Server 2025 (runner image windows-2025-vs2026; R reports
+    "Windows Server 2022 x64 (build 26100)"), x86_64, ucrt, R 4.6.2
   * Ubuntu 26.04 (x86_64), R-devel (2026-12-03 r91024)
   * Ubuntu 26.04 (x86_64), R 4.6.2
   * Ubuntu 26.04 (x86_64), R 4.5.3
@@ -60,7 +62,14 @@ interpreter (it returns `NA` with a warning where there is none).
 
 Tests never call the API on CRAN: the tests that do are skipped unless
 `OPENAI_API_KEY` is set and `OPENAI_LIVE_TESTS=true`, and they also call
-`skip_on_cran()`. All other tests mock the HTTP layer. Examples and tests
-write only to `tempdir()`; the package's helpers write a file only
-when the user passes a file path, next to that file, and never replace an
-existing file unless `overwrite = TRUE`.
+`skip_on_cran()`. All other tests mock the HTTP layer. Tests write only to
+`tempdir()`, and so do the examples that create files; the other file
+examples, all in `\dontrun{}`, name placeholder paths such as
+`"path/to/funs.R"`. The package's functions write a file only when the user
+passes a file path. The conversion helpers write next to the input file
+(`write_test()` instead writes `tests/testthat/test-<name>.R` when the file
+is in a package's `R/` directory, creating that directory), `write_code()`
+writes the file it is given, and none of them replaces an existing file
+unless `overwrite = TRUE`. The exception is `edit_code()`, an
+interactive-only function whose purpose is to rewrite the file the user
+names; it stops at once in a non-interactive session.
