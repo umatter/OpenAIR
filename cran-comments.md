@@ -1,6 +1,7 @@
 ## R CMD check results
 
-0 errors | 0 warnings | 0 notes on the GitHub Actions platforms below.
+0 errors | 0 warnings | 0 notes on win-builder (R-devel and R-release) and on
+the GitHub Actions platforms below.
 
 Locally (`R CMD check --as-cran` on the built tarball, with
 `_R_CHECK_CRAN_INCOMING_REMOTE_=true`): 0 errors | 0 warnings | 2 notes. Both
@@ -25,9 +26,12 @@ The incoming feasibility check reports only the maintainer
   * Ubuntu 26.04 (x86_64), R-devel (2026-12-03 r91024)
   * Ubuntu 26.04 (x86_64), R 4.6.2
   * Ubuntu 26.04 (x86_64), R 4.5.3
-* TODO before submitting: win-builder R-devel and R-release results (from
-  the emails), and the GitHub Actions run on the merged release commit. Fill
-  these in or delete this line.
+  The same five jobs pass on the release commit (main at df45cd7).
+* win-builder (`--as-cran`), Windows Server 2022 x64 (build 20348), x86_64,
+  ucrt, Status: OK (0 errors | 0 warnings | 0 notes, incoming feasibility
+  OK) on both:
+  * R-devel (2026-11-17 r90926 ucrt)
+  * R 4.6.2 (2026-10-29 ucrt)
 
 ## Reverse dependencies
 
