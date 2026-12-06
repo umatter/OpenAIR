@@ -2,7 +2,7 @@ pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles: {}
-last_built: 2026-12-05T09:27Z
+last_built: 2026-12-06T10:16Z
 urls:
   reference: https://openair-lib.org/reference
   article: https://openair-lib.org/articles

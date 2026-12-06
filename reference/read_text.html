@@ -34,7 +34,7 @@ number."><meta property="og:image" content="https://openair-lib.org/logo.png"></
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Convert Text to Tidy-Text Format</h1>
-      <small class="dont-index">Source: <a href="https://github.com/umatter/OpenAIR/blob/main/R/read_text.R" class="external-link"><code>R/read_text.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/umatter/OpenAIR/blob/v0.2.0/R/read_text.R" class="external-link"><code>R/read_text.R</code></a></small>
       <div class="d-none name"><code>read_text.Rd</code></div>
     </div>
 
@@ -98,10 +98,10 @@ path is not silently used as the text.</p></li>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"First line."</span>, <span class="st">"Second line."</span><span class="op">)</span>, <span class="va">path</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">read_text</span><span class="op">(</span><span class="va">path</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 4</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   text         file                                 line batch_index</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                               <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> First line.  /tmp/RtmpFLgEdK/file1c5ef9c6014.txt     1           1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> Second line. /tmp/RtmpFLgEdK/file1c5ef9c6014.txt     2           1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   text         file                                  line batch_index</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> First line.  /tmp/RtmpgSGz9i/file1c623255e11f.txt     1           1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> Second line. /tmp/RtmpgSGz9i/file1c623255e11f.txt     2           1</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

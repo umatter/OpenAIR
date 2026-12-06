@@ -10,7 +10,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/umatter/OpenAIR/blob/main/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/umatter/OpenAIR/blob/v0.2.0/DESCRIPTION)
 
 Matter U, Chassot J (2026). *TheOpenAIR: Integrate 'OpenAI' Large
 Language Models into Your 'R' Workflows*. R package version 0.2.0,

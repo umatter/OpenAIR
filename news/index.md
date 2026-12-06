@@ -2,6 +2,8 @@
 
 ## TheOpenAIR 0.2.0
 
+CRAN release: 2026-12-05
+
 A broad overhaul: safer helpers, classed errors, retries, stateful chats
 that no longer lose or corrupt history, tools and structured outputs,
 and fewer dependencies. Several changes break existing code; read
