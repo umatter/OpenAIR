@@ -62,9 +62,9 @@ path <- tempfile(fileext = ".txt")
 writeLines(c("First line.", "Second line."), path)
 read_text(path)
 #> # A tibble: 2 × 4
-#>   text         file                                  line batch_index
-#>   <chr>        <chr>                                <int>       <dbl>
-#> 1 First line.  /tmp/RtmpgSGz9i/file1c623255e11f.txt     1           1
-#> 2 Second line. /tmp/RtmpgSGz9i/file1c623255e11f.txt     2           1
+#>   text         file                                 line batch_index
+#>   <chr>        <chr>                               <int>       <dbl>
+#> 1 First line.  /tmp/RtmpBuwjr5/file1f2086025b8.txt     1           1
+#> 2 Second line. /tmp/RtmpBuwjr5/file1f2086025b8.txt     2           1
 unlink(path)
 ```

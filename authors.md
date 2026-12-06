@@ -10,16 +10,16 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/umatter/OpenAIR/blob/v0.2.0/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/umatter/OpenAIR/blob/main/DESCRIPTION)
 
 Matter U, Chassot J (2026). *TheOpenAIR: Integrate 'OpenAI' Large
-Language Models into Your 'R' Workflows*. R package version 0.2.0,
+Language Models into Your 'R' Workflows*. R package version 0.2.0.9000,
 <https://openair-lib.org>.
 
     @Manual{,
       title = {TheOpenAIR: Integrate 'OpenAI' Large Language Models into Your 'R' Workflows},
       author = {Ulrich Matter and Jonathan Chassot},
       year = {2026},
-      note = {R package version 0.2.0},
+      note = {R package version 0.2.0.9000},
       url = {https://openair-lib.org},
     }
