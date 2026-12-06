@@ -85,7 +85,19 @@ gh release create v0.2.0 --title "TheOpenAIR 0.2.0" \
   --notes-file /tmp/openair-0.2.0-notes.md
 ```
 
-Publishing the release triggers the pkgdown workflow (`release: published`).
+Publishing the release triggers the pkgdown workflow (`release: published`),
+which builds the tag's site and deploys it to the root of openair-lib.org with
+`clean: true` (stale pages of removed objects are deleted, the development site
+under /dev/ is kept). Watch that run (`gh run list --workflow pkgdown.yaml
+--event release`). If it failed or did not run, rebuild the release site from
+the tag by hand:
+
+```bash
+gh workflow run pkgdown.yaml --ref main -f ref=v0.2.0
+```
+
+Then check that https://openair-lib.org/ shows the release version (grey
+badge) and that a page removed in this release returns 404.
 
 ## 8. Start the development version
 
@@ -97,6 +109,9 @@ printf '# TheOpenAIR (development version)\n\n' | cat - NEWS.md > NEWS.tmp \
   && mv NEWS.tmp NEWS.md
 git commit -am "Start development version 0.2.0.9000"
 ```
+
+Once this is merged, pushes to `main` deploy the development site to
+https://openair-lib.org/dev/ (red `.9000` badge) and leave the root alone.
 
 ## Left for later (judged acceptable for this release)
 
