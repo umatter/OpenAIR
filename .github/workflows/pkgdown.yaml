@@ -8,6 +8,13 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      ref:
+        description: >-
+          Tag or commit to build (e.g. v0.2.0 to rebuild that release's site
+          at the root). Empty: the branch the workflow is run from.
+        required: false
+        default: ''
 
 name: pkgdown
 
@@ -27,7 +34,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      # inputs.ref is empty unless a workflow_dispatch run names a tag or
+      # commit; an empty ref makes checkout use the event's own ref and sha.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: r-lib/actions/setup-pandoc@v2
 
@@ -44,12 +55,52 @@ jobs:
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
 
-      - name: Deploy to GitHub pages 🚀
-        if: github.event_name != 'pull_request'
-        # Pinned to a commit, as in the r-lib/actions example: this action
-        # receives a token that can write to the repository.
+      # _pkgdown.yml sets development: mode: auto, so a version with a
+      # fourth component (0.2.0.9000) is built into docs/dev/ and a release
+      # version (0.2.0) into docs/. Decide from the output, not from pkgdown.
+      - name: Detect site kind
+        id: site
+        shell: bash
+        run: |
+          if [ -f docs/index.html ] && [ -f docs/dev/index.html ]; then
+            echo "::error::Both docs/index.html and docs/dev/index.html exist; cannot tell a release site from a development site."
+            exit 1
+          elif [ -f docs/index.html ]; then
+            kind=release
+          elif [ -f docs/dev/index.html ]; then
+            kind=dev
+          else
+            echo "::error::Neither docs/index.html nor docs/dev/index.html was built."
+            exit 1
+          fi
+          echo "Built a $kind site."
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+
+      # Both deploys are pinned to a commit, as in the r-lib/actions example:
+      # this action receives a token that can write to the repository.
+      # clean: true deletes files on gh-pages that the new build no longer
+      # has, so pages of removed objects do not linger.
+
+      # Release site at the root. The dev/ folder holds the development site
+      # and is kept; CNAME and .nojekyll are rebuilt in docs/ by
+      # build_site_github_pages().
+      - name: Deploy release site to GitHub pages 🚀
+        if: github.event_name != 'pull_request' && steps.site.outputs.kind == 'release'
         uses: JamesIves/github-pages-deploy-action@d92aa235d04922e8f08b40ce78cc5442fcfbfa2f # v4.8.0
         with:
-          clean: false
+          clean: true
+          clean-exclude: |
+            /dev/
           branch: gh-pages
           folder: docs
+
+      # Development site under dev/; with target-folder, clean only touches
+      # that folder.
+      - name: Deploy development site to GitHub pages 🚀
+        if: github.event_name != 'pull_request' && steps.site.outputs.kind == 'dev'
+        uses: JamesIves/github-pages-deploy-action@d92aa235d04922e8f08b40ce78cc5442fcfbfa2f # v4.8.0
+        with:
+          clean: true
+          branch: gh-pages
+          folder: docs/dev
+          target-folder: dev

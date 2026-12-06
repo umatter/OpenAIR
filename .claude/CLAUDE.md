@@ -6,7 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 An R package that wraps the OpenAI chat-completions API. The repo is `OpenAIR`, but the
 **package name is `TheOpenAIR`** (`library(TheOpenAIR)`, `test_check("TheOpenAIR")`). Site:
-openair-lib.org (pkgdown, `_pkgdown.yml`, deployed to `gh-pages` by CI).
+openair-lib.org (pkgdown, `_pkgdown.yml`, deployed to `gh-pages` by CI): the released version
+at the root, the development version at openair-lib.org/dev/.
 
 Version 0.2.0 (CRAN has 0.1.0) is one breaking release. `NEWS.md` lists every user-visible change
 under "Breaking changes", "Security", "New features" and "Bug fixes", written for users; a
@@ -28,7 +29,21 @@ CI (`.github/workflows/R-CMD-check.yaml`) is r-lib's check-standard matrix: macO
 on R release, Ubuntu on devel, release and oldrel-1; live API tests never run there.
 `pkgdown.yaml` builds the site from `README.md` (there is no `index.md`) and deploys it to
 `gh-pages` with the built-in `GITHUB_TOKEN` (job permission `contents: write`); the
-`GH_PAGES_TOKEN` secret is obsolete and can be deleted.
+`GH_PAGES_TOKEN` secret is obsolete and can be deleted. `_pkgdown.yml` sets
+`development: mode: auto`: a version with a fourth component (`0.2.0.9000`) is built into
+`docs/dev/` (red version badge, `noindex`), a release version (`0.2.0`) into `docs/`. The
+workflow tells the two apart by which `index.html` exists and deploys with `clean: true`, so
+pages of removed objects disappear: a release site replaces the root of `gh-pages` except
+`dev/` (`clean-exclude`), a development site replaces only `dev/` (`target-folder`). Pushes
+to `main` therefore update /dev/ while `main` carries a `.9000` version, and the root while it
+carries a release version; publishing a GitHub release rebuilds the root from the tag. To
+rebuild a release's site by hand: `gh workflow run pkgdown.yaml --ref main -f ref=v0.2.0`
+(the `ref` input is the tag or commit to build; empty builds the branch run from). A local
+`pkgdown::build_site()` writes into `docs/dev/` while the version is `.9000`. All non-PR runs
+share one concurrency group (`pkgdown-true`): a run still waiting there is cancelled when a newer
+one is queued, so check that a release run completed rather than was cancelled. README.md is also
+the CRAN and GitHub page, so its links stay absolute: on /dev/ its "function reference" link opens
+the released reference.
 
 `NAMESPACE` and `man/*.Rd` are roxygen output: change the `#'` comments in `R/` and
 regenerate, never edit them by hand. Roxygen markdown is on (`Roxygen: list(markdown = TRUE)` in
