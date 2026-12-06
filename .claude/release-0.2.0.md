@@ -2,7 +2,7 @@
 
 Repo-only notes (`.claude/` is build-ignored). The branch `release/0.2.0`
 holds the documentation fixes from the CRAN audit and `cran-comments.md`.
-Everything below is manual: nothing has been uploaded, submitted or tagged.
+Done: 0.2.0 was accepted and published on CRAN on 2026-12-05 (win-builder R-devel and R-release OK; CRAN pretest: Debian OK, Windows only a transient ctan.org URL failure). Tagged v0.2.0 on df45cd7, the commit the submitted tarball was built from; GitHub release https://github.com/umatter/OpenAIR/releases/tag/v0.2.0 with that tarball attached; main bumped to 0.2.0.9000. The steps below are kept as the template for the next release.
 
 Done on the branch (offline, R 4.3.3): tests `[ FAIL 0 | WARN 0 | SKIP 25 |
 PASS 1621 ]`, `roxygen2::roxygenise()` leaves no diff, and `R CMD check

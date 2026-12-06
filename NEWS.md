@@ -1,3 +1,7 @@
+# TheOpenAIR 0.2.0.9000
+
+Development version; nothing user-visible has changed since 0.2.0.
+
 # TheOpenAIR 0.2.0
 
 A broad overhaul: safer helpers, classed errors, retries, stateful chats that
