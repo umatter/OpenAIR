@@ -14,3 +14,5 @@ authors:
   Jonathan Chassot:
     href: http://www.jldc.ch
 
+development:
+  mode: auto
