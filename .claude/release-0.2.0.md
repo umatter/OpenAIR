@@ -4,6 +4,8 @@ Repo-only notes (`.claude/` is build-ignored). The branch `release/0.2.0`
 holds the documentation fixes from the CRAN audit and `cran-comments.md`.
 Done: 0.2.0 was accepted and published on CRAN on 2026-12-05 (win-builder R-devel and R-release OK; CRAN pretest: Debian OK, Windows only a transient ctan.org URL failure). Tagged v0.2.0 on df45cd7, the commit the submitted tarball was built from; GitHub release https://github.com/umatter/OpenAIR/releases/tag/v0.2.0 with that tarball attached; main bumped to 0.2.0.9000. The steps below are kept as the template for the next release.
 
+Still to do for 0.2.0, once, after `fix/pkgdown-dev-mode` is merged: the v0.2.0 release run (2026-12-06 10:14 UTC) used the old workflow (`clean: false`, no /dev/), and the 0.2.0.9000 push run a minute later deployed the development site over the root. So https://openair-lib.org/ shows 0.2.0.9000 and still serves pages of removed objects (`reference/num_tokens.html` returns 200), although the release run succeeded. The merge push builds 0.2.0.9000 into /dev/ only; then rebuild the root from the tag with `gh workflow run pkgdown.yaml --ref main -f ref=v0.2.0`, and check as in step 7. This is not the step-7 fallback: it is needed even though the release run succeeded.
+
 Done on the branch (offline, R 4.3.3): tests `[ FAIL 0 | WARN 0 | SKIP 25 |
 PASS 1621 ]`, `roxygen2::roxygenise()` leaves no diff, and `R CMD check
 --as-cran` with `_R_CHECK_CRAN_INCOMING_REMOTE_=true` on the built tarball
@@ -89,8 +91,13 @@ Publishing the release triggers the pkgdown workflow (`release: published`),
 which builds the tag's site and deploys it to the root of openair-lib.org with
 `clean: true` (stale pages of removed objects are deleted, the development site
 under /dev/ is kept). Watch that run (`gh run list --workflow pkgdown.yaml
---event release`). If it failed or did not run, rebuild the release site from
-the tag by hand:
+--event release`) until it has completed with `success`. All non-PR pkgdown
+runs share one concurrency group, and GitHub cancels a run that is still
+waiting in it when a newer one is queued: a push to `main` (such as the
+`.9000` bump in step 8) queued while the release run waits behind an earlier
+run cancels the release run, and the root is never rebuilt. If the release run
+failed, was cancelled or did not run, rebuild the release site from the tag by
+hand:
 
 ```bash
 gh workflow run pkgdown.yaml --ref main -f ref=v0.2.0
@@ -112,6 +119,9 @@ git commit -am "Start development version 0.2.0.9000"
 
 Once this is merged, pushes to `main` deploy the development site to
 https://openair-lib.org/dev/ (red `.9000` badge) and leave the root alone.
+Merge it only after the release run of step 7 has completed, so its push run
+cannot cancel the waiting release run. (A waiting push run cancelled the same
+way by a later run only delays /dev/ until the next push to `main`.)
 
 ## Left for later (judged acceptable for this release)
 

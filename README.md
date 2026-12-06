@@ -24,6 +24,9 @@ or the development version from [GitHub](https://github.com/umatter/OpenAIR):
 remotes::install_github("umatter/OpenAIR")
 ```
 
+The documentation of the development version is at
+<https://openair-lib.org/dev/>.
+
 ## Configuration
 
 TheOpenAIR is configured through three environment variables (an empty

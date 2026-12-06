@@ -39,7 +39,11 @@ to `main` therefore update /dev/ while `main` carries a `.9000` version, and the
 carries a release version; publishing a GitHub release rebuilds the root from the tag. To
 rebuild a release's site by hand: `gh workflow run pkgdown.yaml --ref main -f ref=v0.2.0`
 (the `ref` input is the tag or commit to build; empty builds the branch run from). A local
-`pkgdown::build_site()` writes into `docs/dev/` while the version is `.9000`.
+`pkgdown::build_site()` writes into `docs/dev/` while the version is `.9000`. All non-PR runs
+share one concurrency group (`pkgdown-true`): a run still waiting there is cancelled when a newer
+one is queued, so check that a release run completed rather than was cancelled. README.md is also
+the CRAN and GitHub page, so its links stay absolute: on /dev/ its "function reference" link opens
+the released reference.
 
 `NAMESPACE` and `man/*.Rd` are roxygen output: change the `#'` comments in `R/` and
 regenerate, never edit them by hand. Roxygen markdown is on (`Roxygen: list(markdown = TRUE)` in
