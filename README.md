@@ -9,6 +9,9 @@
 Integrate large language models into your R workflows through the chat
 completions API of OpenAI or of any OpenAI-compatible provider.
 
+TheOpenAIR is developed at
+[QAME Lab](https://qamelab.org/software/theopenair/).
+
 ## Installation
 
 Install the released version of TheOpenAIR from [CRAN](https://CRAN.R-project.org/package=TheOpenAIR):
